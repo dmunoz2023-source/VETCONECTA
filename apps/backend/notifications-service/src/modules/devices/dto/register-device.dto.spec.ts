@@ -24,4 +24,18 @@ describe('RegisterDeviceDto', () => {
       ),
     ).toBe(true);
   });
+
+  it('rejects web as a device platform', () => {
+    const dto = Object.assign(new RegisterDeviceDto(), {
+      token: 'valid-token',
+      platform: 'web',
+    });
+
+    expect(
+      validateSync(dto).some(
+        ({ property, constraints }) =>
+          property === 'platform' && Boolean(constraints?.isEnum),
+      ),
+    ).toBe(true);
+  });
 });

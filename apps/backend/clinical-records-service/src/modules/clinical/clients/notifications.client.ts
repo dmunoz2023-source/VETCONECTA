@@ -47,6 +47,7 @@ export class NotificationsClient {
           notification,
           {
             headers: { 'X-Internal-Key': internalKey },
+            timeout: 3000,
             validateStatus: () => true,
           },
         ),

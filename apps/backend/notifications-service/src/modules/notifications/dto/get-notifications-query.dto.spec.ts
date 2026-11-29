@@ -14,14 +14,14 @@ describe('GetNotificationsQueryDto', () => {
     const query = plainToInstance(GetNotificationsQueryDto, {
       page: '2',
       limit: '5',
-      isRead: 'false',
+      read: 'false',
       petId: '11111111-1111-4111-8111-111111111111',
     });
 
     expect(query).toMatchObject({
       page: 2,
       limit: 5,
-      isRead: false,
+      read: false,
     });
     await expect(validate(query)).resolves.toHaveLength(0);
   });
@@ -30,7 +30,7 @@ describe('GetNotificationsQueryDto', () => {
     const query = plainToInstance(GetNotificationsQueryDto, {
       page: '0',
       limit: '51',
-      isRead: 'sometimes',
+      read: 'sometimes',
     });
 
     await expect(validate(query)).resolves.toHaveLength(3);

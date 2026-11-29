@@ -20,8 +20,8 @@ export class UserNotificationsRepository {
     if (query.petId !== undefined) {
       where.petId = query.petId;
     }
-    if (query.isRead !== undefined) {
-      where.isRead = query.isRead;
+    if (query.read !== undefined) {
+      where.isRead = query.read;
     }
 
     return this.repository.findAndCount({

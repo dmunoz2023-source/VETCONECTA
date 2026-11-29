@@ -4,7 +4,6 @@ import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 export enum DevicePlatform {
   ANDROID = 'android',
   IOS = 'ios',
-  WEB = 'web',
 }
 
 export class RegisterDeviceDto {

@@ -20,10 +20,12 @@ interface NotificationResponse {
 }
 
 interface NotificationsPage {
-  items: NotificationResponse[];
-  total: number;
-  page: number;
-  limit: number;
+  data: NotificationResponse[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+  };
 }
 
 describe('Notifications HTTP and PostgreSQL integration', () => {
@@ -145,6 +147,42 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
   afterAll(async () => {
     await jwtApp?.close();
     await app?.close();
+  });
+
+  it('returns 401 without a token and 403 when a non-owner accesses public endpoints', async () => {
+    const unauthenticatedNotifications = await fetch(
+      `${jwtUrl}/v1/notifications/me`,
+    );
+    expect(unauthenticatedNotifications.status).toBe(401);
+
+    const unauthenticatedDevices = await fetch(
+      `${jwtUrl}/v1/notifications/devices`,
+      { method: 'POST' },
+    );
+    expect(unauthenticatedDevices.status).toBe(401);
+
+    const vetHeaders = bearerHeaders(randomUUID(), jwtSecret, 'vet');
+    const forbiddenNotifications = await fetch(
+      `${jwtUrl}/v1/notifications/me`,
+      { headers: vetHeaders },
+    );
+    expect(forbiddenNotifications.status).toBe(403);
+
+    const forbiddenDevices = await fetch(
+      `${jwtUrl}/v1/notifications/devices`,
+      {
+        method: 'POST',
+        headers: {
+          ...vetHeaders,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          token: `forbidden-${randomUUID()}`,
+          platform: DevicePlatform.ANDROID,
+        }),
+      },
+    );
+    expect(forbiddenDevices.status).toBe(403);
   });
 
   it('persists two active platform-specific tokens and removes only the owned token', async () => {
@@ -294,7 +332,7 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     ).toBe(true);
 
     const firstUserResponse = await fetch(
-      `${jwtUrl}/v1/notifications?limit=50`,
+      `${jwtUrl}/v1/notifications/me?limit=50`,
       {
         headers: {
           ...bearerHeaders(firstUserId, jwtSecret),
@@ -305,75 +343,77 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     );
     const firstUserPage = (await firstUserResponse.json()) as NotificationsPage;
     expect(firstUserResponse.status).toBe(200);
-    expect(firstUserPage.items.map(({ title }) => title)).toContain(
+    expect(firstUserPage.data.map(({ title }) => title)).toContain(
       unreadNotifications[0].title,
     );
-    expect(firstUserPage.items.map(({ title }) => title)).not.toContain(
+    expect(firstUserPage.data.map(({ title }) => title)).not.toContain(
       secondUserNotification.title,
     );
-    expect(firstUserPage.items.map(({ title }) => title)).toContain(
+    expect(firstUserPage.data.map(({ title }) => title)).toContain(
       otherPetNotification.title,
     );
-    expect(firstUserPage.items.map(({ title }) => title)).toContain(
+    expect(firstUserPage.data.map(({ title }) => title)).toContain(
       readNotification.title,
     );
 
     const secondUserResponse = await fetch(
-      `${jwtUrl}/v1/notifications?limit=50`,
+      `${jwtUrl}/v1/notifications/me?limit=50`,
       { headers: bearerHeaders(secondUserId, jwtSecret) },
     );
     const secondUserPage = (await secondUserResponse.json()) as NotificationsPage;
     expect(secondUserResponse.status).toBe(200);
-    expect(secondUserPage.items.map(({ title }) => title)).toEqual([
+    expect(secondUserPage.data.map(({ title }) => title)).toEqual([
       secondUserNotification.title,
     ]);
 
     const firstPageResponse = await fetch(
-      `${jwtUrl}/v1/notifications?petId=${petId}&isRead=false&page=1&limit=2`,
+      `${jwtUrl}/v1/notifications/me?petId=${petId}&read=false&page=1&limit=2`,
       { headers: bearerHeaders(firstUserId, jwtSecret) },
     );
     const firstFilteredPage =
       (await firstPageResponse.json()) as NotificationsPage;
     expect(firstPageResponse.status).toBe(200);
     expect(firstFilteredPage).toMatchObject({
-      total: 3,
-      page: 1,
-      limit: 2,
+      meta: { total: 3, page: 1, limit: 2 },
     });
-    expect(firstFilteredPage.items).toHaveLength(2);
+    expect(firstFilteredPage.data).toHaveLength(2);
+
+    const legacyFilterResponse = await fetch(
+      `${jwtUrl}/v1/notifications/me?isRead=false`,
+      { headers: bearerHeaders(firstUserId, jwtSecret) },
+    );
+    expect(legacyFilterResponse.status).toBe(400);
 
     const secondPageResponse = await fetch(
-      `${jwtUrl}/v1/notifications?petId=${petId}&isRead=false&page=2&limit=2`,
+      `${jwtUrl}/v1/notifications/me?petId=${petId}&read=false&page=2&limit=2`,
       { headers: bearerHeaders(firstUserId, jwtSecret) },
     );
     const secondFilteredPage =
       (await secondPageResponse.json()) as NotificationsPage;
     expect(secondPageResponse.status).toBe(200);
     expect(secondFilteredPage).toMatchObject({
-      total: 3,
-      page: 2,
-      limit: 2,
+      meta: { total: 3, page: 2, limit: 2 },
     });
-    expect(secondFilteredPage.items).toHaveLength(1);
+    expect(secondFilteredPage.data).toHaveLength(1);
 
     const expectedOrder = (await dataSource.query(
       'SELECT id FROM notifications.user_notifications WHERE user_id = $1 AND pet_id = $2 AND is_read = FALSE ORDER BY created_at DESC',
       [firstUserId, petId],
     )) as Array<{ id: string }>;
     expect([
-      ...firstFilteredPage.items,
-      ...secondFilteredPage.items,
+      ...firstFilteredPage.data,
+      ...secondFilteredPage.data,
     ].map(({ id }) => id)).toEqual(expectedOrder.map(({ id }) => id));
 
     const readFilterResponse = await fetch(
-      `${jwtUrl}/v1/notifications?petId=${petId}&isRead=true&page=1&limit=5`,
+      `${jwtUrl}/v1/notifications/me?petId=${petId}&read=true&page=1&limit=5`,
       { headers: bearerHeaders(firstUserId, jwtSecret) },
     );
     const readFilteredPage =
       (await readFilterResponse.json()) as NotificationsPage;
     expect(readFilterResponse.status).toBe(200);
-    expect(readFilteredPage.total).toBe(1);
-    expect(readFilteredPage.items.map(({ id }) => id)).toEqual([readId]);
+    expect(readFilteredPage.meta.total).toBe(1);
+    expect(readFilteredPage.data.map(({ id }) => id)).toEqual([readId]);
 
     const foreignReadResponse = await fetch(
       `${jwtUrl}/v1/notifications/${createdNotifications[0].id}/read`,
@@ -425,10 +465,16 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     expect(
       document.paths['/v1/notifications/devices/{token}'].delete,
     ).toBeDefined();
-    expect(document.paths['/v1/notifications'].get).toBeDefined();
+    expect(document.paths['/v1/notifications/me'].get).toBeDefined();
     expect(
       document.paths['/v1/notifications/{id}/read'].patch,
     ).toBeDefined();
+    const listOperation = document.paths['/v1/notifications/me']
+      .get as { parameters?: Array<{ name: string }> };
+    expect(listOperation.parameters?.map(({ name }) => name)).toContain('read');
+    expect(listOperation.parameters?.map(({ name }) => name)).not.toContain(
+      'isRead',
+    );
     expect(document.paths['/internal/notifications']).toBeUndefined();
   });
 });
@@ -457,14 +503,18 @@ async function createInternalNotification(
   return created;
 }
 
-function bearerHeaders(userId: string, secret: string): Record<string, string> {
+function bearerHeaders(
+  userId: string,
+  secret: string,
+  role = 'owner',
+): Record<string, string> {
   const header = Buffer.from(
     JSON.stringify({ alg: 'HS256', typ: 'JWT' }),
   ).toString('base64url');
   const payload = Buffer.from(
     JSON.stringify({
       sub: userId,
-      role: 'owner',
+      role,
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 60,
     }),

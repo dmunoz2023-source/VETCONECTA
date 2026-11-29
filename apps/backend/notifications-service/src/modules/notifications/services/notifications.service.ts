@@ -21,16 +21,18 @@ export class NotificationsService {
     userId: string,
     query: GetNotificationsQueryDto,
   ): Promise<NotificationsPageDto> {
-    const [items, total] = await this.userNotifications.findForUser(
+    const [data, total] = await this.userNotifications.findForUser(
       userId,
       query,
     );
 
     return {
-      items,
-      total,
-      page: query.page,
-      limit: query.limit,
+      data,
+      meta: {
+        total,
+        page: query.page,
+        limit: query.limit,
+      },
     };
   }
 

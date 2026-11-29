@@ -3,8 +3,13 @@ import { UserNotificationEntity } from '../entities/user-notification.entity';
 
 export class NotificationsPageDto {
   @ApiProperty({ type: [UserNotificationEntity] })
-  items!: UserNotificationEntity[];
+  data!: UserNotificationEntity[];
 
+  @ApiProperty({ type: () => NotificationsPageMetaDto })
+  meta!: NotificationsPageMetaDto;
+}
+
+export class NotificationsPageMetaDto {
   @ApiProperty({ example: 25 })
   total!: number;
 

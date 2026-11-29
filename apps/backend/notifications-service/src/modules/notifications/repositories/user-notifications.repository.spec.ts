@@ -58,7 +58,7 @@ describe('UserNotificationsRepository', () => {
       page: 2,
       limit: 5,
       petId: '11111111-1111-4111-8111-111111111111',
-      isRead: false,
+      read: false,
     };
     repository.findAndCount.mockResolvedValue([[], 0]);
 

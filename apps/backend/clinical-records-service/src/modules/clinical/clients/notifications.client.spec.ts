@@ -36,6 +36,7 @@ describe('NotificationsClient', () => {
       notification,
       expect.objectContaining({
         headers: { 'X-Internal-Key': 'internal-test-key' },
+        timeout: 3000,
         validateStatus: expect.any(Function),
       }),
     );

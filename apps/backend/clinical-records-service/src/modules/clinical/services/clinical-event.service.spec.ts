@@ -1,3 +1,4 @@
+import { BadRequestException, Logger } from '@nestjs/common';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
 import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
@@ -62,6 +63,90 @@ describe('ClinicalEventService', () => {
     });
   });
 
+  it('does not wait for notification delivery after saving a vaccine event', async () => {
+    const dto: CreateClinicalEventDto = {
+      petId: '11111111-1111-4111-8111-111111111111',
+      type: ClinicalEventType.VACCINE,
+      date: '2026-01-15T12:00:00.000Z',
+      weightKg: 8,
+      notes: 'Vacunación registrada.',
+      vaccineName: 'Rabia',
+      batch: 'BATCH-123',
+      boosterDate: '2027-01-15',
+    };
+    const savedEvent = {
+      id: '44444444-4444-4444-8444-444444444444',
+    } as ClinicalEventEntity;
+    clinicalEventRepository.save.mockResolvedValue(savedEvent);
+    clientsPetsClient.getPetOwnerId.mockResolvedValue(
+      '22222222-2222-4222-8222-222222222222',
+    );
+    notificationsClient.create.mockImplementation(() => new Promise(() => {}));
+
+    await expect(
+      service.create(dto, '33333333-3333-4333-8333-333333333333'),
+    ).resolves.toBe(savedEvent);
+  });
+
+  it('rejects a vaccine without a booster date before saving or notifying', async () => {
+    const dto: CreateClinicalEventDto = {
+      petId: '11111111-1111-4111-8111-111111111111',
+      type: ClinicalEventType.VACCINE,
+      date: '2026-01-15T12:00:00.000Z',
+      weightKg: 8,
+      notes: 'Vacunación registrada.',
+      vaccineName: 'Rabia',
+      batch: 'BATCH-123',
+    };
+    clientsPetsClient.getPetOwnerId.mockResolvedValue(
+      '22222222-2222-4222-8222-222222222222',
+    );
+
+    await expect(
+      service.create(dto, '33333333-3333-4333-8333-333333333333'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(clinicalEventRepository.save).not.toHaveBeenCalled();
+    expect(notificationsClient.create).not.toHaveBeenCalled();
+  });
+
+  it('logs notification delivery failures without failing the saved event', async () => {
+    const dto: CreateClinicalEventDto = {
+      petId: '11111111-1111-4111-8111-111111111111',
+      type: ClinicalEventType.VACCINE,
+      date: '2026-01-15T12:00:00.000Z',
+      weightKg: 8,
+      notes: 'Vacunación registrada.',
+      vaccineName: 'Rabia',
+      batch: 'BATCH-123',
+      boosterDate: '2027-01-15',
+    };
+    const savedEvent = {
+      id: '44444444-4444-4444-8444-444444444444',
+    } as ClinicalEventEntity;
+    const loggerError = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation();
+    clinicalEventRepository.save.mockResolvedValue(savedEvent);
+    clientsPetsClient.getPetOwnerId.mockResolvedValue(
+      '22222222-2222-4222-8222-222222222222',
+    );
+    notificationsClient.create.mockRejectedValue(
+      new Error('notifications unavailable'),
+    );
+
+    await expect(
+      service.create(dto, '33333333-3333-4333-8333-333333333333'),
+    ).resolves.toBe(savedEvent);
+    await Promise.resolve();
+
+    expect(loggerError).toHaveBeenCalledWith(
+      'No se pudo crear el aviso de próxima dosis.',
+      expect.any(String),
+    );
+    loggerError.mockRestore();
+  });
+
   it('does not create a notification for non-vaccine clinical events', async () => {
     const dto: CreateClinicalEventDto = {
       petId: '11111111-1111-4111-8111-111111111111',
@@ -77,8 +162,9 @@ describe('ClinicalEventService', () => {
     } as ClinicalEventEntity;
     clinicalEventRepository.save.mockResolvedValue(savedEvent);
 
-    await expect(service.create(dto, '33333333-3333-4333-8333-333333333333'))
-      .resolves.toBe(savedEvent);
+    await expect(
+      service.create(dto, '33333333-3333-4333-8333-333333333333'),
+    ).resolves.toBe(savedEvent);
 
     expect(clientsPetsClient.assertPetExists).toHaveBeenCalledWith(dto.petId);
     expect(clientsPetsClient.getPetOwnerId).not.toHaveBeenCalled();

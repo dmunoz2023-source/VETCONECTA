@@ -15,7 +15,7 @@ describe('NotificationsService', () => {
     jest.clearAllMocks();
   });
 
-  it('returns items and pagination metadata from the user-scoped query', async () => {
+  it('returns data and pagination metadata from the user-scoped query', async () => {
     const query: GetNotificationsQueryDto = {
       page: 2,
       limit: 5,
@@ -26,10 +26,12 @@ describe('NotificationsService', () => {
     await expect(
       service.findForUser('authenticated-user-id', query),
     ).resolves.toEqual({
-      items,
-      total: 11,
-      page: 2,
-      limit: 5,
+      data: items,
+      meta: {
+        total: 11,
+        page: 2,
+        limit: 5,
+      },
     });
 
     expect(repository.findForUser).toHaveBeenCalledWith(

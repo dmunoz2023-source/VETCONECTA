@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
@@ -18,6 +19,8 @@ import { NotificationsClient } from '../clients/notifications.client';
 
 @Injectable()
 export class ClinicalEventService {
+  private readonly logger = new Logger(ClinicalEventService.name);
+
   constructor(
     private readonly clinicalEventRepository: ClinicalEventRepository,
     private readonly clientsPetsClient: ClientsPetsClient,
@@ -43,12 +46,19 @@ export class ClinicalEventService {
     );
 
     if (vaccinationData && ownerUserId) {
-      await this.notificationsClient.create({
-        userId: ownerUserId,
-        petId: createDto.petId,
-        title: `Próxima dosis de ${vaccinationData.vaccine}`,
-        body: `La próxima dosis de ${vaccinationData.vaccine} está programada para el ${vaccinationData.boosterDate}.`,
-      });
+      void this.notificationsClient
+        .create({
+          userId: ownerUserId,
+          petId: createDto.petId,
+          title: `Próxima dosis de ${vaccinationData.vaccine}`,
+          body: `La próxima dosis de ${vaccinationData.vaccine} está programada para el ${vaccinationData.boosterDate}.`,
+        })
+        .catch((error: unknown) => {
+          this.logger.error(
+            'No se pudo crear el aviso de próxima dosis.',
+            error instanceof Error ? error.stack : String(error),
+          );
+        });
     }
 
     return event;

@@ -17,11 +17,14 @@ import {
   ApiParam,
   ApiQuery,
   ApiNotFoundResponse,
+  ApiForbiddenResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
+import { Roles } from '@app/shared/decorators/roles.decorator';
 import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
+import { RolesGuard } from '@app/shared/guards/roles.guard';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { GetNotificationsQueryDto } from '../dto/get-notifications-query.dto';
 import { NotificationsPageDto } from '../dto/notifications-page.dto';
@@ -31,11 +34,12 @@ import { NotificationsService } from '../services/notifications.service';
 @Controller('v1/notifications')
 @ApiTags('notifications')
 @ApiBearerAuth()
-@UseGuards(JwtHeadersGuard)
+@UseGuards(JwtHeadersGuard, RolesGuard)
+@Roles('owner')
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
-  @Get()
+  @Get('me')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Listar avisos del usuario autenticado' })
   @ApiQuery({
@@ -56,10 +60,11 @@ export class NotificationsController {
     type: String,
     description: 'UUID de la mascota.',
   })
-  @ApiQuery({ name: 'isRead', required: false, type: Boolean })
+  @ApiQuery({ name: 'read', required: false, type: Boolean })
   @ApiOkResponse({ type: NotificationsPageDto })
   @ApiBadRequestResponse({ description: 'Los filtros de consulta no son válidos.' })
   @ApiUnauthorizedResponse({ description: 'Falta autenticación válida.' })
+  @ApiForbiddenResponse({ description: 'El rol no tiene permiso para esta operación.' })
   findForUser(
     @CurrentUser() user: JwtPayload,
     @Query() query: GetNotificationsQueryDto,
@@ -77,6 +82,7 @@ export class NotificationsController {
     description: 'La notificación no existe o no pertenece al usuario autenticado.',
   })
   @ApiUnauthorizedResponse({ description: 'Falta autenticación válida.' })
+  @ApiForbiddenResponse({ description: 'El rol no tiene permiso para esta operación.' })
   markAsRead(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtPayload,

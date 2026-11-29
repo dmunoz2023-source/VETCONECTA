@@ -42,5 +42,5 @@ export class GetNotificationsQueryDto {
     return value;
   })
   @IsBoolean()
-  isRead?: boolean;
+  read?: boolean;
 }
