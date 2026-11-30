@@ -1,7 +1,8 @@
 -- [M2] Seed de volumen alto para clinical (base clinical_db).
---   psql -U postgres -d clinical_db -f infra/db/optimization/volume-seed/clinical.sql
+--   psql -U postgres -d clinical_db -v confirm_volume_seed=yes -f infra/db/optimization/volume-seed/clinical.sql
 --
--- SOLO para una base de pruebas de rendimiento: inserta cientos de miles de filas.
+-- SOLO para una base de pruebas de rendimiento: inserta cientos de miles de filas. Se niega a correr
+-- si no se pasa -v confirm_volume_seed=yes (para que un despliegue no lo ejecute por error).
 -- No toca el seed normal. Es idempotente (no duplica si ya se cargó).
 --
 -- Volumen: 3.000 mascotas x 100 eventos = 300.000 eventos (1 de cada 5 es vacuna),
@@ -9,7 +10,13 @@
 --   Mascota caliente : aaaaaaaa-0000-4000-8000-000000000001
 --   Veterinario      : 55555555-5555-5555-5555-555555555551 (el del seed normal)
 
--- Con esquemas (develop) las tablas están en "clinical"; con bases separadas, en "public".
+\if :{?confirm_volume_seed}
+\else
+    \echo 'ABORTADO: este seed carga cientos de miles de filas. Agregue -v confirm_volume_seed=yes en una base de pruebas.'
+    \quit
+\endif
+
+-- Con esquemas (versión anterior) las tablas están en "clinical"; con bases separadas (X3), en "public".
 SET search_path TO clinical, public;
 
 DO $$
