@@ -70,6 +70,13 @@ CREATE UNIQUE INDEX uq_appointments_vet_start_active
     ON appointments (vet_user_id, start_time)
     WHERE status IN ('booked', 'confirmed');
 
+-- [M2] Citas de un veterinario en cualquier estado (agenda). El índice único de arriba es parcial
+-- (solo booked/confirmed) y no sirve para realizadas, canceladas ni no asistió.
+CREATE INDEX idx_appointments_vet_start ON appointments (vet_user_id, start_time);
+
+-- [M2] "Mis citas" del dueño, de la más reciente a la más antigua (GET /scheduling/appointments/me).
+CREATE INDEX idx_appointments_client_start ON appointments (client_id, start_time DESC);
+
 CREATE TABLE ratings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     appointment_id UUID NOT NULL UNIQUE,
@@ -79,6 +86,10 @@ CREATE TABLE ratings (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     CONSTRAINT fk_ratings_appointment FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
 );
+
+-- [M2] Listado de calificaciones, de la más reciente a la más antigua (K2). Mismo orden que el
+-- ORDER BY created_at DESC, id DESC de RatingsRepository.findPage, para paginar sin ordenar.
+CREATE INDEX idx_ratings_created_at ON ratings (created_at DESC, id DESC);
 
 CREATE TABLE audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
