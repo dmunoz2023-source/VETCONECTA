@@ -12,9 +12,15 @@ nombres de veterinarios (catálogo) y citas pasadas (scheduling).
 
    ```bash
    createdb -h localhost -U postgres db_vetconecta_test
-   psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/00-schemas.sql
-   psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/01-tables.sql
+   psql -h localhost -U postgres -d db_vetconecta_test -c "CREATE EXTENSION IF NOT EXISTS pgcrypto" -c "CREATE SCHEMA clinical"
+   PGOPTIONS="-c search_path=clinical,public" psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/clinical-records-service/00-tables.sql
    ```
+
+   El esquema `clinical` se crea a mano porque el DDL (X3) no usa esquemas y deja las tablas
+   en `public`, pero las entidades del servicio todavía las buscan en `clinical`. Cuando ambos
+   queden alineados, bastará con ejecutar `00-tables.sql`.
+
+   Si `infra/db/clinical-records-service/00-tables.sql` cambia, hay que recrear esta base.
 
 2. Desde la raíz del repositorio (Node 24):
 
