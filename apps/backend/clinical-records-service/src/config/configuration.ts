@@ -24,7 +24,7 @@ export default (): AppConfig => ({
     port: parseInt(process.env.DB_PORT || '5432', 10),
     username: process.env.DB_USERNAME || 'postgres',
     password: process.env.DB_PASSWORD || 'postgres',
-    name: process.env.DB_NAME || 'vetconecta',
+    name: process.env.DB_NAME || 'clinical_db',
   },
   clientsServiceUrl: process.env.CLIENTS_SERVICE_URL || 'http://localhost:3002',
   schedulingServiceUrl: process.env.SCHEDULING_SERVICE_URL || 'http://localhost:3004',
