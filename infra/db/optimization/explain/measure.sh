@@ -7,7 +7,15 @@
 # Usa estas bases (cámbielas con las variables si su estructura es distinta):
 #   DB_CLINICAL=clinical_db  DB_SCHEDULING=scheduling_db  DB_NOTIFICATIONS=notifications_db
 # Con la estructura anterior (un esquema por servicio en una sola base) apunte las tres a esa base.
+#
+# Requiere Bash 4 o superior (usa arreglos asociativos): en Linux y Git Bash funciona; en macOS el Bash
+# por defecto es 3.2 y falla, instale uno nuevo con `brew install bash` y ejecútelo con él.
 set -euo pipefail
+
+if ((BASH_VERSINFO[0] < 4)); then
+  echo "measure.sh necesita Bash 4 o superior (versión actual: $BASH_VERSION)." >&2
+  exit 1
+fi
 
 RUNS="${1:-5}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
