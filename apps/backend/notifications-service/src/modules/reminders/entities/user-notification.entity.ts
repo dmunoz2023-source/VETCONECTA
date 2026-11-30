@@ -1,8 +1,8 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 /**
- * [H1] Mapea notifications.user_notifications: el aviso que el dueño ve en el
- * centro de avisos de la app. `readAt` nulo = no leído.
+ * [H1] Mapea user_notifications: el aviso que el dueño ve en el centro de avisos
+ * de la app. `isRead` false = no leído; `readAt` guarda la fecha de lectura.
  */
 @Entity({ name: 'user_notifications' })
 export class UserNotification {
@@ -11,6 +11,10 @@ export class UserNotification {
 
   @Column({ name: 'user_id', type: 'uuid' })
   userId!: string;
+
+  /** Mascota del aviso */
+  @Column({ name: 'pet_id', type: 'uuid', nullable: true })
+  petId!: string | null;
 
   @Column({ name: 'reminder_id', type: 'uuid', nullable: true })
   reminderId!: string | null;
@@ -26,6 +30,10 @@ export class UserNotification {
 
   @Column({ type: 'text', nullable: true })
   body!: string | null;
+
+  /** Estado de lectura (misma columna que usa H2). */
+  @Column({ name: 'is_read', type: 'boolean', default: false })
+  isRead!: boolean;
 
   @Column({ name: 'read_at', type: 'timestamptz', nullable: true })
   readAt!: Date | null;
