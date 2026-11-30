@@ -93,9 +93,12 @@ export class PetsService {
     if (!pet) {
       throw new NotFoundException(`Mascota con ID ${id} no encontrada`);
     }
+    // [FIX-G2] scheduling necesita el userId del dueño para programar el recordatorio (BR-7).
+    const owner = await this.clientsRepository.findById(pet.clientId);
     return {
       id: pet.id,
       clientId: pet.clientId,
+      userId: owner?.userId ?? null,
       name: pet.name,
       active: pet.active,
     };
