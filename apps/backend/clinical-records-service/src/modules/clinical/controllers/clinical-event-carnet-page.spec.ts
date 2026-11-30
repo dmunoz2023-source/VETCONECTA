@@ -6,6 +6,13 @@ import { GetCarnetQueryDto } from '../dto/get-carnet-query.dto';
 import { ClinicalEventService } from '../services/clinical-event.service';
 import { ClinicalEventController } from './clinical-event.controller';
 
+// libs/shared importa el @nestjs/common de la raíz del monorepo (ESM), que jest no carga; aquí se prueba
+// la lógica de paginación del controlador, no los decoradores ni los guards.
+jest.mock('@app/shared/decorators/current-user.decorator', () => ({ CurrentUser: () => () => undefined }));
+jest.mock('@app/shared/decorators/roles.decorator', () => ({ Roles: () => () => undefined }));
+jest.mock('@app/shared/guards/jwt-headers.guard', () => ({ JwtHeadersGuard: class {} }));
+jest.mock('@app/shared/guards/roles.guard', () => ({ RolesGuard: class {} }));
+
 const PET_ID = '11111111-1111-4111-8111-111111111111';
 const vet: JwtPayload = { sub: 'vet-1', email: 'v@vet.cl', role: 'vet' };
 
