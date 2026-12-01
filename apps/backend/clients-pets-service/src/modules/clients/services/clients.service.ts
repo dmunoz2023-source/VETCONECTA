@@ -96,7 +96,7 @@ export class ClientsService {
 
   async getMyPets(user: JwtPayload) {
     const clientId = await this.resolveClientId(user);
-    return this.petsService.findByClientId(clientId);
+    return this.petsService.findActiveByClientId(clientId);
   }
 
   async resolveClientId(user: JwtPayload): Promise<string> {

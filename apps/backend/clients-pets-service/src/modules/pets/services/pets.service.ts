@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 import { ClientsRepository } from '../../clients/repositories/clients.repository';
 import { CreatePetDto } from '../dto/create-pet.dto';
 import { UpdatePetDto } from '../dto/update-pet.dto';
@@ -56,12 +56,20 @@ export class PetsService {
     return this.mapPetWithAge(updatedPet);
   }
 
+  /**
+   * Todas las mascotas de un cliente, activas e inactivas, para la ficha del
+   * cliente en el panel (GET /v1/clients/{id}, FR-5). Cada una trae `active`.
+   */
   async findByClientId(clientId: string) {
-    const pets = await this.petRepository.find({
-      where: { clientId, active: true },
-      order: { name: 'ASC' },
-    });
-    return pets.map((pet) => this.mapPetWithAge(pet));
+    return this.findPetsOf({ clientId });
+  }
+
+  /**
+   * Solo las mascotas activas de un cliente: alimentan el selector
+   * multi-mascota del dueño (GET /v1/clients/me/pets, FR-11, BR-12).
+   */
+  async findActiveByClientId(clientId: string) {
+    return this.findPetsOf({ clientId, active: true });
   }
 
   async findByPetId(clientId: string, petId: string) {
@@ -76,10 +84,12 @@ export class PetsService {
     return this.mapPetWithAge(pet);
   }
 
+  /**
+   * Ficha de una mascota para el personal clínico, esté activa o dada de baja:
+   * la baja lógica nunca impide consultarla (DELETE /v1/pets/{id}, BR-9).
+   */
   async findById(id: string) {
-    const pet = await this.petRepository.findOne({
-      where: { id, active: true },
-    });
+    const pet = await this.petRepository.findOne({ where: { id } });
     if (!pet) {
       throw new NotFoundException(`Mascota con ID ${id} no encontrada`);
     }
@@ -109,6 +119,14 @@ export class PetsService {
     pet.active = false;
     await this.petRepository.save(pet);
     return { message: `La mascota con ID ${id} ha sido dada de baja lógicamente.` };
+  }
+
+  private async findPetsOf(where: FindOptionsWhere<PetEntity>) {
+    const pets = await this.petRepository.find({
+      where,
+      order: { name: 'ASC' },
+    });
+    return pets.map((pet) => this.mapPetWithAge(pet));
   }
 
   private validateBirthDate(birthDate: string): void {
