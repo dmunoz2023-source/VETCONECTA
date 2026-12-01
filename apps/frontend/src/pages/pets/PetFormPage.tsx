@@ -3,7 +3,7 @@ import BackButton from "../../components/common/BackButton/BackButton";
 import Card from "../../components/common/Card";
 import PageHeader from "../../components/common/PageHeader/PageHeader";
 import StatusText from "../../components/feedback/StatusText";
-import { usePetFormData } from "../../hooks/usePetFormData";
+import { usePetFormData } from "../../hooks/pets/usePetFormData";
 import type { Pet } from "../../types/pet.types";
 import PetForm from "./PetForm";
 import css from "./PetFormPage.module.css";

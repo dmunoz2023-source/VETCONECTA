@@ -1,22 +1,21 @@
-import { api } from './axios';
+import { api } from './http/client';
+import { blankToNull } from './http/payload';
 import { getClient, listClients } from './clients.api';
 import type { Pet, PetFormValues, PetsQuery, PetsResult } from '../types/pet.types';
 
 /** Body of POST /v1/pets and PATCH /v1/pets/{id} (F1). The age is never sent (BR-2). */
 type PetPayload = Omit<Pet, 'id' | 'active' | 'age' | 'photoUrl' | 'client'>;
 
-/** Empty optional fields are sent as null. */
 function toPayload(values: PetFormValues): PetPayload {
-  const optional = (value: string) => value.trim() || null;
   return {
     clientId: values.clientId,
     name: values.name.trim(),
     species: values.species === 'other' ? values.otherSpecies.trim() : values.species,
-    breed: optional(values.breed),
-    sex: optional(values.sex),
-    birthDate: optional(values.birthDate),
-    color: optional(values.color),
-    microchip: optional(values.microchip),
+    breed: blankToNull(values.breed),
+    sex: blankToNull(values.sex),
+    birthDate: blankToNull(values.birthDate),
+    color: blankToNull(values.color),
+    microchip: blankToNull(values.microchip),
   };
 }
 

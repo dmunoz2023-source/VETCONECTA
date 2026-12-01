@@ -4,7 +4,7 @@ import FormField from "../../components/common/FormField";
 import FormSection from "../../components/common/FormSection/FormSection";
 import OptionCards from "../../components/common/OptionCards/OptionCards";
 import OwnerPicker from "../../components/clients/OwnerPicker";
-import { usePetForm } from "../../hooks/usePetForm";
+import { usePetForm } from "../../hooks/pets/usePetForm";
 import type { Pet, PetFormValues, PetOwner } from "../../types/pet.types";
 import { formatAge, toDateInputValue } from "../../utils/age";
 import { PET_FORM_STEPS } from "../../utils/petValidators";
