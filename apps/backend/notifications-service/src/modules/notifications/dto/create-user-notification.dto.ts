@@ -4,7 +4,6 @@ import {
   Matches,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
 } from 'class-validator';
 
@@ -22,7 +21,7 @@ export class CreateUserNotificationDto {
     description: 'Mascota asociada al aviso.',
   })
   @IsOptional()
-  @IsUUID()
+  @Matches(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i)
   petId?: string;
 
   @ApiProperty({ maxLength: 150 })

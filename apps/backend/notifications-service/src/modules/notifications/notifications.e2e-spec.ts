@@ -118,22 +118,22 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     if (dataSource?.isInitialized) {
       if (testUserIds.length > 0) {
         await dataSource.query(
-          'DELETE FROM notifications.user_notifications WHERE user_id = ANY($1::uuid[])',
+          'DELETE FROM public.user_notifications WHERE user_id = ANY($1::uuid[])',
           [testUserIds],
         );
         const remainingNotifications = await dataSource.query(
-          'SELECT id FROM notifications.user_notifications WHERE user_id = ANY($1::uuid[])',
+          'SELECT id FROM public.user_notifications WHERE user_id = ANY($1::uuid[])',
           [testUserIds],
         );
         expect(remainingNotifications).toHaveLength(0);
       }
       if (testTokens.length > 0) {
         await dataSource.query(
-          'DELETE FROM notifications.device_tokens WHERE token = ANY($1::varchar[])',
+          'DELETE FROM public.device_tokens WHERE token = ANY($1::varchar[])',
           [testTokens],
         );
         const remainingTokens = await dataSource.query(
-          'SELECT token FROM notifications.device_tokens WHERE token = ANY($1::varchar[])',
+          'SELECT token FROM public.device_tokens WHERE token = ANY($1::varchar[])',
           [testTokens],
         );
         expect(remainingTokens).toHaveLength(0);
@@ -226,7 +226,7 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     expect(oversizedResponse.status).toBe(400);
 
     const beforeDelete = (await dataSource.query(
-      'SELECT token, platform, active FROM notifications.device_tokens WHERE user_id = $1 AND token = ANY($2::varchar[])',
+      'SELECT token, platform, active FROM public.device_tokens WHERE user_id = $1 AND token = ANY($2::varchar[])',
       [userId, [firstToken, secondToken]],
     )) as Array<{ token: string; platform: string; active: boolean }>;
     expect(beforeDelete).toEqual(
@@ -246,7 +246,7 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     expect(foreignDeleteResponse.status).toBe(404);
 
     const afterForeignDelete = (await dataSource.query(
-      'SELECT token FROM notifications.device_tokens WHERE user_id = $1 AND token = ANY($2::varchar[])',
+      'SELECT token FROM public.device_tokens WHERE user_id = $1 AND token = ANY($2::varchar[])',
       [userId, [firstToken, secondToken]],
     )) as Array<{ token: string }>;
     expect(afterForeignDelete).toHaveLength(2);
@@ -261,7 +261,7 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     expect(deleteResponse.status).toBe(204);
 
     const afterDelete = (await dataSource.query(
-      'SELECT token, platform, active FROM notifications.device_tokens WHERE user_id = $1 AND token = ANY($2::varchar[])',
+      'SELECT token, platform, active FROM public.device_tokens WHERE user_id = $1 AND token = ANY($2::varchar[])',
       [userId, [firstToken, secondToken]],
     )) as Array<{ token: string; platform: string; active: boolean }>;
     expect(afterDelete).toEqual([
@@ -397,7 +397,7 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     expect(secondFilteredPage.data).toHaveLength(1);
 
     const expectedOrder = (await dataSource.query(
-      'SELECT id FROM notifications.user_notifications WHERE user_id = $1 AND pet_id = $2 AND is_read = FALSE ORDER BY created_at DESC',
+      'SELECT id FROM public.user_notifications WHERE user_id = $1 AND pet_id = $2 AND is_read = FALSE ORDER BY created_at DESC',
       [firstUserId, petId],
     )) as Array<{ id: string }>;
     expect([
@@ -437,7 +437,7 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
     );
 
     const persistedRows = (await dataSource.query(
-      'SELECT id, user_id, is_read FROM notifications.user_notifications WHERE id = ANY($1::uuid[])',
+      'SELECT id, user_id, is_read FROM public.user_notifications WHERE id = ANY($1::uuid[])',
       [createdNotifications.map(({ id }) => id)],
     )) as Array<{ id: string; user_id: string; is_read: boolean }>;
     expect(persistedRows).toHaveLength(notifications.length);

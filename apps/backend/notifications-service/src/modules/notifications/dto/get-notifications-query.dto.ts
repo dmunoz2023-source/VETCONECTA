@@ -3,8 +3,8 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
+  Matches,
   IsOptional,
-  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -27,7 +27,7 @@ export class GetNotificationsQueryDto {
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
-  @IsUUID()
+  @Matches(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i)
   petId?: string;
 
   @ApiPropertyOptional({ type: Boolean })

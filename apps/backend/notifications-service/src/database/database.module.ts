@@ -16,7 +16,7 @@ import { UserNotificationEntity } from '../modules/notifications/entities/user-n
         username: configService.getOrThrow<string>('DB_USERNAME'),
         password: configService.getOrThrow<string>('DB_PASSWORD'),
         database: configService.getOrThrow<string>('DB_NAME'),
-        schema: 'notifications',
+        schema: 'public',
         entities: [DeviceTokenEntity, UserNotificationEntity],
         synchronize: false,
       }),

@@ -26,6 +26,23 @@ describe('GetNotificationsQueryDto', () => {
     await expect(validate(query)).resolves.toHaveLength(0);
   });
 
+  it('accepts a pet ID from the project seed', async () => {
+    const query = plainToInstance(GetNotificationsQueryDto, {
+      petId: '33333333-3333-3333-3333-333333333331',
+    });
+
+    await expect(validate(query)).resolves.toHaveLength(0);
+  });
+
+  it('rejects a malformed pet ID', async () => {
+    const query = plainToInstance(GetNotificationsQueryDto, {
+      petId: 'not-a-uuid',
+    });
+
+    const errors = await validate(query);
+    expect(errors.map(({ property }) => property)).toContain('petId');
+  });
+
   it('rejects invalid pagination and boolean query values', async () => {
     const query = plainToInstance(GetNotificationsQueryDto, {
       page: '0',

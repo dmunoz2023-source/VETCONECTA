@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-@Entity({ name: 'user_notifications', schema: 'notifications' })
+@Entity({ name: 'user_notifications', schema: 'public' })
 export class UserNotificationEntity {
   @ApiProperty()
   @PrimaryGeneratedColumn('uuid')
