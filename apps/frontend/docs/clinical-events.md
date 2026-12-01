@@ -99,7 +99,7 @@ Devuelve un arreglo ordenado del más reciente al más antiguo:
 
 - `utils/clinicalValidators.test.ts`: cada regla del formulario (tipo, fecha, peso, largos, campos por tipo).
 - `api/clinical.api.test.ts`: el cuerpo del POST según el tipo (contrato con F2), sin el veterinario y con la fecha correcta.
-- `api/axios.test.ts`: `getErrorMessage` con `message` en lista y con `details`.
+- `api/http/errors.test.ts`: `getErrorMessage` con `message` en lista y con `details`.
 - `utils/permissions.test.ts`: quién registra eventos y quién ve el carnet.
 - `hooks/clinical/useClinicalEventForm.test.ts`: validar antes de enviar, guardar, y errores 400 y 403.
 
