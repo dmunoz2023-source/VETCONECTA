@@ -28,3 +28,5 @@ export class DeviceTokenEntity {
   @Column({ name: 'last_used_at', type: 'timestamptz', nullable: true })
   lastUsedAt!: Date | null;
 }
+
+export { DeviceTokenEntity as DeviceToken };

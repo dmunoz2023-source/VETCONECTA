@@ -48,6 +48,13 @@ CREATE TABLE treatments (
     CONSTRAINT fk_treatments_event FOREIGN KEY (clinical_event_id) REFERENCES clinical_events(id) ON DELETE CASCADE
 );
 
+-- [M2] Pauta de una mascota, activa o histórica (K1: GET /clinical/pets/:petId/treatments, ?todos=true).
+-- Un solo índice completo basta: filtrar por active sobre las pautas de una mascota cuesta ~0,2 ms.
+CREATE INDEX idx_treatments_pet_start ON treatments (pet_id, start_date DESC);
+
+-- [M2] Tratamientos de un evento (detalle del historial) y borrado en cascada desde clinical_events.
+CREATE INDEX idx_treatments_event ON treatments (clinical_event_id);
+
 CREATE TABLE treatment_doses (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     treatment_id UUID NOT NULL,
@@ -57,6 +64,9 @@ CREATE TABLE treatment_doses (
     source VARCHAR(20),
     CONSTRAINT fk_treatment_doses FOREIGN KEY (treatment_id) REFERENCES treatments(id) ON DELETE CASCADE
 );
+
+-- [M2] Dosis de una pauta; sin este índice cada borrado en cascada de un tratamiento recorre toda la tabla.
+CREATE INDEX idx_treatment_doses_treatment ON treatment_doses (treatment_id);
 
 CREATE TABLE audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

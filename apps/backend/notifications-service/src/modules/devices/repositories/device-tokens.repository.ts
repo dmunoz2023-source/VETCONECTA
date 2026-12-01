@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { RegisterDeviceDto } from '../dto/register-device.dto';
 import { DeviceTokenEntity } from '../entities/device-token.entity';
 
@@ -50,5 +50,19 @@ export class DeviceTokensRepository {
         'El token no existe o no pertenece al usuario autenticado.',
       );
     }
+  }
+
+  findActiveByUser(userId: string): Promise<DeviceTokenEntity[]> {
+    return this.repository.find({ where: { userId, active: true } });
+  }
+
+  async removeByTokens(tokens: string[]): Promise<void> {
+    if (tokens.length === 0) return;
+    await this.repository.delete({ token: In(tokens) });
+  }
+
+  async markUsed(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await this.repository.update({ id: In(ids) }, { lastUsedAt: new Date() });
   }
 }

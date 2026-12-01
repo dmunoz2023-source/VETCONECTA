@@ -3,6 +3,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DeviceTokenEntity } from '../modules/devices/entities/device-token.entity';
 import { UserNotificationEntity } from '../modules/notifications/entities/user-notification.entity';
+import { NotificationLog } from '../modules/reminders/entities/notification-log.entity';
+import { ScheduledReminder } from '../modules/reminders/entities/scheduled-reminder.entity';
+import { UserNotification } from '../modules/reminders/entities/user-notification.entity';
 
 @Module({
   imports: [
@@ -11,13 +14,19 @@ import { UserNotificationEntity } from '../modules/notifications/entities/user-n
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres' as const,
-        host: configService.getOrThrow<string>('DB_HOST'),
-        port: configService.getOrThrow<number>('DB_PORT'),
-        username: configService.getOrThrow<string>('DB_USERNAME'),
-        password: configService.getOrThrow<string>('DB_PASSWORD'),
-        database: configService.getOrThrow<string>('DB_NAME'),
-        schema: 'public',
-        entities: [DeviceTokenEntity, UserNotificationEntity],
+        host: configService.getOrThrow<string>('database.host'),
+        port: configService.getOrThrow<number>('database.port'),
+        username: configService.getOrThrow<string>('database.username'),
+        password: configService.getOrThrow<string>('database.password'),
+        database: configService.getOrThrow<string>('database.name'),
+        schema: configService.get<string>('DB_SCHEMA') ?? 'public',
+        entities: [
+          DeviceTokenEntity,
+          UserNotificationEntity,
+          ScheduledReminder,
+          NotificationLog,
+          UserNotification,
+        ],
         synchronize: false,
       }),
     }),

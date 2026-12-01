@@ -16,5 +16,6 @@ import { RolesGuard } from '@app/shared/guards/roles.guard';
     JwtHeadersGuard,
     RolesGuard,
   ],
+  exports: [DeviceTokensRepository],
 })
 export class DevicesModule {}
