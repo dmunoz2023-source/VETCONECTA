@@ -31,6 +31,9 @@ CREATE TABLE scheduled_reminders (
 
 CREATE INDEX idx_reminders_pending_fire_at ON scheduled_reminders (fire_at) WHERE status = 'pending';
 
+-- [M2] Anular los recordatorios de una cita por tipo y ref_id (cancelByRef, DELETE /internal/reminders).
+CREATE INDEX idx_reminders_type_ref ON scheduled_reminders (type, ref_id);
+
 CREATE TABLE notification_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     reminder_id UUID,
@@ -57,7 +60,9 @@ CREATE TABLE user_notifications (
 );
 
 CREATE INDEX idx_user_notifications_user_created ON user_notifications (user_id, created_at DESC);
-CREATE INDEX idx_user_notifications_unread ON user_notifications (user_id) WHERE is_read = FALSE;
+-- [M2] Avisos no leídos del usuario, del más reciente al más antiguo: el listado ?read=false y el contador
+-- del badge. Parcial (los leídos son la mayoría) y con created_at para paginar sin ordenar.
+CREATE INDEX idx_user_notifications_unread ON user_notifications (user_id, created_at DESC) WHERE is_read = FALSE;
 
 CREATE TABLE email_outbox (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
