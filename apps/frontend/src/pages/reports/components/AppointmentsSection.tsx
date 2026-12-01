@@ -46,8 +46,20 @@ const statusBars = (stackId: string) =>
     />
   ));
 
+// Recharts ordena la leyenda y el detalle por nombre: aquí se mantiene el orden de las barras.
 const legend = (
-  <Legend iconType="square" formatter={(value: string) => <span className="vc-report-legend">{value}</span>} />
+  <Legend
+    iconType="square"
+    itemSorter={null}
+    formatter={(value: string) => <span className="vc-report-legend">{value}</span>}
+  />
+);
+
+const tooltip = (
+  <Tooltip
+    {...TOOLTIP_PROPS}
+    itemSorter={(item) => STATUS_SERIES.findIndex((series) => series.key === item.dataKey)}
+  />
 );
 
 function PeriodChart({ summary, filters }: { summary: AppointmentsSummary; filters: ReportFilters }) {
@@ -71,7 +83,7 @@ function PeriodChart({ summary, filters }: { summary: AppointmentsSummary; filte
           <CartesianGrid vertical={false} stroke={GRID_COLOR} />
           <XAxis dataKey="label" tick={AXIS_TICK} tickLine={false} stroke={GRID_COLOR} minTickGap={8} />
           <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} width={36} />
-          <Tooltip {...TOOLTIP_PROPS} />
+          {tooltip}
           {legend}
           {statusBars("period")}
         </BarChart>
@@ -95,7 +107,7 @@ function SpecialtyChart({ summary, specialties }: { summary: AppointmentsSummary
           <CartesianGrid horizontal={false} stroke={GRID_COLOR} />
           <XAxis type="number" allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} />
           <YAxis type="category" dataKey="name" tick={AXIS_TICK} tickLine={false} stroke={GRID_COLOR} width={150} />
-          <Tooltip {...TOOLTIP_PROPS} />
+          {tooltip}
           {legend}
           {statusBars("specialty")}
         </BarChart>
