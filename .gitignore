@@ -44,6 +44,11 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
+# Credenciales de Firebase / Google
+*firebase-adminsdk*.json
+firebase-credentials*.json
+serviceAccount*.json
+
 # Archivos de documentación
 /*.md
 !README.md
