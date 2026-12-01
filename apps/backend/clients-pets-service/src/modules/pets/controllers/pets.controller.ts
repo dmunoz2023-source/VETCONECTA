@@ -17,6 +17,7 @@ import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { ClientsRepository } from '../../clients/repositories/clients.repository';
 import { CreatePetDto } from '../dto/create-pet.dto';
 import { UpdatePetDto } from '../dto/update-pet.dto';
+import { assertCanChangeActive, petVisibilityFor } from '../pet-access.policy';
 import { PetsService } from '../services/pets.service';
 
 @Controller('v1/pets')
@@ -51,9 +52,7 @@ export class PetsController {
       return this.petsService.findByPetId(clientId, petId);
     }
 
-    return this.petsService.findById(petId, {
-      includeInactive: user.role === 'admin',
-    });
+    return this.petsService.findById(petId, petVisibilityFor(user.role));
   }
 
   /**
@@ -68,14 +67,17 @@ export class PetsController {
 
   /**
    * PATCH /v1/pets/:id (FR-5)
-   * Actualización parcial de la ficha de la mascota.
+   * Actualización parcial de la ficha de la mascota. Cambiar `active` (dar de baja
+   * o reactivar) es exclusivo del admin, igual que DELETE: el resto recibe 403.
    */
   @Patch(':id')
   @Roles('admin', 'vet', 'reception')
   async update(
     @Param('id') id: string,
     @Body() updatePetDto: UpdatePetDto,
+    @CurrentUser() user: JwtPayload,
   ) {
+    assertCanChangeActive(user.role, updatePetDto);
     return this.petsService.update(id, updatePetDto);
   }
 

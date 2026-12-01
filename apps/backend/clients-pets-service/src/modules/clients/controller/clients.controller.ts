@@ -17,6 +17,7 @@ import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { CreateClientDto } from '../dto/create-client.dto';
 import { UpdateClientDto } from '../dto/update-client.dto';
 import { UpdateClientProfileDto } from '../dto/update-client-profile.dto';
+import { petVisibilityFor } from '../../pets/pet-access.policy';
 import { ClientsService } from '../services/clients.service';
 
 @Controller('v1/clients')
@@ -79,9 +80,10 @@ export class ClientsController {
     @Query('includeInactive', new ParseBoolPipe({ optional: true }))
     includeInactive = false,
   ) {
-    return this.clientsService.findById(clientId, {
-      includeInactive: includeInactive && user.role === 'admin',
-    });
+    return this.clientsService.findById(
+      clientId,
+      petVisibilityFor(user.role, includeInactive),
+    );
   }
 
   @Patch(':id')
