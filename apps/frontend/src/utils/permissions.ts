@@ -13,6 +13,8 @@ const PERMISSIONS = {
   deactivatePet: ["admin"],
   /** POST /v1/clinical/events (I2) */
   registerClinicalEvent: ["vet"],
+  /** Panel de reportes y valoraciones (L2): resúmenes de scheduling, solo admin. */
+  viewReports: ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

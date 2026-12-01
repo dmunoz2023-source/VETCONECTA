@@ -12,6 +12,7 @@ import { useAuth } from "../hooks/auth/useAuth";
 import ProtectedRoute from "./ProtectedRoute";
 import { AgendPage } from "../pages/scheduling/AgendPage";
 import { ROUTES } from "../utils/navigation";
+import ReportsPage from "../pages/reports/ReportsPage";
 
 /**
  * Pantalla de login: con sesión activa redirige al panel; al iniciar sesión
@@ -64,7 +65,9 @@ export default function AppRouter() {
             
             {/* Módulos Principales */}
             <Route path={ROUTES.agend} element={<AgendPage />} />
-            <Route path={ROUTES.reports} element={<PlaceholderPage title="Reportes" />} />
+            <Route element={<ProtectedRoute allowedRoles={rolesFor("viewReports")} />}>
+              <Route path={ROUTES.reports} element={<ReportsPage />} />
+            </Route>
             <Route path={ROUTES.history} element={<PlaceholderPage title="Historial Clínico" />} />
             <Route path={ROUTES.config} element={<PlaceholderPage title="Configuración" />} />
           </Route>
