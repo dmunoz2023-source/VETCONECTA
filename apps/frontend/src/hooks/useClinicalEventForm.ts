@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { getErrorMessage } from "../api/axios";
+import { getErrorMessage } from "../api/http/errors";
 import { createClinicalEvent } from "../api/clinical.api";
 import type { ClinicalEvent, ClinicalEventFormValues } from "../types/clinical.types";
 import { toDateInputValue } from "../utils/age";

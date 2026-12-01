@@ -1,4 +1,4 @@
-import { api } from './axios';
+import { api } from './http/client';
 import type { ClinicalEvent, ClinicalEventFormValues, ClinicalEventType } from '../types/clinical.types';
 import { parseDateOnly, toDateInputValue } from '../utils/age';
 

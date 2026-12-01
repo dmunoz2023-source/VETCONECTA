@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClinicalEventFormValues } from "../types/clinical.types";
 import { toDateInputValue } from "../utils/age";
-import { api } from "./axios";
+import { api } from "./http/client";
 import { createClinicalEvent, listClinicalEvents } from "./clinical.api";
 
-vi.mock("./axios", () => ({ api: { post: vi.fn(), get: vi.fn() } }));
+vi.mock("./http/client", () => ({ api: { post: vi.fn(), get: vi.fn() } }));
 
 const PET_ID = "3f8a1c52-0d4e-4b7a-9a21-6c5e8d2b9f10";
 const post = vi.mocked(api.post);
