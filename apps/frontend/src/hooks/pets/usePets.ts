@@ -8,7 +8,7 @@ const EMPTY_RESULT: PetsResult = { pets: [], total: 0 };
 
 /**
  * Listado de pacientes con búsqueda por dueño y paginación por dueño (ver listPets).
- * Con `includeInactive` también muestra las mascotas dadas de baja.
+ * Con `includeInactive` (solo admin) también trae las mascotas dadas de baja.
  */
 export function usePets({ includeInactive = false, ...query }: PetsQuery) {
   const fetchPage = useCallback(

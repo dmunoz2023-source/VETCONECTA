@@ -35,9 +35,14 @@ export async function listClients({ search, page, pageSize }: ClientsQuery): Pro
   return { clients: data.data, total: data.meta.total };
 }
 
-/** GET /v1/clients/{id}: ficha del cliente con sus mascotas (FR-5). */
-export async function getClient(id: string): Promise<ClientDetail> {
-  const { data } = await api.get<ClientDetail>(`/v1/clients/${id}`);
+/**
+ * GET /v1/clients/{id}: ficha del cliente con sus mascotas (FR-5).
+ * Con `includeInactive` también trae las dadas de baja (el backend solo lo aplica al admin).
+ */
+export async function getClient(id: string, includeInactive = false): Promise<ClientDetail> {
+  const { data } = await api.get<ClientDetail>(`/v1/clients/${id}`, {
+    params: includeInactive ? { includeInactive } : undefined,
+  });
   return data;
 }
 

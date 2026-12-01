@@ -22,35 +22,33 @@ export default function PetDetailPage() {
   const can = usePermissions();
   const { notice, dismiss } = useFlashNotice();
   const { pet, error, loading, deactivate, reactivate } = usePet(id);
-  const [confirming, setConfirming] = useState<"deactivate" | "reactivate" | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [reactivatedNotice, setReactivatedNotice] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [deactivateError, setDeactivateError] = useState<string | null>(null);
+  const [reactivateError, setReactivateError] = useState<string | null>(null);
 
   const closeConfirm = () => {
-    setConfirming(null);
-    setActionError(null);
+    setConfirming(false);
+    setDeactivateError(null);
   };
 
   // Baja lógica: la mascota deja de aparecer, pero su historial clínico se conserva (BR-9).
   const handleDeactivate = async () => {
-    setActionError(null);
+    setDeactivateError(null);
     try {
       await deactivate();
       navigate(ROUTES.pets, { state: { notice: `${pet?.name} se desactivó.` } });
     } catch (err: unknown) {
-      setActionError(getErrorMessage(err, "No se pudo desactivar la mascota."));
+      setDeactivateError(getErrorMessage(err, "No se pudo desactivar la mascota."));
     }
   };
 
-  // Reactivar es editar la ficha (PATCH /v1/pets/{id}): vuelve a los listados con su historial intacto.
+  // Reactivación (solo admin): PATCH /v1/pets/{id} con { active: true }.
   const handleReactivate = async () => {
-    setActionError(null);
+    setReactivateError(null);
     try {
       await reactivate();
-      setConfirming(null);
-      setReactivatedNotice(`${pet?.name} se reactivó.`);
     } catch (err: unknown) {
-      setActionError(getErrorMessage(err, "No se pudo reactivar la mascota."));
+      setReactivateError(getErrorMessage(err, "No se pudo reactivar la mascota."));
     }
   };
 
@@ -92,12 +90,12 @@ export default function PetDetailPage() {
               </Button>
             )}
             {can("deactivatePet") && pet.active && (
-              <Button className="vc-btn-danger" onClick={() => setConfirming("deactivate")}>
+              <Button className="vc-btn-danger" onClick={() => setConfirming(true)}>
                 <PowerOff size={16} /> Desactivar
               </Button>
             )}
-            {can("editPet") && !pet.active && (
-              <Button variant="primary" onClick={() => setConfirming("reactivate")}>
+            {can("reactivatePet") && !pet.active && (
+              <Button variant="primary" onClick={handleReactivate}>
                 <Power size={16} /> Reactivar
               </Button>
             )}
@@ -106,29 +104,20 @@ export default function PetDetailPage() {
       />
 
       {notice && <Notice message={notice} onDismiss={dismiss} />}
-      {reactivatedNotice && <Notice message={reactivatedNotice} onDismiss={() => setReactivatedNotice(null)} />}
+      {reactivateError && (
+        <Notice tone="error" message={reactivateError} onDismiss={() => setReactivateError(null)} />
+      )}
 
       <PetSummary pet={pet} />
 
-      {confirming === "deactivate" && (
+      {confirming && (
         <ConfirmDialog
           title="Desactivar mascota"
           message={`¿Desactivar a ${pet.name}? Dejará de aparecer en los listados, pero su historial clínico se conserva.`}
           confirmLabel="Desactivar"
-          error={actionError}
+          error={deactivateError}
           onCancel={closeConfirm}
           onConfirm={handleDeactivate}
-        />
-      )}
-
-      {confirming === "reactivate" && (
-        <ConfirmDialog
-          title="Reactivar mascota"
-          message={`¿Reactivar a ${pet.name}? Volverá a aparecer en los listados con su historial clínico.`}
-          confirmLabel="Reactivar"
-          error={actionError}
-          onCancel={closeConfirm}
-          onConfirm={handleReactivate}
         />
       )}
     </div>
