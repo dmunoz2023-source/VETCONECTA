@@ -23,13 +23,17 @@ function toPayload(values: PetFormValues): PetPayload {
  * Listado de pacientes (FR-5, UC-05). El diseño no tiene GET /v1/pets, así que se buscan
  * los dueños con GET /v1/clients?q= y se piden sus mascotas con GET /v1/clients/{id}.
  * La búsqueda es por nombre o RUT del dueño, y `total` cuenta dueños, no mascotas.
+ * La ficha del cliente trae todas sus mascotas con su `active`; las dadas de baja solo se
+ * muestran si se pide `includeInactive`.
  */
-export async function listPets(query: PetsQuery): Promise<PetsResult> {
+export async function listPets({ includeInactive = false, ...query }: PetsQuery): Promise<PetsResult> {
   const { clients, total } = await listClients(query);
   const details = await Promise.all(clients.map((client) => getClient(client.id)));
 
   const pets = details.flatMap(({ pets, id, rut, firstName, lastName }) =>
-    pets.map((pet) => ({ ...pet, client: { id, rut, firstName, lastName } })),
+    pets
+      .filter((pet) => includeInactive || pet.active)
+      .map((pet) => ({ ...pet, client: { id, rut, firstName, lastName } })),
   );
   return { pets, total };
 }
@@ -55,4 +59,10 @@ export async function updatePet(id: string, values: PetFormValues): Promise<Pet>
 /** DELETE /v1/pets/{id}: baja lógica (`active = false`); el historial clínico se conserva (BR-9). */
 export async function deactivatePet(id: string): Promise<void> {
   await api.delete(`/v1/pets/${id}`);
+}
+
+/** PATCH /v1/pets/{id} con `{ active: true }`: revierte la baja lógica de una mascota (FR-5). */
+export async function reactivatePet(id: string): Promise<Pet> {
+  const { data } = await api.patch<Pet>(`/v1/pets/${id}`, { active: true });
+  return data;
 }
