@@ -11,6 +11,20 @@
     "test": "jest",
     "test:e2e": "jest --config test/jest-e2e.json --runInBand --silent"
   },
+  "jest": {
+    "moduleFileExtensions": ["js", "json", "ts"],
+    "rootDir": "src",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+    "collectCoverageFrom": ["**/services/*.ts", "!**/*.spec.ts"],
+    "coverageDirectory": "../coverage",
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1",
+      "^@nestjs/common(.*)$": "<rootDir>/../node_modules/@nestjs/common$1",
+      "^@nestjs/core(.*)$": "<rootDir>/../node_modules/@nestjs/core$1"
+    }
+  },
   "dependencies": {
     "@nestjs/axios": "^3.0.2",
     "@nestjs/common": "^10.0.0",
@@ -37,23 +51,5 @@
     "supertest": "^7.3.1",
     "ts-jest": "^29.2.5",
     "typescript": "^5.4.0"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
-    },
-    "testEnvironment": "node",
-    "moduleNameMapper": {
-      "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1",
-      "^@nestjs/common(.*)$": "<rootDir>/../node_modules/@nestjs/common$1",
-      "^@nestjs/core(.*)$": "<rootDir>/../node_modules/@nestjs/core$1"
-    }
   }
 }

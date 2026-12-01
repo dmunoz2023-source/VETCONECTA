@@ -157,4 +157,19 @@ export class ClinicalEventRepository {
       relations: { vaccinationDetails: true },
     });
   }
+
+  /** [M2] Página del carnet (más reciente primero) y el total de eventos de la mascota. */
+  findHistoryByPetId(
+    petId: string,
+    page: number,
+    limit: number,
+  ): Promise<[ClinicalEventEntity[], number]> {
+    return this.repository.findAndCount({
+      where: { petId },
+      order: { date: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+      relations: { vaccinationDetails: true },
+    });
+  }
 }

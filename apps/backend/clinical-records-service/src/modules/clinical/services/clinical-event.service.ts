@@ -149,10 +149,32 @@ export class ClinicalEventService {
     petId: string,
     user: JwtPayload,
   ): Promise<ClinicalEventEntity[]> {
+    await this.assertCanReadPet(petId, user);
+
+    return this.clinicalEventRepository.findByPetId(petId);
+  }
+
+  /** [M2] Carnet paginado (más reciente primero): la página pedida y el total de eventos de la mascota. */
+  async findCarnetPage(
+    petId: string,
+    user: JwtPayload,
+    page: number,
+    limit: number,
+  ): Promise<{ events: ClinicalEventEntity[]; total: number }> {
+    await this.assertCanReadPet(petId, user);
+
+    const [events, total] = await this.clinicalEventRepository.findHistoryByPetId(
+      petId,
+      page,
+      limit,
+    );
+    return { events, total };
+  }
+
+  /** BR-8: un dueño solo lee el carnet de sus propias mascotas. */
+  private async assertCanReadPet(petId: string, user: JwtPayload): Promise<void> {
     if (user.role === 'owner') {
       await this.clientsPetsClient.assertPetOwnership(petId, user.sub);
     }
-
-    return this.clinicalEventRepository.findByPetId(petId);
   }
 }
