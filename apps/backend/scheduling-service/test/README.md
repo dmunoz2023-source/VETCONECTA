@@ -1,9 +1,10 @@
-# Pruebas de integración de scheduling-service (J2 y K2)
+# Pruebas de integración de scheduling-service (J2, K2 y L2)
 
 Prueban la reserva de citas de punta a punta (HTTP → controlador → servicio → PostgreSQL) y
 verifican que **nunca quedan dos citas activas en el mismo horario de un veterinario** (BR-5).
 
-También prueban las calificaciones de citas (K2, ver el final de los casos).
+También prueban las calificaciones de citas (K2) y el resumen de citas del panel de reportes
+(L2); sus casos están al final.
 
 Solo se sustituyen los servicios externos: la consulta de mascotas y la verificación del dueño
 (clients-pets) y los recordatorios (notifications) se reemplazan por dobles en memoria
@@ -150,6 +151,24 @@ Datos: cinco calificaciones de dos veterinarios, del 10 de noviembre al 2 de dic
 | Promedio no exacto (11 / 3) | Redondeado a 2 decimales: 3,67 |
 | Rol vet, reception u owner / sin cabeceras | 403 / 401 |
 | Filtros inválidos | 400 |
+
+## Resumen de citas para reportes (L2)
+
+Archivo: `reportes.e2e-spec.ts`. `GET /v1/scheduling/appointments/summary` (solo admin). Las citas
+se siembran con instantes en UTC; varios caen en un día o mes distinto al de la clínica
+(America/Santiago), en horario de verano y de invierno.
+
+| Caso | Resultado esperado |
+|---|---|
+| Totales | Coinciden con `count(*)` por estado en la base; `booked` suma reservadas y confirmadas |
+| Detalle por especialidad | De la que tiene más citas a la que tiene menos |
+| `groupBy=day` (por defecto), `week` y `month` | Períodos según la hora de la clínica, en orden; la semana empieza el lunes |
+| `?from=2026-11-01&to=2026-11-30` | Son días de la clínica e incluyen ambos extremos (entra el 30 a las 23:30 y queda fuera el 31 de octubre a las 23:30) |
+| Un solo día (`from` igual a `to`) | Solo las citas de ese día |
+| `?vetUserId=`, solo y con fechas | Solo las del veterinario |
+| Sin citas | Totales en cero y listas vacías |
+| Rol vet, reception u owner / sin cabeceras | 403 / 401 |
+| Fecha con hora, inexistente o con otro formato; `from` posterior a `to`; `groupBy` desconocido; `vetUserId` que no es UUID; parámetro desconocido | 400 |
 
 ## Estructura
 
