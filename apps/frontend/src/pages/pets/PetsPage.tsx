@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Button from "../../components/common/Button";
@@ -21,8 +22,14 @@ export default function PetsPage() {
   const navigate = useNavigate();
   const can = usePermissions();
   const { notice, dismiss } = useFlashNotice();
+  const [includeInactive, setIncludeInactive] = useState(false);
 
-  const { pets, total, loading, error } = usePets({ search: debouncedSearch, page, pageSize: PAGE_SIZE });
+  const { pets, total, loading, error } = usePets({
+    search: debouncedSearch,
+    page,
+    pageSize: PAGE_SIZE,
+    includeInactive,
+  });
 
   return (
     <div className="vc-dashboard">
@@ -36,6 +43,17 @@ export default function PetsPage() {
               onChange={setSearch}
               placeholder="Buscar dueño o RUT..."
             />
+            <label className="vc-filter-toggle">
+              <input
+                type="checkbox"
+                checked={includeInactive}
+                onChange={(event) => {
+                  setIncludeInactive(event.target.checked);
+                  setPage(1);
+                }}
+              />
+              Mostrar inactivas
+            </label>
             {can("createPet") && (
               <Button variant="primary" onClick={() => navigate(ROUTES.petNew)}>
                 <Plus size={16} /> Nueva mascota

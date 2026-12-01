@@ -74,3 +74,17 @@
   background: #f3f4f6;
   color: #6b7280;
 }
+
+/* Filtro "Mostrar inactivas" del listado de pacientes. */
+.vc-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--vc-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vc-pet-badge {
+  margin-left: 8px;
+}
