@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { getErrorMessage } from "../api/http/errors";
-import { createClinicalEvent } from "../api/clinical.api";
-import type { ClinicalEvent, ClinicalEventFormValues } from "../types/clinical.types";
-import { toDateInputValue } from "../utils/age";
-import { CLINICAL_FORM_STEPS, validateClinicalEventForm } from "../utils/clinicalValidators";
-import type { ClinicalEventFormErrors } from "../utils/clinicalValidators";
+import { getErrorMessage } from "../../api/http/errors";
+import { createClinicalEvent } from "../../api/clinical.api";
+import type { ClinicalEvent, ClinicalEventFormValues } from "../../types/clinical.types";
+import { toDateInputValue } from "../../utils/age";
+import { CLINICAL_FORM_STEPS, validateClinicalEventForm } from "../../utils/clinicalValidators";
+import type { ClinicalEventFormErrors } from "../../utils/clinicalValidators";
 
 interface UseClinicalEventFormOptions {
   petId: string;

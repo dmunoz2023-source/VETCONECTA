@@ -1,8 +1,8 @@
 import Button from "../../components/common/Button";
 import FormField from "../../components/common/FormField";
 import TextAreaField from "../../components/common/TextAreaField/TextAreaField";
-import { useAuth } from "../../hooks/useAuth";
-import { useClinicalEventForm } from "../../hooks/useClinicalEventForm";
+import { useAuth } from "../../hooks/auth/useAuth";
+import { useClinicalEventForm } from "../../hooks/clinical/useClinicalEventForm";
 import type { ClinicalEvent } from "../../types/clinical.types";
 import { toDateInputValue } from "../../utils/age";
 import { CLINICAL_TYPE_ICONS } from "../../utils/clinicalIcons";

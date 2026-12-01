@@ -12,8 +12,8 @@ lectura. Al registrar un evento se vuelve al carnet, donde aparece primero.
 | API | `src/api/clinical.api.ts` | Llamadas HTTP y traducción al DTO de F2 |
 | Utils | `src/utils/clinicalLabels.ts` | Etiquetas en español, formato del peso |
 | Utils | `src/utils/clinicalValidators.ts` | Mismas reglas que `CreateClinicalEventDto` |
-| Hooks | `src/hooks/useClinicalEventForm.ts` | Estado, validación y envío del formulario |
-| Hooks | `src/hooks/useClinicalEvents.ts` | Carga del carnet |
+| Hooks | `src/hooks/clinical/useClinicalEventForm.ts` | Estado, validación y envío del formulario |
+| Hooks | `src/hooks/clinical/useClinicalEvents.ts` | Carga del carnet |
 | UI | `src/pages/clinical/ClinicalEventForm.tsx` | Formulario (presentación) |
 | UI | `src/pages/clinical/ClinicalTimeline.tsx` | Línea de tiempo (presentación; estilos en `*.module.css`) |
 | UI | `src/pages/clinical/ClinicalEventPage.tsx`, `ClinicalHistoryPage.tsx` | Páginas de las rutas |
@@ -101,7 +101,7 @@ Devuelve un arreglo ordenado del más reciente al más antiguo:
 - `api/clinical.api.test.ts`: el cuerpo del POST según el tipo (contrato con F2), sin el veterinario y con la fecha correcta.
 - `api/axios.test.ts`: `getErrorMessage` con `message` en lista y con `details`.
 - `utils/permissions.test.ts`: quién registra eventos y quién ve el carnet.
-- `hooks/useClinicalEventForm.test.ts`: validar antes de enviar, guardar, y errores 400 y 403.
+- `hooks/clinical/useClinicalEventForm.test.ts`: validar antes de enviar, guardar, y errores 400 y 403.
 
 ## Verificación manual
 

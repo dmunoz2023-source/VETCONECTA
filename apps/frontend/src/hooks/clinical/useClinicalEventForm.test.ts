@@ -3,12 +3,12 @@ import { AxiosError } from "axios";
 import type { AxiosResponse } from "axios";
 import type { FormEvent } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createClinicalEvent } from "../api/clinical.api";
-import type { ClinicalEvent, ClinicalEventFormValues } from "../types/clinical.types";
-import { toDateInputValue } from "../utils/age";
+import { createClinicalEvent } from "../../api/clinical.api";
+import type { ClinicalEvent, ClinicalEventFormValues } from "../../types/clinical.types";
+import { toDateInputValue } from "../../utils/age";
 import { useClinicalEventForm } from "./useClinicalEventForm";
 
-vi.mock("../api/clinical.api", () => ({ createClinicalEvent: vi.fn() }));
+vi.mock("../../api/clinical.api", () => ({ createClinicalEvent: vi.fn() }));
 
 const PET_ID = "3f8a1c52-0d4e-4b7a-9a21-6c5e8d2b9f10";
 const create = vi.mocked(createClinicalEvent);

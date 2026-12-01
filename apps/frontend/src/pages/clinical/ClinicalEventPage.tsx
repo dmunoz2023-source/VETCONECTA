@@ -3,7 +3,7 @@ import BackButton from "../../components/common/BackButton/BackButton";
 import Card from "../../components/common/Card";
 import PageHeader from "../../components/common/PageHeader/PageHeader";
 import StatusText from "../../components/feedback/StatusText";
-import { usePet } from "../../hooks/usePet";
+import { usePet } from "../../hooks/pets/usePet";
 import { formatSpecies } from "../../utils/petLabels";
 import { petClinicalHistoryPath, petDetailPath } from "../../utils/navigation";
 import ClinicalEventForm from "./ClinicalEventForm";

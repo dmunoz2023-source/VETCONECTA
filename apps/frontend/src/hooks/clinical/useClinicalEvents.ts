@@ -1,6 +1,6 @@
 import { useCallback } from "react";
-import { listClinicalEvents } from "../api/clinical.api";
-import { useAsync } from "./useAsync";
+import { listClinicalEvents } from "../../api/clinical.api";
+import { useAsync } from "../common/useAsync";
 
 /** A pet's clinical record (GET /v1/clinical/pets/{petId}/carnet), with `reload` to retry. */
 export function useClinicalEvents(petId: string) {
