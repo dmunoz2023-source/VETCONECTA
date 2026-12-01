@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseBoolPipe,
   Patch,
   Post,
   Query,
@@ -65,10 +66,22 @@ export class ClientsController {
     return this.clientsService.getMyPets(user);
   }
 
+  /**
+   * GET /v1/clients/:id?includeInactive=true (FR-5)
+   * Cliente con sus mascotas. Por defecto solo las activas; `includeInactive=true`
+   * agrega las dadas de baja y solo se aplica al admin (para poder reactivarlas).
+   */
   @Get(':id')
   @Roles('reception', 'admin', 'vet')
-  async getClient(@Param('id') clientId: string) {
-    return this.clientsService.findById(clientId);
+  async getClient(
+    @Param('id') clientId: string,
+    @CurrentUser() user: JwtPayload,
+    @Query('includeInactive', new ParseBoolPipe({ optional: true }))
+    includeInactive = false,
+  ) {
+    return this.clientsService.findById(clientId, {
+      includeInactive: includeInactive && user.role === 'admin',
+    });
   }
 
   @Patch(':id')

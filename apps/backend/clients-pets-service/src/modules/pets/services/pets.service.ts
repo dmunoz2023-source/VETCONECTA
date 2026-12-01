@@ -6,12 +6,20 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { ClientsRepository } from '../../clients/repositories/clients.repository';
 import { CreatePetDto } from '../dto/create-pet.dto';
 import { UpdatePetDto } from '../dto/update-pet.dto';
 import { PetEntity } from '../entities/pet.entity';
 import { calculateAge } from '../age-calculator.util';
+
+/**
+ * Visibilidad de las mascotas dadas de baja (baja lógica, `active = false`).
+ * Por defecto solo se ven las activas; `includeInactive` lo decide el controller según el rol.
+ */
+export interface PetVisibility {
+  includeInactive?: boolean;
+}
 
 @Injectable()
 export class PetsService {
@@ -56,20 +64,13 @@ export class PetsService {
     return this.mapPetWithAge(updatedPet);
   }
 
-  /**
-   * Todas las mascotas de un cliente, activas e inactivas, para la ficha del
-   * cliente en el panel (GET /v1/clients/{id}, FR-5). Cada una trae `active`.
-   */
-  async findByClientId(clientId: string) {
-    return this.findPetsOf({ clientId });
-  }
-
-  /**
-   * Solo las mascotas activas de un cliente: alimentan el selector
-   * multi-mascota del dueño (GET /v1/clients/me/pets, FR-11, BR-12).
-   */
-  async findActiveByClientId(clientId: string) {
-    return this.findPetsOf({ clientId, active: true });
+  /** Mascotas de un cliente; las dadas de baja solo con `includeInactive`. */
+  async findByClientId(clientId: string, { includeInactive = false }: PetVisibility = {}) {
+    const pets = await this.petRepository.find({
+      where: { clientId, ...this.activeFilter(includeInactive) },
+      order: { name: 'ASC' },
+    });
+    return pets.map((pet) => this.mapPetWithAge(pet));
   }
 
   async findByPetId(clientId: string, petId: string) {
@@ -85,11 +86,13 @@ export class PetsService {
   }
 
   /**
-   * Ficha de una mascota para el personal clínico, esté activa o dada de baja:
-   * la baja lógica nunca impide consultarla (DELETE /v1/pets/{id}, BR-9).
+   * Ficha de una mascota. Una mascota dada de baja responde 404, salvo con
+   * `includeInactive`: así se puede consultar y reactivar (PATCH { active: true }).
    */
-  async findById(id: string) {
-    const pet = await this.petRepository.findOne({ where: { id } });
+  async findById(id: string, { includeInactive = false }: PetVisibility = {}) {
+    const pet = await this.petRepository.findOne({
+      where: { id, ...this.activeFilter(includeInactive) },
+    });
     if (!pet) {
       throw new NotFoundException(`Mascota con ID ${id} no encontrada`);
     }
@@ -121,12 +124,9 @@ export class PetsService {
     return { message: `La mascota con ID ${id} ha sido dada de baja lógicamente.` };
   }
 
-  private async findPetsOf(where: FindOptionsWhere<PetEntity>) {
-    const pets = await this.petRepository.find({
-      where,
-      order: { name: 'ASC' },
-    });
-    return pets.map((pet) => this.mapPetWithAge(pet));
+  /** Condición `active = true`, salvo que se pidan también las dadas de baja. */
+  private activeFilter(includeInactive: boolean) {
+    return includeInactive ? {} : { active: true };
   }
 
   private validateBirthDate(birthDate: string): void {

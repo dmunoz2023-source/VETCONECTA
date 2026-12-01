@@ -29,9 +29,9 @@ export class PetsController {
 
   /**
    * GET /v1/pets/:id (FR-2, BR-2, BR-8)
-   * Ficha de la mascota con la edad calculada al vuelo. El personal clínico
-   * la ve aunque esté dada de baja (`active` indica su estado); el dueño
-   * solo accede a sus mascotas activas.
+   * Ficha de la mascota con la edad calculada al vuelo. El admin también ve
+   * las mascotas dadas de baja, para poder reactivarlas con PATCH { active: true };
+   * para el resto de los roles una mascota inactiva responde 404.
    */
   @Get(':id')
   @Roles('owner', 'vet', 'reception', 'admin')
@@ -51,7 +51,9 @@ export class PetsController {
       return this.petsService.findByPetId(clientId, petId);
     }
 
-    return this.petsService.findById(petId);
+    return this.petsService.findById(petId, {
+      includeInactive: user.role === 'admin',
+    });
   }
 
   /**
