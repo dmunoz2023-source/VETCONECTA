@@ -12,6 +12,8 @@ import { RatingsRepository } from './repositories/ratings.repository';
 import { AuditLogRepository } from './repositories/audit-log.repository';
 import { AppointmentsService } from './services/appointments.service';
 import { AppointmentsController } from './controllers/appointments.controller';
+import { AppointmentsSummaryService } from './services/appointments-summary.service';
+import { AppointmentsSummaryController } from './controllers/appointments-summary.controller';
 import { HttpPetsLookup, PetsLookup } from './clients/pets.lookup';
 import { HttpRemindersClient, RemindersClient } from './clients/reminders.client';
 
@@ -22,12 +24,13 @@ import { HttpRemindersClient, RemindersClient } from './clients/reminders.client
 @Module({
   imports: [TypeOrmModule.forFeature([Appointment, Rating, AuditLog, AvailabilitySlot]),
     HttpModule],
-  controllers: [AppointmentsController],
+  controllers: [AppointmentsController, AppointmentsSummaryController],
   providers: [
     AppointmentsRepository,
     RatingsRepository,
     AuditLogRepository,
     AppointmentsService,
+    AppointmentsSummaryService,
     { provide: PetsLookup, useClass: HttpPetsLookup },
     { provide: RemindersClient, useClass: HttpRemindersClient },
     { provide: AvailabilityPort, useClass: SlotAvailabilityAdapter },
