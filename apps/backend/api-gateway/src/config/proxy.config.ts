@@ -25,7 +25,8 @@ export const PROXY_ROUTES_CONFIG = {
     prefix: {
       origin: prefix.auth,
       login: prefix.auth + '/login',
-      register: prefix.auth + '/register'
+      register: prefix.auth + '/register',
+      refresh: prefix.auth + '/refresh'
     },
     origin: `${origin}:${authPort}`,
   },

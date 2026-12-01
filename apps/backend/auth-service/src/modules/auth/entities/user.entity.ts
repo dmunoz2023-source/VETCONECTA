@@ -34,7 +34,14 @@ export class User {
   emailVerifiedAt?: Date;
 
   @Column({ name: 'last_login_at', nullable: true, type: 'timestamptz' })
+  @Column({ name: 'last_login_at', nullable: true, type: 'timestamptz' })
   lastLoginAt?: Date;
+
+  @Column({ name: 'refresh_token_hash', nullable: true, type: 'varchar' })
+  refreshTokenHash?: string | null;
+
+  @Column({ name: 'refresh_token_expires_at', nullable: true, type: 'timestamptz' })
+  refreshTokenExpiresAt?: Date | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

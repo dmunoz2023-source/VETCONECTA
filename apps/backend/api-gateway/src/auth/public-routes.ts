@@ -17,6 +17,7 @@ export interface PublicRoute {
 export const PUBLIC_ROUTES: PublicRoute[] = [
   { method: 'POST', path: auth.prefix.login },
   { method: 'POST', path: auth.prefix.register },
+  { method: 'POST', path: auth.prefix.refresh },
   { method: 'GET', path: catalog.prefix.clinic },
 ];
 

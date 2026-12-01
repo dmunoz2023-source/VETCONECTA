@@ -1,26 +1,30 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm'; 
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { HttpModule } from '@nestjs/axios';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from './controllers/auth.controller';
 import { AuthService } from './services/auth.service';
 import { UserRepository } from './repositories/user.repository';
-import { User } from './entities/user.entity'; 
-import { HttpModule } from '@nestjs/axios'; 
+import { User } from './entities/user.entity';
 
-// Configuración de JWT para expiración del token en 15 min
+// Configuración de JWT para expiración del token en 15 min y Throttler para rate limiting
 @Module({
   imports: [
     HttpModule,
-    // AGREGADO: Vincula la entidad User con TypeORM para este módulo
     TypeOrmModule.forFeature([User]),
-
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 10,
+      },
+    ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        // El JWT_SECRET se obtiene de las variables de entorno (.env)
-        secret: configService.get<string>('JWT_SECRET') || 'secretKeyPlaceholder', 
+        secret: configService.get<string>('JWT_SECRET') || 'secretKeyPlaceholder',
         signOptions: { expiresIn: '15m' },
       }),
     }),

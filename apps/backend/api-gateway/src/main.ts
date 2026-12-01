@@ -1,24 +1,45 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { aggregateServiceDocs } from './swagger/swagger-aggregator';
 import { exportOpenApiSpec } from './swagger/export-openapi-spec';
 import { HEADERS_PROXY_CONFIG } from './config/headers.proxy.config';
 
-const web_url = process.env.FRONTEND_WEB_ORIGIN_URL || 'http://localhost:5173'
-const movile_url = process.env.FRONTEND_MOVILE_ORIGIN_URL || 'http://127.0.0.1:5173'
+const webOrigin =
+  process.env.CORS_ORIGIN ||
+  process.env.PANEL_URL ||
+  process.env.FRONTEND_WEB_ORIGIN_URL ||
+  'http://localhost:5173';
+const mobileOrigin =
+  process.env.FRONTEND_MOVILE_ORIGIN_URL || 'http://127.0.0.1:5173';
+const allowedOrigins = [webOrigin, mobileOrigin].filter(
+  (origin) => origin && origin !== '*',
+);
 
-const {
-  requestId
-} = HEADERS_PROXY_CONFIG;
+const { requestId } = HEADERS_PROXY_CONFIG;
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
-  // Configuración de CORS para Frontend Web y Mobile
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    }),
+  );
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  // Configuración de CORS estricto para Frontend Web y Mobile (sin '*')
   app.enableCors({
-    origin: [web_url, movile_url],
+    origin: allowedOrigins,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type', requestId],
     exposedHeaders: [requestId],
