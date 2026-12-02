@@ -8,7 +8,7 @@ export class LoginDTO {
   @ApiProperty({
     type: String,
     example: 'vet@vetconecta.cl',
-    description: 'RUT o correo electrónico del usuario.',
+    description: 'Correo electrónico del usuario. El RUT está previsto pero hoy responde 401.',
   })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString({ message: 'El identificador debe ser texto' })

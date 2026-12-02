@@ -2,7 +2,6 @@ import { Controller, Post, Get, Body, UseGuards, HttpCode, HttpStatus } from '@n
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -27,8 +26,8 @@ export class AuthController {
     summary: 'Registrar un dueño',
     description:
       'Público. Registra un dueño con rol owner (FR-1). PENDIENTE DE INTEGRAR: el controlador todavía ' +
-      'no llama a AuthService.register, así que hoy solo devuelve el cuerpo recibido y NO crea la cuenta. ' +
-      'Cuando se conecte, el correo repetido responderá 409.',
+      'no llama a AuthService.register, así que hoy solo devuelve el cuerpo recibido y NO crea la cuenta ' +
+      '(y por eso tampoco puede responder 409 por correo repetido todavía).',
   })
   @ApiCreatedResponse({
     description: 'Estructura de registro lista para integrar.',
@@ -40,7 +39,6 @@ export class AuthController {
     },
   })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo mal formado o campos inválidos.', schema: ERROR_RESPONSE_SCHEMA })
-  @ApiConflictResponse({ description: 'CONFLICT: el correo ya está registrado (cuando se integre AuthService.register).', schema: ERROR_RESPONSE_SCHEMA })
   async register(@Body() registerDto: RegisterDTO) {
     // Aquí debes conectar el authservice con el register: return await this.authService.register(registerDto);
     return { // esto es un ejemplo
@@ -54,8 +52,10 @@ export class AuthController {
     summary: 'Iniciar sesión',
     description:
       'Público. Sirve tanto a dueños como a personal clínico (FR-1, FR-13, BR-14). `identifier` es el ' +
-      'correo o el RUT. Devuelve los datos del usuario (sin la contraseña) y el `accessToken` JWT, que ' +
-      'se envía como `Authorization: Bearer <token>`; el rol del usuario viaja dentro del token.',
+      'correo del usuario. El login por RUT está previsto, pero hoy responde 401: auth consulta a clients-pets ' +
+      'una ruta (`/v1/clients/id/{rut}`) que todavía no existe. Devuelve los datos del usuario (sin la ' +
+      'contraseña) y el `accessToken` JWT, que se envía como `Authorization: Bearer <token>`; el rol del ' +
+      'usuario viaja dentro del token (todavía sin `clientId`).',
   })
   @ApiCreatedResponse({
     description: 'Credenciales válidas.',
@@ -74,7 +74,7 @@ export class AuthController {
     },
   })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo mal formado o campos inválidos.', schema: ERROR_RESPONSE_SCHEMA })
-  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: credenciales inválidas (correo, RUT o contraseña incorrectos).', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: credenciales inválidas (correo o contraseña incorrectos; el RUT aún no se resuelve).', schema: ERROR_RESPONSE_SCHEMA })
   async login(@Body() loginDto: LoginDTO) {
     return await this.authService.login(loginDto);
   }
