@@ -1,5 +1,7 @@
 export interface AppConfig {
   port: number;
+  authServiceUrl: string;
+  internalKey: string;
   database: {
     host: string;
     port: number;
@@ -13,6 +15,8 @@ export interface AppConfig {
 
 export default (): AppConfig => ({
   port: parseInt(process.env.PORT || '3002', 10),
+  authServiceUrl: (process.env.AUTH_SERVICE_URL || 'http://localhost:3001').replace(/\/+$/, ''),
+  internalKey: process.env.INTERNAL_API_KEY || process.env.INTERNAL_KEY || '',
   database: {
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '5432', 10),

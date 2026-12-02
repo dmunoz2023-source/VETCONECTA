@@ -13,6 +13,12 @@ export enum UserRole {
   ADMIN = 'admin',
 }
 
+// Estados de la cuenta (columna status). Una cuenta suspendida no puede iniciar sesión.
+export const UserStatus = {
+  ACTIVE: 'active',
+  SUSPENDED: 'suspended',
+} as const;
+
 @Entity({ schema: 'auth', name: 'users' })
 export class User {
   @PrimaryGeneratedColumn('uuid')
