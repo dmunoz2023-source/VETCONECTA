@@ -8,6 +8,7 @@
  *
  * Los puertos se leen de las mismas variables que usa el gateway (`*_SERVICE_PORT`).
  */
+const fs = require('fs');
 const net = require('net');
 const path = require('path');
 
@@ -62,7 +63,24 @@ async function main() {
     console.log('[start-gateway] Los seis microservicios responden; se inicia el gateway.');
   }
 
+  prepareOpenApiExportDir();
   require(path.join(__dirname, '..', 'apps', 'backend', 'api-gateway', 'dist', 'apps', 'backend', 'api-gateway', 'src', 'main.js'));
+}
+
+/**
+ * El gateway escribe `infra/docs/openapi/openapi.yaml` al arrancar. En la imagen de Docker esa carpeta es un
+ * enlace a /tmp (el sistema de archivos es de solo lectura); aquí se crea su destino. Si no es un enlace
+ * (desarrollo local), no se hace nada.
+ */
+function prepareOpenApiExportDir() {
+  const link = path.join(__dirname, '..', 'infra', 'docs', 'openapi');
+  try {
+    if (fs.lstatSync(link).isSymbolicLink()) {
+      fs.mkdirSync(path.resolve(path.dirname(link), fs.readlinkSync(link)), { recursive: true });
+    }
+  } catch {
+    // La carpeta no existe o no es un enlace: el gateway la crea por su cuenta.
+  }
 }
 
 if (require.main === module) {

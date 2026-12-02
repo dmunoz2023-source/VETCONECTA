@@ -39,6 +39,14 @@ COPY infra/db ./infra/db
 
 ENV NODE_ENV=production
 
+# Kubero monta el sistema de archivos raíz en solo lectura (solo /tmp es escribible). Los dos únicos
+# archivos que se escriben al ejecutar van a /tmp:
+#  - PM2 guarda sus registros y su estado en PM2_HOME (por defecto, ~/.pm2).
+#  - El gateway escribe infra/docs/openapi/openapi.yaml al arrancar; esa carpeta es un enlace a /tmp
+#    (scripts/start-gateway.js crea el destino), sin tocar el código del gateway.
+ENV PM2_HOME=/tmp/.pm2
+RUN mkdir -p infra/docs && ln -s /tmp/vetconecta-openapi infra/docs/openapi
+
 # El contenedor no corre como administrador.
 RUN chown -R node:node /app
 USER node
