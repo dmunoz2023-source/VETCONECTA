@@ -20,8 +20,13 @@ export class OwnershipGuard implements CanActivate {
     }
 
     const routeClientId = request.params?.clientId;
-    if (routeClientId && routeClientId !== user.clientId) {
+    if (routeClientId && (!user.clientId || routeClientId !== user.clientId)) {
       throw new ForbiddenException('No puedes acceder a recursos de otro cliente (BR-8, BR-12).');
+    }
+
+    const routeUserId = request.params?.userId;
+    if (routeUserId && routeUserId !== user.sub) {
+      throw new ForbiddenException('No puedes acceder a recursos de otro usuario (BR-8).');
     }
 
     return true;

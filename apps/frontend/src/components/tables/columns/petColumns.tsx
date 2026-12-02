@@ -3,6 +3,7 @@ import type { Pet } from "../../../types/pet.types";
 import SpeciesIcon from "../../common/SpeciesIcon";
 import { formatSex, formatSpecies } from "../../../utils/petLabels";
 import IconButton from "../../common/IconButton";
+import StatusBadge from "../../common/StatusBadge";
 import type { TableColumn } from "../DataTable";
 import css from "./petColumns.module.css";
 
@@ -21,6 +22,8 @@ export const getPetColumns = ({ onView }: PetColumnActions): TableColumn<Pet>[] 
           <SpeciesIcon species={p.species} />
         </span>
         <span className="vc-pet-name">{p.name}</span>
+        {/* With "Mostrar inactivas" (admin only) the table mixes active and inactive pets: the deactivated ones are marked. */}
+        {!p.active && <StatusBadge label="Inactivo" className={css.inactive} />}
       </div>
     ),
   },

@@ -23,10 +23,11 @@ function toPayload(values: PetFormValues): PetPayload {
  * Patient list (FR-5, UC-05). The design has no GET /v1/pets, so owners are searched with
  * GET /v1/clients?q= and their pets are requested with GET /v1/clients/{id}.
  * The search is by owner name or RUT, and `total` counts owners, not pets.
+ * With `includeInactive` (admin only) it also brings the deactivated pets.
  */
-export async function listPets(query: PetsQuery): Promise<PetsResult> {
+export async function listPets({ includeInactive = false, ...query }: PetsQuery): Promise<PetsResult> {
   const { clients, total } = await listClients(query);
-  const details = await Promise.all(clients.map((client) => getClient(client.id)));
+  const details = await Promise.all(clients.map((client) => getClient(client.id, includeInactive)));
 
   const pets = details.flatMap(({ pets, id, rut, firstName, lastName }) =>
     pets.map((pet) => ({ ...pet, client: { id, rut, firstName, lastName } })),
@@ -55,4 +56,10 @@ export async function updatePet(id: string, values: PetFormValues): Promise<Pet>
 /** DELETE /v1/pets/{id}: soft delete (`active = false`); the clinical record is kept (BR-9). */
 export async function deactivatePet(id: string): Promise<void> {
   await api.delete(`/v1/pets/${id}`);
+}
+
+/** PATCH /v1/pets/{id} con `{ active: true }`: reactiva una mascota dada de baja (solo admin). */
+export async function reactivatePet(id: string): Promise<Pet> {
+  const { data } = await api.patch<Pet>(`/v1/pets/${id}`, { active: true });
+  return data;
 }

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { getOwner } from "../../api/clients.api";
-import { deactivatePet, getPet } from "../../api/pets.api";
+import { deactivatePet, getPet, reactivatePet } from "../../api/pets.api";
 import type { Pet } from "../../types/pet.types";
 import { useAsync } from "../common/useAsync";
 
@@ -10,13 +10,19 @@ async function loadPetWithOwner(id: string): Promise<Pet> {
   return { ...pet, client: await getOwner(pet.clientId) };
 }
 
-/** A pet's file with its owner and its soft delete (DELETE /v1/pets/{id}). */
+/** A pet's file with its owner, its soft delete (DELETE /v1/pets/{id}) and its reactivation. */
 export function usePet(id: string) {
   const load = useCallback(() => loadPetWithOwner(id), [id]);
-  const { data: pet, error, loading } = useAsync(load, "No se pudo cargar la ficha del paciente.");
+  const { data: pet, error, loading, reload } = useAsync(load, "No se pudo cargar la ficha del paciente.");
 
   /** Deactivates the pet. If the API fails, the promise rejects so the screen shows the error. */
   const deactivate = useCallback(() => deactivatePet(id), [id]);
 
-  return { pet, error, loading, deactivate };
+  /** Reactiva la mascota (PATCH { active: true }) y vuelve a cargar la ficha. Si falla, la promesa se rechaza. */
+  const reactivate = useCallback(async () => {
+    await reactivatePet(id);
+    reload();
+  }, [id, reload]);
+
+  return { pet, error, loading, deactivate, reactivate };
 }

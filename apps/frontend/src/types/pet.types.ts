@@ -55,6 +55,8 @@ export interface PetsQuery {
   search: string;
   page: number;
   pageSize: number;
+  /** Incluir también las mascotas dadas de baja (solo admin). */
+  includeInactive?: boolean;
 }
 
 export interface PetsResult {

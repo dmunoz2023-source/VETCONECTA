@@ -1,13 +1,15 @@
 -- ============================================================================
 -- infra/db/scheduling-service/00-tables.sql
 -- Base de datos: scheduling_db  (propiedad exclusiva de scheduling-service)
--- Sin esquemas: las tablas viven en el esquema por defecto (public).
+-- Esquema: scheduling (coincide con las entidades TypeORM de scheduling-service).
 -- Ejecutar conectado a scheduling_db, después de 00-databases.sql.
 -- ============================================================================
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA public;
 
-CREATE TABLE availability_slots (
+CREATE SCHEMA IF NOT EXISTS scheduling;
+
+CREATE TABLE scheduling.availability_slots (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vet_user_id UUID NOT NULL,
     specialty_id UUID NOT NULL,
@@ -18,7 +20,7 @@ CREATE TABLE availability_slots (
     UNIQUE (vet_user_id, start_time)
 );
 
-CREATE TABLE vet_schedules (
+CREATE TABLE scheduling.vet_schedules (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vet_user_id UUID NOT NULL,
     day_of_week SMALLINT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
@@ -30,7 +32,7 @@ CREATE TABLE vet_schedules (
 
 -- [G3] Bloqueo puntual de agenda. Sin horas, bloquea el día completo.
 -- reason es una lista fija; con 'other' se exige notes para explicar el motivo.
-CREATE TABLE vet_blocks (
+CREATE TABLE scheduling.vet_blocks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     vet_user_id UUID NOT NULL,
     block_date DATE NOT NULL,
@@ -48,9 +50,9 @@ CREATE TABLE vet_blocks (
     CHECK (reason <> 'other' OR notes IS NOT NULL)
 );
 
-CREATE INDEX idx_vet_blocks_vet_date ON vet_blocks (vet_user_id, block_date);
+CREATE INDEX idx_vet_blocks_vet_date ON scheduling.vet_blocks (vet_user_id, block_date);
 
-CREATE TABLE appointments (
+CREATE TABLE scheduling.appointments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     slot_id UUID,
     pet_id UUID NOT NULL,
@@ -63,24 +65,35 @@ CREATE TABLE appointments (
     channel VARCHAR(20) DEFAULT 'app',
     created_by UUID,
     cancelled_at TIMESTAMPTZ,
-    CONSTRAINT fk_appointments_slot FOREIGN KEY (slot_id) REFERENCES availability_slots(id) ON DELETE RESTRICT
+    CONSTRAINT fk_appointments_slot FOREIGN KEY (slot_id) REFERENCES scheduling.availability_slots(id) ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX uq_appointments_vet_start_active
-    ON appointments (vet_user_id, start_time)
+    ON scheduling.appointments (vet_user_id, start_time)
     WHERE status IN ('booked', 'confirmed');
 
-CREATE TABLE ratings (
+-- [M2] Citas de un veterinario en cualquier estado (agenda). El índice único de arriba es parcial
+-- (solo booked/confirmed) y no sirve para realizadas, canceladas ni no asistió.
+CREATE INDEX idx_appointments_vet_start ON scheduling.appointments (vet_user_id, start_time);
+
+-- [M2] "Mis citas" del dueño, de la más reciente a la más antigua (GET /scheduling/appointments/me).
+CREATE INDEX idx_appointments_client_start ON scheduling.appointments (client_id, start_time DESC);
+
+CREATE TABLE scheduling.ratings (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     appointment_id UUID NOT NULL UNIQUE,
     client_id UUID NOT NULL,
     stars SMALLINT CHECK (stars BETWEEN 1 AND 5),
     comment TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    CONSTRAINT fk_ratings_appointment FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE CASCADE
+    CONSTRAINT fk_ratings_appointment FOREIGN KEY (appointment_id) REFERENCES scheduling.appointments(id) ON DELETE CASCADE
 );
 
-CREATE TABLE audit_log (
+-- [M2] Listado de calificaciones, de la más reciente a la más antigua (K2). Mismo orden que el
+-- ORDER BY created_at DESC, id DESC de RatingsRepository.findPage, para paginar sin ordenar.
+CREATE INDEX idx_ratings_created_at ON scheduling.ratings (created_at DESC, id DESC);
+
+CREATE TABLE scheduling.audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     actor_user_id UUID,
     action VARCHAR(100),
@@ -88,3 +101,13 @@ CREATE TABLE audit_log (
     data JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'scheduling_user') THEN
+        GRANT USAGE ON SCHEMA scheduling TO scheduling_user;
+        GRANT ALL ON ALL TABLES IN SCHEMA scheduling TO scheduling_user;
+        GRANT ALL ON ALL SEQUENCES IN SCHEMA scheduling TO scheduling_user;
+    END IF;
+END
+$$;

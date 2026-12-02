@@ -2,7 +2,8 @@ export const HEADERS_PROXY_CONFIG = {
   requestId: 'x-request-id',
   userId: 'x-user-id',
   userRole: 'x-user-role',
-  clientId: 'x-client-id'
+  userEmail: 'x-user-email',
+  clientId: 'x-client-id',
 } as const
 
 export type TypesHeaders = typeof HEADERS_PROXY_CONFIG[keyof typeof HEADERS_PROXY_CONFIG]

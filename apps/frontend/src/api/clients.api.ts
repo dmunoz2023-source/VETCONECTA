@@ -35,9 +35,14 @@ export async function listClients({ search, page, pageSize }: ClientsQuery): Pro
   return { clients: data.data, total: data.meta.total };
 }
 
-/** GET /v1/clients/{id}: client file with their pets (FR-5). */
-export async function getClient(id: string): Promise<ClientDetail> {
-  const { data } = await api.get<ClientDetail>(`/v1/clients/${id}`);
+/**
+ * GET /v1/clients/{id}: client file with their pets (FR-5).
+ * With `includeInactive` it also brings the deactivated ones (the backend only applies it to the admin).
+ */
+export async function getClient(id: string, includeInactive = false): Promise<ClientDetail> {
+  const { data } = await api.get<ClientDetail>(`/v1/clients/${id}`, {
+    params: includeInactive ? { includeInactive } : undefined,
+  });
   return data;
 }
 
