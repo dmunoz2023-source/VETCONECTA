@@ -83,6 +83,34 @@ paths:
         - auth
       security:
         - bearer: []
+  /v1/auth/users/{id}:
+    delete:
+      operationId: AuthController_suspendUser
+      summary: Suspender un usuario
+      description: >-
+        Solo admin (BR-14). Baja lógica: pone la cuenta en estado suspendido sin
+        borrarla, y la cuenta deja de poder iniciar sesión. Es idempotente. Un
+        admin no puede suspender su propia cuenta.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Id (uuid) del usuario a suspender.
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Cuenta suspendida.
+        '401':
+          description: Falta el token o venció.
+        '403':
+          description: El rol no es admin, o intenta suspender su propia cuenta.
+        '404':
+          description: No existe un usuario con ese id.
+      tags:
+        - auth
+      security:
+        - bearer: []
   /health:
     get:
       operationId: HealthController_check

@@ -1,10 +1,25 @@
-import { Controller, Post, Get, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Delete,
+  Body,
+  Param,
+  ParseUUIDPipe,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -13,6 +28,8 @@ import { RegisterDTO } from '../dto/register.dto';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
+import { RolesGuard } from '@app/shared/guards/roles.guard';
+import { Roles } from '@app/shared/decorators/roles.decorator';
 import { AuthService } from '../services/auth.service';
 
 @ApiTags('auth')
@@ -94,5 +111,29 @@ export class AuthController {
       rol: user.role,
       clientId: user.clientId // Retornará el ID o undefined según el rol
     };
+  }
+
+  @Delete('users/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtHeadersGuard, RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Suspender un usuario',
+    description:
+      'Solo admin (BR-14). Baja lógica: pone la cuenta en estado suspendido sin borrarla, ' +
+      'y la cuenta deja de poder iniciar sesión. Es idempotente. Un admin no puede ' +
+      'suspender su propia cuenta.',
+  })
+  @ApiParam({ name: 'id', description: 'Id (uuid) del usuario a suspender.' })
+  @ApiNoContentResponse({ description: 'Cuenta suspendida.' })
+  @ApiUnauthorizedResponse({ description: 'Falta el token o venció.' })
+  @ApiForbiddenResponse({ description: 'El rol no es admin, o intenta suspender su propia cuenta.' })
+  @ApiNotFoundResponse({ description: 'No existe un usuario con ese id.' })
+  async suspendUser(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<void> {
+    await this.authService.suspendUser(id, user.sub);
   }
 }
