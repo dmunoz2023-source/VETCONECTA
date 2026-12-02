@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
 import { Roles } from '@app/shared/decorators/roles.decorator';
 import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
@@ -20,6 +21,8 @@ import { UpdatePetDto } from '../dto/update-pet.dto';
 import { assertCanChangeActive, petVisibilityFor } from '../pet-access.policy';
 import { PetsService } from '../services/pets.service';
 
+@ApiTags('pets')
+@ApiBearerAuth()
 @Controller('v1/pets')
 @UseGuards(JwtHeadersGuard, RolesGuard)
 export class PetsController {

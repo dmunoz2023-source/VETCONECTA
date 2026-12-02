@@ -1,14 +1,16 @@
 -- ============================================================================
 -- infra/db/auth-service/00-tables.sql
 -- Base de datos: auth_db  (propiedad exclusiva de auth-service)
--- Sin esquemas: las tablas viven en el esquema por defecto (public).
+-- Esquema: auth (coincide con las entidades TypeORM de auth-service).
 -- Ejecutar conectado a auth_db, después de 00-databases.sql.
 -- ============================================================================
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-CREATE EXTENSION IF NOT EXISTS "citext";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" SCHEMA public;
+CREATE EXTENSION IF NOT EXISTS "citext" SCHEMA public;
 
-CREATE TABLE users (
+CREATE SCHEMA IF NOT EXISTS auth;
+
+CREATE TABLE auth.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email CITEXT UNIQUE NOT NULL,
     password_hash VARCHAR NOT NULL,
@@ -20,11 +22,21 @@ CREATE TABLE users (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE refresh_tokens (
+CREATE TABLE auth.refresh_tokens (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     token_hash VARCHAR NOT NULL,
     expires_at TIMESTAMPTZ NOT NULL,
     revoked_at TIMESTAMPTZ,
     user_agent VARCHAR
 );
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'auth_user') THEN
+        GRANT USAGE ON SCHEMA auth TO auth_user;
+        GRANT ALL ON ALL TABLES IN SCHEMA auth TO auth_user;
+        GRANT ALL ON ALL SEQUENCES IN SCHEMA auth TO auth_user;
+    END IF;
+END
+$$;
