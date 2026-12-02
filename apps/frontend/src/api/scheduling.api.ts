@@ -12,8 +12,41 @@ export interface AppointmentsFilter {
 /** Estados que el personal puede marcar al cerrar una cita. */
 export type AttendanceStatus = Extract<AppointmentStatus, 'realizada' | 'no_asistio'>;
 
-/** Evento tal como viaja en JSON: las fechas llegan como texto ISO. */
-type CalendarEventDto = Omit<CalendarEvent, 'start' | 'end'> & { start: string; end: string };
+/** Estados de `scheduling.appointments` tal como los envía y valida scheduling-service. */
+type ApiAppointmentStatus = 'booked' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+
+/**
+ * [N4] DEF-M1-002 (punto 3): el panel trabaja con los estados en español, pero la API
+ * usa los valores en inglés de la BD (UpdateEstadoDto solo acepta "completed" | "no_show").
+ * La traducción se hace solo aquí, en el borde con la API.
+ */
+const STATUS_TO_API: Record<AppointmentStatus, ApiAppointmentStatus> = {
+  reservada: 'booked',
+  confirmada: 'confirmed',
+  realizada: 'completed',
+  cancelada: 'cancelled',
+  no_asistio: 'no_show',
+};
+
+const STATUS_FROM_API: Record<ApiAppointmentStatus, AppointmentStatus> = {
+  booked: 'reservada',
+  confirmed: 'confirmada',
+  completed: 'realizada',
+  cancelled: 'cancelada',
+  no_show: 'no_asistio',
+};
+
+/** Estado recibido de la API en español; los que ya vienen en español (mocks, bloqueos) se dejan igual. */
+function statusFromApi(status: string): CalendarEvent['status'] {
+  return STATUS_FROM_API[status as ApiAppointmentStatus] ?? (status as CalendarEvent['status']);
+}
+
+/** Evento tal como viaja en JSON: las fechas llegan como texto ISO y el estado puede venir en inglés. */
+type CalendarEventDto = Omit<CalendarEvent, 'start' | 'end' | 'status'> & {
+  start: string;
+  end: string;
+  status: string;
+};
 
 const SLOT_TAKEN_CODE = 'SLOT_ALREADY_TAKEN';
 const SLOT_TAKEN_MESSAGE = 'El bloque horario seleccionado ya fue reservado por otro usuario.';
@@ -30,7 +63,7 @@ export class SlotTakenError extends Error {
 }
 
 function toCalendarEvent(dto: CalendarEventDto): CalendarEvent {
-  return { ...dto, start: new Date(dto.start), end: new Date(dto.end) };
+  return { ...dto, start: new Date(dto.start), end: new Date(dto.end), status: statusFromApi(dto.status) };
 }
 
 function isSlotTaken(error: unknown): boolean {
@@ -58,7 +91,7 @@ export async function createPhoneBooking(payload: NewBookingPayload): Promise<Ca
 
 /** PATCH /v1/scheduling/appointments/{id}/status: marca la cita como realizada o no asistió. */
 export async function updateAppointmentStatus(id: string, status: AttendanceStatus): Promise<void> {
-  await api.patch(`/v1/scheduling/appointments/${id}/status`, { status });
+  await api.patch(`/v1/scheduling/appointments/${id}/status`, { status: STATUS_TO_API[status] });
 }
 
 /** PATCH /v1/scheduling/appointments/{id}/cancel. */
