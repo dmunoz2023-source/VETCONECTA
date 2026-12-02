@@ -21,10 +21,13 @@ export class ClientsRepository {
   }
 
   async findByRut(rut: string): Promise<ClientEntity | null> {
-    const cleanRut = rut.replace(/[\.\-]/g, '');
+    const cleanRut = rut.trim().replace(/[\.\-\s]/g, '').toUpperCase();
+    if (!cleanRut) {
+      return null;
+    }
     return this.repo
       .createQueryBuilder('client')
-      .where("REPLACE(REPLACE(client.rut, '.', ''), '-', '') = :cleanRut", { cleanRut })
+      .where("UPPER(REPLACE(REPLACE(TRIM(client.rut), '.', ''), '-', '')) = :cleanRut", { cleanRut })
       .andWhere('client.active = true')
       .getOne();
   }
