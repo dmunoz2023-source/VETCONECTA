@@ -34,6 +34,7 @@ import {
 import { GetCarnetQueryDto } from '../dto/get-carnet-query.dto';
 import { GetClinicalHistoryQueryDto } from '../dto/get-clinical-history-query.dto';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
+import { Auditable } from '@app/shared/decorators/auditable.decorator';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
 import { Roles } from '@app/shared/decorators/roles.decorator';
 import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
@@ -63,8 +64,9 @@ export class ClinicalEventController {
   async create(
     @Body() createClinicalEventDto: CreateClinicalEventDto,
     @CurrentUser() user: JwtPayload,
+    @Auditable() ip: string | null,
   ): Promise<ClinicalEventEntity> {
-    return this.clinicalEventService.create(createClinicalEventDto, user.sub);
+    return this.clinicalEventService.create(createClinicalEventDto, user.sub, ip);
   }
 
   @Put('events/:id')
@@ -80,11 +82,13 @@ export class ClinicalEventController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateClinicalEventDto: UpdateClinicalEventDto,
     @CurrentUser() user: JwtPayload,
+    @Auditable() ip: string | null,
   ): Promise<ClinicalEventEntity> {
     return this.clinicalEventService.update(
       id,
       updateClinicalEventDto,
       user,
+      ip,
     );
   }
 

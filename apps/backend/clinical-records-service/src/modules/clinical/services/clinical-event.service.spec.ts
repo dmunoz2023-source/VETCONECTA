@@ -98,6 +98,7 @@ describe('ClinicalEventService [F2]', () => {
         },
         VET_ID,
         undefined,
+        { role: 'vet', ip: null },
       );
       expect(result.veterinarianId).toBe(VET_ID);
     });
@@ -109,6 +110,7 @@ describe('ClinicalEventService [F2]', () => {
         expect.objectContaining({ temperatureC: null, reason: null }),
         VET_ID,
         undefined,
+        { role: 'vet', ip: null },
       );
     });
 
@@ -124,6 +126,7 @@ describe('ClinicalEventService [F2]', () => {
         }),
         VET_ID,
         { vaccine: 'Rabia', batch: 'L-123', boosterDate: '2027-11-01' },
+        { role: 'vet', ip: null },
       );
     });
 
@@ -193,6 +196,7 @@ describe('ClinicalEventService [F2]', () => {
         expect.objectContaining({ petId: PET_ID, notes: 'editado' }),
         VET_ID,
         undefined,
+        { role: 'vet', ip: null },
       );
       expect(result).toEqual({ id: 'e1', notes: 'editado' });
     });
@@ -202,20 +206,26 @@ describe('ClinicalEventService [F2]', () => {
       repo.update.mockResolvedValue({ id: 'e1' });
 
       await expect(service.update('e1', consultation(), admin)).resolves.toEqual({ id: 'e1' });
-      expect(repo.update).toHaveBeenCalledWith('e1', expect.any(Object), 'adm-1', undefined);
+      // [K4] La auditoría registra el rol real de quien edita.
+      expect(repo.update).toHaveBeenCalledWith('e1', expect.any(Object), 'adm-1', undefined, {
+        role: 'admin',
+        ip: null,
+      });
     });
 
     it('editar una vacuna envia los datos de vacuna al repositorio', async () => {
       repo.findById.mockResolvedValue(existing());
       repo.update.mockResolvedValue({ id: 'e1' });
 
-      await service.update('e1', vaccine(), vet);
+      await service.update('e1', vaccine(), vet, '10.0.0.7');
 
-      expect(repo.update).toHaveBeenCalledWith('e1', expect.any(Object), VET_ID, {
-        vaccine: 'Rabia',
-        batch: 'L-123',
-        boosterDate: '2027-11-01',
-      });
+      expect(repo.update).toHaveBeenCalledWith(
+        'e1',
+        expect.any(Object),
+        VET_ID,
+        { vaccine: 'Rabia', batch: 'L-123', boosterDate: '2027-11-01' },
+        { role: 'vet', ip: '10.0.0.7' },
+      );
     });
 
     it('evento inexistente -> 404', async () => {

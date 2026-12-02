@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ClinicalAuditLogEntity } from '../modules/clinical/entities/clinical-audit-log.entity';
 import { ClinicalEventEntity } from '../modules/clinical/entities/clinical-event.entity';
 import { TreatmentEntity } from '../modules/clinical/entities/treatment.entity';
 import { VaccinationDetailsEntity } from '../modules/clinical/entities/vaccination-details.entity';
@@ -22,6 +23,7 @@ import { VaccinationDetailsEntity } from '../modules/clinical/entities/vaccinati
           ClinicalEventEntity,
           VaccinationDetailsEntity,
           TreatmentEntity,
+          ClinicalAuditLogEntity,
         ],
         synchronize: false,
       }),

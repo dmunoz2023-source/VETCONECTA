@@ -22,7 +22,11 @@ export class ClinicalEventService {
     private readonly clientsPetsClient: ClientsPetsClient,
   ) {}
 
-  async create(createDto: CreateClinicalEventDto, veterinarianId: string): Promise<ClinicalEventEntity> {
+  async create(
+    createDto: CreateClinicalEventDto,
+    veterinarianId: string,
+    ip: string | null = null,
+  ): Promise<ClinicalEventEntity> {
     await this.clientsPetsClient.assertPetExists(createDto.petId);
     const { eventData, vaccinationData } = this.prepareEventData(createDto);
 
@@ -33,6 +37,7 @@ export class ClinicalEventService {
       },
       veterinarianId,
       vaccinationData,
+      { role: 'vet', ip },
     );
   }
 
@@ -40,6 +45,7 @@ export class ClinicalEventService {
     id: string,
     updateDto: UpdateClinicalEventDto,
     user: JwtPayload,
+    ip: string | null = null,
   ): Promise<ClinicalEventEntity> {
     const existingEvent = await this.clinicalEventRepository.findById(id);
     if (!existingEvent) {
@@ -64,6 +70,7 @@ export class ClinicalEventService {
       eventData,
       user.sub,
       vaccinationData,
+      { role: user.role, ip },
     );
     if (!updatedEvent) {
       throw new NotFoundException('No se encontró el evento clínico.');
