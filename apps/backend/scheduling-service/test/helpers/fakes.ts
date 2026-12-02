@@ -5,6 +5,7 @@ import {
   RemindersClient,
   ScheduleReminderInput,
 } from '../../src/modules/appointments/clients/reminders.client';
+import { VetSummary } from '../../src/modules/schedules/clients/catalog.client';
 
 /** Sustituye la consulta HTTP a clients-pets: las mascotas se registran en memoria. */
 export class FakePetsLookup extends PetsLookup {
@@ -52,5 +53,23 @@ export class FakePetOwnerCheck extends PetOwnerCheck {
       throw new ServiceUnavailableException('clients-pets no responde');
     }
     return this.owners.get(petId) === userId;
+  }
+}
+
+/** Sustituye a clinic-catalog-service: veterinarios y especialidades en memoria. */
+export class FakeCatalogClient {
+  private readonly vets = new Map<string, VetSummary>();
+  /** true simula que el catalogo no responde. */
+  unavailable = false;
+
+  add(vet: VetSummary): void {
+    this.vets.set(vet.userId, vet);
+  }
+
+  async findVet(vetUserId: string): Promise<VetSummary | null> {
+    if (this.unavailable) {
+      throw new ServiceUnavailableException('El servicio de catálogo no está disponible.');
+    }
+    return this.vets.get(vetUserId) ?? null;
   }
 }

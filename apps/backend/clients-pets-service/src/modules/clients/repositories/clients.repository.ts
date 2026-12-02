@@ -20,6 +20,17 @@ export class ClientsRepository {
     return this.repo.findOne({ where: { userId, active: true } });
   }
 
+  async findByEmail(email: string): Promise<ClientEntity | null> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      return null;
+    }
+    return this.repo
+      .createQueryBuilder('client')
+      .where('LOWER(TRIM(client.email)) = :normalizedEmail', { normalizedEmail })
+      .getOne();
+  }
+
   async findByRut(rut: string): Promise<ClientEntity | null> {
     const cleanRut = rut.trim().replace(/[\.\-\s]/g, '').toUpperCase();
     if (!cleanRut) {
