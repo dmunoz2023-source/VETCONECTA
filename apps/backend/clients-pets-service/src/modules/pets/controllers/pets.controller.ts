@@ -31,6 +31,7 @@ import { ClientsRepository } from '../../clients/repositories/clients.repository
 import { CreatePetDto } from '../dto/create-pet.dto';
 import { UpdatePetDto } from '../dto/update-pet.dto';
 import { PetsService } from '../services/pets.service';
+import { PET_DEACTIVATED_EXAMPLE, PET_EXAMPLE } from '../../../swagger/examples';
 
 @ApiTags('pets')
 @ApiBearerAuth()
@@ -50,8 +51,8 @@ export class PetsController {
   @Roles('owner', 'vet', 'reception', 'admin')
   @ApiOperation({ summary: 'Ficha de una mascota', description: 'Con la edad calculada al vuelo (BR-2). El dueño solo accede a las suyas (BR-8): una mascota ajena responde 404 para no revelar su existencia.' })
   @ApiParam({ name: 'id', description: 'UUID de la mascota.' })
-  @ApiOkResponse({ description: 'Ficha de la mascota con su edad.' })
-  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiOkResponse({ description: 'Ficha de la mascota con su edad.', schema: { example: PET_EXAMPLE } })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró, o el dueño no tiene ficha de cliente asociada.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no tiene permiso.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiNotFoundResponse({ description: 'NOT_FOUND: la mascota no existe o no pertenece al dueño (BR-8).', schema: ERROR_RESPONSE_SCHEMA })
   async getPet(
@@ -80,7 +81,7 @@ export class PetsController {
   @Post()
   @Roles('admin', 'reception')
   @ApiOperation({ summary: 'Crear una mascota', description: 'Roles: admin, reception. Siempre asociada a un cliente existente (FR-5, BR-1).' })
-  @ApiCreatedResponse({ description: 'Mascota creada.' })
+  @ApiCreatedResponse({ description: 'Mascota creada.', schema: { example: PET_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo o parámetros inválidos.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede crear mascotas.', schema: ERROR_RESPONSE_SCHEMA })
@@ -97,7 +98,7 @@ export class PetsController {
   @Roles('admin', 'vet', 'reception')
   @ApiOperation({ summary: 'Actualizar una mascota', description: 'Roles: admin, vet, reception. Actualización parcial (FR-5).' })
   @ApiParam({ name: 'id', description: 'UUID de la mascota.' })
-  @ApiOkResponse({ description: 'Mascota actualizada.' })
+  @ApiOkResponse({ description: 'Mascota actualizada.', schema: { example: { ...PET_EXAMPLE, color: 'Blanco y gris' } } })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo o parámetros inválidos.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede editar mascotas.', schema: ERROR_RESPONSE_SCHEMA })
@@ -117,7 +118,7 @@ export class PetsController {
   @Roles('admin')
   @ApiOperation({ summary: 'Dar de baja una mascota', description: 'Solo admin. Baja lógica (active = false): nunca se borra, para conservar el historial clínico (BR-9).' })
   @ApiParam({ name: 'id', description: 'UUID de la mascota.' })
-  @ApiOkResponse({ description: 'Mascota dada de baja.' })
+  @ApiOkResponse({ description: 'Mascota dada de baja.', schema: { example: PET_DEACTIVATED_EXAMPLE } })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no es admin.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiNotFoundResponse({ description: 'NOT_FOUND: la mascota no existe.', schema: ERROR_RESPONSE_SCHEMA })
