@@ -8,14 +8,14 @@ export const internalKeySchema = Joi.string()
   .min(16)
   .pattern(notPlaceholder)
   .required()
-  .messages({ 'string.pattern.base': '{{#label}} still has the .env.example placeholder value' });
+  .messages({ 'string.pattern.base': '{{#label}} conserva el valor de ejemplo del .env.example' });
 
 /** Secreto de firma del JWT. Debe ser el mismo en auth-service y api-gateway. */
 export const jwtSecretSchema = Joi.string()
   .min(32)
   .pattern(notPlaceholder)
   .required()
-  .messages({ 'string.pattern.base': '{{#label}} still has the .env.example placeholder value' });
+  .messages({ 'string.pattern.base': '{{#label}} conserva el valor de ejemplo del .env.example' });
 
 export const jwtExpiresInSchema = Joi.string()
   .pattern(/^\d+(s|m|h|d)$/)

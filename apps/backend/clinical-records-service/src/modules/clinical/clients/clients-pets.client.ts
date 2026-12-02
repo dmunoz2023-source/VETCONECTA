@@ -31,7 +31,7 @@ export class ClientsPetsClient {
     const response = await this.get(
       `/internal/pets/${encodeURIComponent(petId)}/owner/${encodeURIComponent(userId)}`,
     );
-    if (response.status === 404) {
+    if (response.status === 403 || response.status === 404) {
       throw new ForbiddenException(
         'No tienes permiso para consultar el carnet de esta mascota.',
       );
@@ -67,7 +67,7 @@ export class ClientsPetsClient {
     }
 
     if (response.status < 200 || response.status >= 300) {
-      if (response.status === 404) {
+      if (response.status === 403 || response.status === 404) {
         return response;
       }
       throw new ServiceUnavailableException(

@@ -31,6 +31,46 @@ describe('JwtAuthGuard', () => {
     expect(jwtService.verify).not.toHaveBeenCalled();
   });
 
+  it('deja pasar POST /v1/auth/refresh sin token de acceso (Mobile I3)', () => {
+    const req: FakeRequest = {
+      method: 'POST',
+      url: '/v1/auth/refresh',
+      headers: {
+        'x-user-id': 'HACKER',
+        'x-user-role': 'admin',
+        'x-internal-key': 'leak',
+      },
+    };
+
+    expect(guard.canActivate(makeContext(req))).toBe(true);
+    expect(jwtService.verify).not.toHaveBeenCalled();
+    expect(req.headers['x-user-id']).toBeUndefined();
+    expect(req.headers['x-user-role']).toBeUndefined();
+    expect(req.headers['x-internal-key']).toBeUndefined();
+  });
+
+  it('deja pasar GET /v1/catalog/clinic/contact sin token (BR-11)', () => {
+    const req: FakeRequest = {
+      method: 'GET',
+      url: '/v1/catalog/clinic/contact',
+      headers: {
+        'x-user-id': 'HACKER',
+        'x-user-role': 'admin',
+      },
+    };
+
+    expect(guard.canActivate(makeContext(req))).toBe(true);
+    expect(jwtService.verify).not.toHaveBeenCalled();
+    expect(req.headers['x-user-id']).toBeUndefined();
+    expect(req.headers['x-user-role']).toBeUndefined();
+  });
+
+  it('rechaza GET /v1/catalog/clinic sin Bearer', () => {
+    const req: FakeRequest = { method: 'GET', url: '/v1/catalog/clinic', headers: {} };
+
+    expect(() => guard.canActivate(makeContext(req))).toThrow(UnauthorizedException);
+  });
+
   it('rechaza rutas protegidas sin Bearer', () => {
     const req: FakeRequest = { method: 'GET', url: '/v1/citas', headers: {} };
 
@@ -45,6 +85,20 @@ describe('JwtAuthGuard', () => {
       method: 'GET',
       url: '/v1/citas',
       headers: { authorization: 'Bearer token-malo' },
+    };
+
+    expect(() => guard.canActivate(makeContext(req))).toThrow(UnauthorizedException);
+  });
+
+  it('rechaza un refresh token usado como Bearer de acceso', () => {
+    jwtService.verify.mockReturnValue({
+      sub: 'user-1',
+      type: 'refresh',
+    });
+    const req: FakeRequest = {
+      method: 'GET',
+      url: '/v1/auth/me',
+      headers: { authorization: 'Bearer refresh-token' },
     };
 
     expect(() => guard.canActivate(makeContext(req))).toThrow(UnauthorizedException);
@@ -67,6 +121,7 @@ describe('JwtAuthGuard', () => {
 
     expect(req.headers['x-user-id']).toBe('user-1');
     expect(req.headers['x-user-role']).toBe('owner');
+    expect(req.headers['x-user-email']).toBe('dueno@vetconecta.cl');
     expect(req.headers['x-client-id']).toBe('client-1');
   });
 
@@ -120,7 +175,9 @@ describe('JwtAuthGuard', () => {
       headers: {
         'x-user-id': 'HACKER',
         'x-user-role': 'admin',
+        'x-user-email': 'fake@vetconecta.cl',
         'x-client-id': 'CLIENTE-FALSO',
+        'x-internal-key': 'SECRET-SPOOF',
       },
     };
 
@@ -128,6 +185,8 @@ describe('JwtAuthGuard', () => {
 
     expect(req.headers['x-user-id']).toBeUndefined();
     expect(req.headers['x-user-role']).toBeUndefined();
+    expect(req.headers['x-user-email']).toBeUndefined();
     expect(req.headers['x-client-id']).toBeUndefined();
+    expect(req.headers['x-internal-key']).toBeUndefined();
   });
 });

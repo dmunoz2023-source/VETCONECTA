@@ -14,9 +14,11 @@ Reglas generales:
 | Variable | Servicios | Obligatoria | Regla |
 |---|---|---|---|
 | `JWT_SECRET` | api-gateway, auth-service | Sí | Mínimo 32 caracteres, mismo valor en ambos, no puede ser `CAMBIAR_...` |
-| `JWT_EXPIRES_IN` | auth-service | Sí | Formato `15m`, `1h`, `7d` |
+| `JWT_ACCESS_EXPIRES_IN` | auth-service | No | Por defecto `15m`. Formato `15m`, `1h`, `7d` |
+| `JWT_REFRESH_EXPIRES_IN` | auth-service | No | Por defecto `7d` |
+| `JWT_REFRESH_SECRET` | auth-service | No | Si no se define usa `JWT_SECRET`. Si se define, mismas reglas que `JWT_SECRET` |
 | `INTERNAL_KEY` | auth, clients-pets, clinic-catalog, clinical-records, notifications, scheduling | Sí | Mínimo 16 caracteres, mismo valor en todos, no puede ser `CAMBIAR_...` |
-| `CORS_ORIGIN` | api-gateway | Sí | Lista de orígenes separados por coma |
+| `CORS_ORIGIN` | api-gateway | Sí | Lista de orígenes separados por coma, sin barra final. Reemplaza a `FRONTEND_WEB_ORIGIN_URL` |
 
 ## Base de datos (una base por servicio)
 
@@ -72,7 +74,11 @@ Con `NODE_ENV=production` y sin ellas, no arranca.
 `api-gateway/src/config/proxy.config.ts` lee `ORIGIN_URL`, `*_SERVICE_PORT` y `*_SERVICE_PREFIX`
 directo de `process.env`, con valores por defecto. No son secretos y no están en el schema.
 
-## Pendiente (depende de M5)
+## Despliegue (M5)
 
-- Cargar los secretos de producción en GitHub Secrets y en la plataforma de despliegue.
-- Usar valores distintos a los de desarrollo.
+- La imagen corre con `NODE_ENV=production`: con esa configuración, notifications-service exige las tres
+  variables `FIREBASE_*` y no arranca si faltan o están vacías.
+- Los valores reales se cargan en las variables de la app en Kubero (ver `infra/deploy/backend.env.example`).
+  Los secretos de GitHub Actions solo los ven los workflows, no la aplicación en ejecución.
+- Secretos cargados en GitHub Actions: `INTERNAL_KEY`, `JWT_SECRET`, `FIREBASE_PROJECT_ID`,
+  `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`. Deben ser distintos a los de desarrollo.

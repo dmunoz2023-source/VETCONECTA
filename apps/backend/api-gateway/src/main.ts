@@ -2,36 +2,37 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { HttpExceptionFilter } from '@app/shared/filters/http-exception.filter';
 import { AppModule } from './app.module';
 import { aggregateServiceDocs } from './swagger/swagger-aggregator';
 import { exportOpenApiSpec } from './swagger/export-openapi-spec';
-import { HEADERS_PROXY_CONFIG } from './config/headers.proxy.config';
-
-const {
-  requestId
-} = HEADERS_PROXY_CONFIG;
+import { buildCorsOptions } from './config/cors.config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   const config = app.get(ConfigService);
-  const origins = config
-    .getOrThrow<string>('CORS_ORIGIN')
-    .split(',')
-    .map((o) => o.trim());
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: false,
+    }),
+  );
 
   // [J3] Formato de error único en todas las respuestas (Diseño §3.3).
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  // Configuración de CORS para Frontend Web y Mobile
-  app.enableCors({
-    origin: origins,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type', requestId],
-    exposedHeaders: [requestId],
-    credentials: true,
-  });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  // Configuración de CORS estricto para Frontend Web y Mobile (sin '*')
+  app.enableCors(buildCorsOptions());
 
   // Documentación Swagger en http://localhost:3000/docs
   const swaggerConfig = new DocumentBuilder()

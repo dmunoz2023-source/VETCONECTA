@@ -16,7 +16,9 @@ export class JwtAuthGuard implements CanActivate, NestMiddleware {
   private static readonly IDENTITY_HEADERS = [
     'x-user-id',
     'x-user-role',
+    'x-user-email',
     'x-client-id',
+    'x-internal-key',
   ];
 
   constructor(
@@ -57,6 +59,7 @@ export class JwtAuthGuard implements CanActivate, NestMiddleware {
       const payload = this.verifyToken(this.extractBearerToken(request));
       request.headers['x-user-id'] = payload.sub;
       request.headers['x-user-role'] = payload.role;
+      request.headers['x-user-email'] = payload.email ?? '';
       if (payload.role === 'owner' && payload.clientId) {
         request.headers['x-client-id'] = payload.clientId;
       }
@@ -83,12 +86,24 @@ export class JwtAuthGuard implements CanActivate, NestMiddleware {
   }
 
   private verifyToken(token: string): JwtPayload {
+    const secret = this.configService.get<string>('JWT_SECRET');
+    if (!secret) {
+      throw new UnauthorizedException('Configuracion JWT invalida.');
+    }
+
+    let payload: JwtPayload & { type?: string };
     try {
-      return this.jwtService.verify<JwtPayload>(token, {
-        secret: this.configService.get<string>('JWT_SECRET'),
+      payload = this.jwtService.verify<JwtPayload & { type?: string }>(token, {
+        secret,
       });
     } catch {
       throw new UnauthorizedException('Token inválido o expirado.');
     }
+
+    if (payload.type === 'refresh') {
+      throw new UnauthorizedException('Token inválido o expirado.');
+    }
+
+    return payload;
   }
 }

@@ -64,7 +64,7 @@ export class HttpRemindersClient extends RemindersClient {
   private options() {
     return {
       headers: { 'X-Internal-Key': this.config.get('internalKey', { infer: true }) },
-      timeout: 5000,
+      timeout: 3000, // [FIX-G2] máximo para llamadas internas (Diseño, comunicación entre servicios)
     };
   }
 
