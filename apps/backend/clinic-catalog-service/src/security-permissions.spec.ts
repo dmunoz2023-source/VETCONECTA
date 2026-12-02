@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { ForbiddenException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, Type } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from '@app/shared/decorators/roles.decorator';
@@ -7,7 +7,7 @@ import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
 import { RolesGuard } from '@app/shared/guards/roles.guard';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { InternalVetsController } from './internal/controllers/internal-vets.controller';
-import { InternalKeyGuard } from './internal/guards/internal-key.guard';
+import { InternalKeyGuard } from '@app/shared/guards/internal-key.guard';
 import { ClinicController } from './modules/clinic/controllers/clinic.controller';
 import { SpecialtiesController } from './modules/specialties/controllers/specialties.controller';
 import { VetSpecialtiesController } from './modules/vets/controllers/vet-specialties.controller';
@@ -15,8 +15,13 @@ import { VetsController } from './modules/vets/controllers/vets.controller';
 
 const ALL_ROLES: JwtPayload['role'][] = ['owner', 'vet', 'reception', 'admin'];
 
-function effectiveRoles(controllerClass: Function, methodName: string): JwtPayload['role'][] {
-  const handler = (controllerClass.prototype as any)[methodName];
+/** Método del controlador, que es donde Nest guarda los metadatos de la ruta. */
+function handlerOf(controllerClass: Type, methodName: string): () => unknown {
+  return (controllerClass.prototype as Record<string, () => unknown>)[methodName];
+}
+
+function effectiveRoles(controllerClass: Type, methodName: string): JwtPayload['role'][] {
+  const handler = handlerOf(controllerClass, methodName);
   return new Reflector().getAllAndOverride<JwtPayload['role'][]>(ROLES_KEY, [
     handler,
     controllerClass,
@@ -41,7 +46,7 @@ describe('ClinicCatalogService — Matriz Endpoint × Rol (BR-14) y BR-11', () =
     expect(Reflect.getMetadata(GUARDS_METADATA, ctrl)).toEqual([JwtHeadersGuard, RolesGuard]);
   });
 
-  const matrix: Array<[Function, string, JwtPayload['role'][]]> = [
+  const matrix: Array<[Type, string, JwtPayload['role'][]]> = [
     [SpecialtiesController, 'findActive', ['owner', 'vet', 'reception', 'admin']],
     [SpecialtiesController, 'findOne', ['owner', 'vet', 'reception', 'admin']],
     [SpecialtiesController, 'create', ['reception', 'admin']],
@@ -58,11 +63,11 @@ describe('ClinicCatalogService — Matriz Endpoint × Rol (BR-14) y BR-11', () =
 
     const rolesGuard = new RolesGuard(new Reflector());
     for (const role of ALL_ROLES) {
-      const ctx: any = {
-        getHandler: () => (ctrl.prototype as any)[methodName],
+      const ctx = {
+        getHandler: () => handlerOf(ctrl, methodName),
         getClass: () => ctrl,
         switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u1', role } }) }),
-      };
+      } as unknown as ExecutionContext;
       if (allowed.includes(role)) {
         expect(rolesGuard.canActivate(ctx)).toBe(true);
       } else {
