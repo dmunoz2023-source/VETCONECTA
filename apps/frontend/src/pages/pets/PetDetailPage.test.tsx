@@ -92,4 +92,30 @@ describe("PetDetailPage - reactivar una mascota dada de baja", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/no se pudo reactivar/i);
   });
+
+  it("al reactivar muestra un aviso de confirmación", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: /reactivar/i }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(/firulais se reactivó/i);
+  });
+
+  it("deshabilita «Reactivar» mientras la petición está en curso", async () => {
+    let resolve: () => void = () => {};
+    reactivate.mockReturnValue(new Promise<void>((r) => (resolve = r)));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: /reactivar/i }));
+
+    const button = screen.getByRole("button", { name: /reactivando/i });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(reactivate).toHaveBeenCalledTimes(1);
+
+    resolve();
+    expect(await screen.findByRole("button", { name: /^reactivar$/i })).toBeEnabled();
+  });
 });

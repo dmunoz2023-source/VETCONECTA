@@ -25,6 +25,8 @@ export default function PetDetailPage() {
   const [confirming, setConfirming] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
   const [reactivateError, setReactivateError] = useState<string | null>(null);
+  const [reactivating, setReactivating] = useState(false);
+  const [reactivatedNotice, setReactivatedNotice] = useState<string | null>(null);
 
   const closeConfirm = () => {
     setConfirming(false);
@@ -43,12 +45,19 @@ export default function PetDetailPage() {
   };
 
   // Reactivación (solo admin): PATCH /v1/pets/{id} con { active: true }.
+  // El botón queda deshabilitado mientras la petición está en curso para evitar el doble clic.
   const handleReactivate = async () => {
+    if (reactivating) return;
+    setReactivating(true);
     setReactivateError(null);
+    setReactivatedNotice(null);
     try {
       await reactivate();
+      setReactivatedNotice(`${pet?.name} se reactivó.`);
     } catch (err: unknown) {
       setReactivateError(getErrorMessage(err, "No se pudo reactivar la mascota."));
+    } finally {
+      setReactivating(false);
     }
   };
 
@@ -95,8 +104,8 @@ export default function PetDetailPage() {
               </Button>
             )}
             {can("reactivatePet") && !pet.active && (
-              <Button variant="primary" onClick={handleReactivate}>
-                <Power size={16} /> Reactivar
+              <Button variant="primary" onClick={handleReactivate} disabled={reactivating}>
+                <Power size={16} /> {reactivating ? "Reactivando..." : "Reactivar"}
               </Button>
             )}
           </>
@@ -104,6 +113,7 @@ export default function PetDetailPage() {
       />
 
       {notice && <Notice message={notice} onDismiss={dismiss} />}
+      {reactivatedNotice && <Notice message={reactivatedNotice} onDismiss={() => setReactivatedNotice(null)} />}
       {reactivateError && (
         <Notice tone="error" message={reactivateError} onDismiss={() => setReactivateError(null)} />
       )}
