@@ -17,7 +17,7 @@ export interface PublicRoute {
 export const PUBLIC_ROUTES: PublicRoute[] = [
   { method: 'POST', path: auth.prefix.login },
   { method: 'POST', path: auth.prefix.register },
-  { method: 'GET', path: catalog.prefix.clinic },
+  { method: 'GET', path: catalog.prefix.clinicContact },
 ];
 
 // Prefijos publicos (Swagger UI y el JSON del contrato): cualquier ruta que empiece asi.
