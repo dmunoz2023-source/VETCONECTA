@@ -29,7 +29,7 @@ import { HttpRemindersClient, RemindersClient } from './clients/reminders.client
  * [F3] Ademas expone GET /internal/appointments (citas pasadas de una mascota).
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([Appointment, Rating, AuditLog, AvailabilitySlot]), HttpModule],
+  imports: [TypeOrmModule.forFeature([Appointment, Rating, AuditLog, VetSchedule, VetBlock]), HttpModule],
   controllers: [AppointmentsController, InternalAppointmentsController],
   providers: [
     AppointmentsRepository,
