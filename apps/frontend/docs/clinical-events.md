@@ -88,9 +88,9 @@ Devuelve un arreglo ordenado del más reciente al más antiguo:
 
 `weightKg` llega como texto (columna `decimal`). El filtro por tipo se aplica en el panel.
 
-## Pendiente del backend (fuera de I2)
+## Notas del backend (fuera de I2)
 
-- El carnet no admite el rol `admin` (recibe 403); por eso el panel oculta Historial a ese rol.
+- Con M3 el carnet admite también al rol `admin`, así que el panel muestra Historial a veterinario, recepción y admin (`viewClinicalHistory`).
 - Si F2 cambia el DTO, el único lugar a ajustar es `toPayload` en `src/api/clinical.api.ts`.
 
 ## Pruebas automáticas

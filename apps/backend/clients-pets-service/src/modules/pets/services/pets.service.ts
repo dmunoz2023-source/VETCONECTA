@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   forwardRef,
   Inject,
   Injectable,
@@ -12,6 +13,14 @@ import { CreatePetDto } from '../dto/create-pet.dto';
 import { UpdatePetDto } from '../dto/update-pet.dto';
 import { PetEntity } from '../entities/pet.entity';
 import { calculateAge } from '../age-calculator.util';
+
+/**
+ * Visibilidad de las mascotas dadas de baja (baja lógica, `active = false`).
+ * Por defecto solo se ven las activas; `includeInactive` lo decide el controller según el rol.
+ */
+export interface PetVisibility {
+  includeInactive?: boolean;
+}
 
 @Injectable()
 export class PetsService {
@@ -35,8 +44,19 @@ export class PetsService {
     return this.mapPetWithAge(savedPet);
   }
 
-  async update(id: string, updatePetDto: UpdatePetDto) {
-    const pet = await this.petRepository.findOne({ where: { id } });
+  /**
+   * Actualización parcial. Una mascota dada de baja responde 404 (igual que en
+   * GET /v1/pets/:id), salvo con `includeInactive`: solo el admin puede editarla
+   * o reactivarla con PATCH { active: true }.
+   */
+  async update(
+    id: string,
+    updatePetDto: UpdatePetDto,
+    { includeInactive = false }: PetVisibility = {},
+  ) {
+    const pet = await this.petRepository.findOne({
+      where: { id, ...this.activeFilter(includeInactive) },
+    });
     if (!pet) {
       throw new NotFoundException(`Mascota con ID ${id} no encontrada`);
     }
@@ -56,9 +76,10 @@ export class PetsService {
     return this.mapPetWithAge(updatedPet);
   }
 
-  async findByClientId(clientId: string) {
+  /** Mascotas de un cliente; las dadas de baja solo con `includeInactive`. */
+  async findByClientId(clientId: string, { includeInactive = false }: PetVisibility = {}) {
     const pets = await this.petRepository.find({
-      where: { clientId, active: true },
+      where: { clientId, ...this.activeFilter(includeInactive) },
       order: { name: 'ASC' },
     });
     return pets.map((pet) => this.mapPetWithAge(pet));
@@ -66,19 +87,28 @@ export class PetsService {
 
   async findByPetId(clientId: string, petId: string) {
     const pet = await this.petRepository.findOne({
-      where: { id: petId, clientId, active: true },
+      where: { id: petId, active: true },
     });
     if (!pet) {
       throw new NotFoundException(
         `Mascota con ID ${petId} no encontrada para el cliente indicado`,
       );
     }
+    if (pet.clientId !== clientId) {
+      throw new ForbiddenException(
+        'No tienes permiso para acceder a una mascota de otro cliente (BR-8).',
+      );
+    }
     return this.mapPetWithAge(pet);
   }
 
-  async findById(id: string) {
+  /**
+   * Ficha de una mascota. Una mascota dada de baja responde 404, salvo con
+   * `includeInactive`: así se puede consultar y reactivar (PATCH { active: true }).
+   */
+  async findById(id: string, { includeInactive = false }: PetVisibility = {}) {
     const pet = await this.petRepository.findOne({
-      where: { id, active: true },
+      where: { id, ...this.activeFilter(includeInactive) },
     });
     if (!pet) {
       throw new NotFoundException(`Mascota con ID ${id} no encontrada`);
@@ -93,9 +123,12 @@ export class PetsService {
     if (!pet) {
       throw new NotFoundException(`Mascota con ID ${id} no encontrada`);
     }
+    // [FIX-G2] scheduling necesita el userId del dueño para programar el recordatorio (BR-7).
+    const owner = await this.clientsRepository.findById(pet.clientId);
     return {
       id: pet.id,
       clientId: pet.clientId,
+      userId: owner?.userId ?? null,
       name: pet.name,
       active: pet.active,
     };
@@ -109,6 +142,11 @@ export class PetsService {
     pet.active = false;
     await this.petRepository.save(pet);
     return { message: `La mascota con ID ${id} ha sido dada de baja lógicamente.` };
+  }
+
+  /** Condición `active = true`, salvo que se pidan también las dadas de baja. */
+  private activeFilter(includeInactive: boolean) {
+    return includeInactive ? {} : { active: true };
   }
 
   private validateBirthDate(birthDate: string): void {

@@ -13,6 +13,8 @@ const PERMISSIONS = {
   deactivatePet: ["admin"],
   /** GET /v1/clinical/pets/{id}/carnet: allowed to owner, vet, reception and admin (M3). */
   viewClinicalHistory: ["vet", "reception", "admin"],
+  /** See deactivated pets (?includeInactive=true) and reactivate them with PATCH { active: true } */
+  reactivatePet: ["admin"],
   /** POST /v1/clinical/events (I2) */
   registerClinicalEvent: ["vet"],
 } as const satisfies Record<string, readonly Role[]>;
