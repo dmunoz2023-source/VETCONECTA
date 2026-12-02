@@ -14,7 +14,7 @@ import { VaccinationDetailsEntity } from '../modules/clinical/entities/vaccinati
  * consultan por HTTP a rutas /internal).
  *
  * `synchronize: false` siempre: la única fuente de verdad del esquema es
- * infra/db/01-tables.sql.
+ * infra/db/clinical-records-service/00-tables.sql.
  */
 @Module({
   imports: [
