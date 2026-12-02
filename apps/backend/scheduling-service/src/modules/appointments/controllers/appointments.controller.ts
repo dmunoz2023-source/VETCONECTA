@@ -19,6 +19,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -32,6 +33,12 @@ import { AppointmentsService } from '../services/appointments.service';
 import { GetCitasQueryDto } from '../dto/get-citas-query.dto';
 import { CreateCitaDto } from '../dto/create-cita.dto';
 import { UpdateEstadoDto } from '../dto/update-estado.dto';
+import {
+  APPOINTMENT_CANCELLED_EXAMPLE,
+  APPOINTMENT_COMPLETED_EXAMPLE,
+  APPOINTMENT_EXAMPLE,
+  APPOINTMENTS_PAGE_EXAMPLE,
+} from '../../../swagger/examples';
 
 /**
  * [C3] GET /v1/scheduling/appointments/me — el dueño consulta sus propias citas agendadas,
@@ -53,7 +60,7 @@ export class AppointmentsController {
       'Solo owner. Devuelve las citas del dueño autenticado (agendadas, históricas y ' +
       'canceladas), con filtro opcional por estado y paginación (FR-3, BR-8).',
   })
-  @ApiOkResponse({ description: 'Listado de citas del dueño.' })
+  @ApiOkResponse({ description: 'Página de citas del dueño: { data: [...], meta: { total, page, limit, totalPages } }.', schema: { example: APPOINTMENTS_PAGE_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: filtros o paginación inválidos.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no es owner o no tiene client_id (BR-8, BR-14).', schema: ERROR_RESPONSE_SCHEMA })
@@ -70,12 +77,13 @@ export class AppointmentsController {
   @Roles('owner', 'reception', 'admin')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Reservar una hora', description: 'Roles: owner, reception, admin. Valida la mascota, el veterinario y el bloque dentro de una transacción con bloqueo de fila; programa el recordatorio de 24 h después del commit (FR-3, BR-4, BR-5, BR-7, BR-9).' })
-  @ApiCreatedResponse({ description: 'Cita reservada.' })
-  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo inválido o fecha pasada.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiCreatedResponse({ description: 'Cita reservada.', schema: { example: APPOINTMENT_EXAMPLE } })
+  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo inválido. BAD_REQUEST: la hora ya pasó.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el usuario no tiene client_id o la mascota no es suya (BR-8).', schema: ERROR_RESPONSE_SCHEMA })
   @ApiNotFoundResponse({ description: 'NOT_FOUND: la mascota no existe o el veterinario no tiene un bloque disponible a esa hora.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiConflictResponse({ description: 'CONFLICT: el horario ya fue reservado por otra persona (BR-5).', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiServiceUnavailableResponse({ description: 'SERVICE_UNAVAILABLE: clients-pets no responde y no se puede verificar la mascota.', schema: ERROR_RESPONSE_SCHEMA })
   async create(@CurrentUser() user: JwtPayload, @Body() dto: CreateCitaDto) {
     return this.appointmentsService.create(user, dto);
   }
@@ -87,8 +95,8 @@ export class AppointmentsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cancelar una cita', description: 'Roles: owner (solo las suyas), reception, admin. Libera el horario y anula el recordatorio asociado (BR-7, BR-9).' })
   @ApiParam({ name: 'id', description: 'UUID de la cita.' })
-  @ApiOkResponse({ description: 'Cita cancelada.' })
-  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: la cita ya comenzó y no se puede cancelar.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiOkResponse({ description: 'Cita cancelada.', schema: { example: APPOINTMENT_CANCELLED_EXAMPLE } })
+  @ApiBadRequestResponse({ description: 'BAD_REQUEST: el id no es un UUID, o la cita ya comenzó y no se puede cancelar.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: la cita no pertenece al dueño (BR-8).', schema: ERROR_RESPONSE_SCHEMA })
   @ApiNotFoundResponse({ description: 'NOT_FOUND: la cita no existe.', schema: ERROR_RESPONSE_SCHEMA })
@@ -104,7 +112,7 @@ export class AppointmentsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Marcar una cita como realizada o no asistida', description: 'Roles: vet, reception, admin. completed habilita la calificación de la cita (BR-9, BR-13).' })
   @ApiParam({ name: 'id', description: 'UUID de la cita.' })
-  @ApiOkResponse({ description: 'Cita actualizada.' })
+  @ApiOkResponse({ description: 'Cita actualizada.', schema: { example: APPOINTMENT_COMPLETED_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: status debe ser completed o no_show.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede cambiar el estado (BR-14) o un veterinario intenta actualizar la cita de otro.', schema: ERROR_RESPONSE_SCHEMA })
