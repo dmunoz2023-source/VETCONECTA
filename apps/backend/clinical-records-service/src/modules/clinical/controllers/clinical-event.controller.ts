@@ -90,7 +90,7 @@ export class ClinicalEventController {
 
   @Get('pets/:petId/carnet')
   @HttpCode(HttpStatus.OK)
-  @Roles('owner', 'vet', 'reception')
+  @Roles('owner', 'vet', 'reception', 'admin')
   @ApiOperation({ summary: 'Obtener carnet clínico de una mascota' })
   @ApiParam({ name: 'petId', description: 'UUID de la mascota' })
   @ApiOkResponse({
@@ -122,7 +122,7 @@ export class ClinicalEventController {
 
   @Get('pets/:petId/history')
   @HttpCode(HttpStatus.OK)
-  @Roles('vet', 'reception')
+  @Roles('vet', 'reception', 'admin')
   @ApiOperation({ summary: 'Obtener historial clínico paginado' })
   @ApiParam({ name: 'petId', description: 'UUID de la mascota' })
   @ApiOkResponse({ description: 'Eventos clínicos y metadatos de paginación.' })

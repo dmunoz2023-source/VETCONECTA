@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   forwardRef,
   Inject,
   Injectable,
@@ -66,11 +67,16 @@ export class PetsService {
 
   async findByPetId(clientId: string, petId: string) {
     const pet = await this.petRepository.findOne({
-      where: { id: petId, clientId, active: true },
+      where: { id: petId, active: true },
     });
     if (!pet) {
       throw new NotFoundException(
         `Mascota con ID ${petId} no encontrada para el cliente indicado`,
+      );
+    }
+    if (pet.clientId !== clientId) {
+      throw new ForbiddenException(
+        'No tienes permiso para acceder a una mascota de otro cliente (BR-8).',
       );
     }
     return this.mapPetWithAge(pet);
