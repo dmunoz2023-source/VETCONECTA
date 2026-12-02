@@ -19,7 +19,7 @@
     "@nestjs/platform-express": "^10.0.0",
     "@nestjs/swagger": "^7.4.2",
     "@nestjs/typeorm": "^10.0.2",
-    "typeorm": "^0.3.20",
+    "typeorm": "^0.3.31",
     "pg": "^8.13.0",
     "joi": "^17.13.3",
     "axios": "^1.7.9",
@@ -50,11 +50,15 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/appointments/services/*.ts",
+      "**/availability/services/*.ts",
+      "**/schedules/services/*.ts",
+      "!**/*.spec.ts"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {
+      "^@nestjs/(common|core)(/.*)?$": "<rootDir>/../node_modules/@nestjs/$1$2",
       "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1"
     }
   }

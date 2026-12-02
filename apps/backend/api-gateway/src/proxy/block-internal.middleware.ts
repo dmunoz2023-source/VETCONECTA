@@ -5,7 +5,7 @@ import { HEADERS_PROXY_CONFIG } from '../config/headers.proxy.config';
 @Injectable()
 export class BlockInternalMiddleware implements NestMiddleware {
   use(req: Request, res: Response, next: NextFunction) {
-    if (req.originalUrl.includes('/internal')) {
+    if (req.originalUrl.toLowerCase().includes('/internal')) {
       return res.status(403).json({
         statusCode: 403,
         error: 'FORBIDDEN_RESOURCE',

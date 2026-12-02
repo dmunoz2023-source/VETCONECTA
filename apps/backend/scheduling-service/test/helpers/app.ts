@@ -4,29 +4,34 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module';
 import { PetsLookup } from '../../src/modules/appointments/clients/pets.lookup';
 import { RemindersClient } from '../../src/modules/appointments/clients/reminders.client';
-import { FakePetsLookup, FakeRemindersClient } from './fakes';
+import { CatalogClient } from '../../src/modules/schedules/clients/catalog.client';
+import { FakeCatalogClient, FakePetsLookup, FakeRemindersClient } from './fakes';
 
 export interface TestContext {
   app: INestApplication;
   dataSource: DataSource;
   pets: FakePetsLookup;
   reminders: FakeRemindersClient;
+  catalog: FakeCatalogClient;
 }
 
 /**
  * Levanta scheduling-service completo (controladores, guards, TypeORM y la base
- * de prueba). Solo se sustituyen los servicios externos: clients-pets y notifications.
+ * de prueba). Solo se sustituyen los servicios externos: clients-pets, notifications y catalogo.
  * Usa la misma ValidationPipe global que main.ts.
  */
 export async function createTestApp(): Promise<TestContext> {
   const pets = new FakePetsLookup();
   const reminders = new FakeRemindersClient();
+  const catalog = new FakeCatalogClient();
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PetsLookup)
     .useValue(pets)
     .overrideProvider(RemindersClient)
     .useValue(reminders)
+    .overrideProvider(CatalogClient)
+    .useValue(catalog)
     .compile();
 
   const app = moduleRef.createNestApplication();
@@ -37,5 +42,5 @@ export async function createTestApp(): Promise<TestContext> {
   // Un solo servidor escuchando: supertest no abre uno nuevo por cada peticion simultanea.
   await app.listen(0);
 
-  return { app, dataSource: app.get(DataSource), pets, reminders };
+  return { app, dataSource: app.get(DataSource), pets, reminders, catalog };
 }
