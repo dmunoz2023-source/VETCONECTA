@@ -14,13 +14,8 @@ La base de datos es real, porque lo que se prueba es el bloqueo por veterinario 
 
    ```bash
    createdb -h localhost -U postgres db_vetconecta_test
-   psql -h localhost -U postgres -d db_vetconecta_test -c "CREATE EXTENSION IF NOT EXISTS pgcrypto" -c "CREATE SCHEMA scheduling"
-   PGOPTIONS="-c search_path=scheduling,public" psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/scheduling-service/00-tables.sql
+   psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/scheduling-service/00-tables.sql
    ```
-
-   El esquema `scheduling` se crea a mano porque el DDL (X3) no usa esquemas y deja las tablas
-   en `public`, pero las entidades del servicio todavía las buscan en `scheduling`. Cuando ambos
-   queden alineados, bastará con ejecutar `00-tables.sql`.
 
    Si `infra/db/scheduling-service/00-tables.sql` cambia, hay que recrear esta base.
 
