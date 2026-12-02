@@ -26,6 +26,7 @@ import {
   clinicAt,
   clinicDay,
   withOffset,
+  RECEPTION_USER_ID,
 } from './helpers/fixtures';
 import { formatClinicDateTime } from '../src/modules/schedules/utils/clinic-time';
 
@@ -75,6 +76,41 @@ describe('Conflictos de horario en citas [J2]', () => {
       ctx.catalog.add(catalogVet(vetUserId));
       await seedWeek(ctx.dataSource, vetUserId, '09:00', '20:00');
     }
+  });
+
+  describe('auditoría [K4]', () => {
+    const audit = (headers: Record<string, string>, query = '') =>
+      request(ctx.app.getHttpServer()).get(`/v1/scheduling/audit${query}`).set(headers);
+    const asAdmin = { 'X-User-Id': RECEPTION_USER_ID, 'X-User-Role': 'admin' };
+
+    it('reservar y cancelar dejan usuario, rol, IP y fecha; solo admin lo consulta (BR-9)', async () => {
+      const created = await book(asReception(), bodyFor(PET_OWNER_1.id, VET_A, clinicAt(5, '10:00')))
+        .set('X-Forwarded-For', '200.1.2.3')
+        .expect(201);
+      await cancel(asReception(), created.body.id ?? created.body.data?.id).expect(200);
+
+      const { body } = await audit(asAdmin).expect(200);
+      expect(body.meta.total).toBe(2);
+      expect(body.data.map((row: { action: string }) => row.action)).toEqual([
+        'appointment.cancelled',
+        'appointment.created',
+      ]);
+      expect(body.data[1]).toMatchObject({
+        actorUserId: RECEPTION_USER_ID,
+        actorRole: 'reception',
+        entity: 'appointment',
+        ip: '200.1.2.3',
+      });
+      expect(body.data[1].createdAt).toEqual(expect.any(String));
+
+      const filtered = await audit(asAdmin, '?action=appointment.created').expect(200);
+      expect(filtered.body.meta.total).toBe(1);
+    });
+
+    it('otros roles reciben 403 y no hay rutas para modificar', async () => {
+      await audit(asReception()).expect(403);
+      await request(ctx.app.getHttpServer()).delete('/v1/scheduling/audit').set(asAdmin).expect(404);
+    });
   });
 
   describe('disponibilidad publicada [FIX-G2]', () => {
