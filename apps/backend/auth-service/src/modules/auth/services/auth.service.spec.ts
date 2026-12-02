@@ -1,5 +1,7 @@
 import {
   ConflictException,
+  ForbiddenException,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';

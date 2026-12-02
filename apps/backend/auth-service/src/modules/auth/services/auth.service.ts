@@ -1,5 +1,7 @@
 // src/modules/auth/auth.service.ts
 import {
+  ForbiddenException,
+  NotFoundException,
   Injectable,
   ConflictException,
   Logger,
@@ -183,5 +185,26 @@ export class AuthService {
       }
       return null;
     }
+  }
+
+  /**
+   * Baja lógica de un usuario (X4): pone la cuenta en estado suspendido sin borrarla.
+   * Es idempotente: suspender una cuenta ya suspendida no es un error.
+   */
+  async suspendUser(id: string, actorId: string): Promise<void> {
+    if (id === actorId) {
+      throw new ForbiddenException('No puedes suspender tu propia cuenta');
+    }
+
+    const user = await this.users.findById(id);
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (user.status === UserStatus.SUSPENDED) {
+      return;
+    }
+
+    await this.users.suspendById(id);
   }
 }
