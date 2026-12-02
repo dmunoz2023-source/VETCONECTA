@@ -40,4 +40,38 @@ describe('ClientsRepository', () => {
     await expect(repository.findByRut(' . - ')).resolves.toBeNull();
     expect(repo.createQueryBuilder).not.toHaveBeenCalled();
   });
+
+  it('normaliza espacios y mayúsculas al buscar por correo electrónico', async () => {
+    const mockClient = {
+      id: '22222222-2222-2222-2222-222222222222',
+      email: 'dueno1@vetconecta.cl',
+    } as Client;
+
+    const qb = {
+      where: jest.fn().mockReturnThis(),
+      getOne: jest.fn().mockResolvedValue(mockClient),
+    };
+    const repo = {
+      createQueryBuilder: jest.fn().mockReturnValue(qb),
+    } as unknown as Repository<Client>;
+
+    const repository = new ClientsRepository(repo);
+    const found = await repository.findByEmail('  DUENO1@VetConecta.cl ');
+
+    expect(found).toBe(mockClient);
+    expect(qb.where).toHaveBeenCalledWith(
+      'LOWER(TRIM(client.email)) = :normalizedEmail',
+      { normalizedEmail: 'dueno1@vetconecta.cl' },
+    );
+  });
+
+  it('retorna null sin consultar si el correo queda vacío tras normalizar', async () => {
+    const repo = {
+      createQueryBuilder: jest.fn(),
+    } as unknown as Repository<Client>;
+
+    const repository = new ClientsRepository(repo);
+    await expect(repository.findByEmail('   ')).resolves.toBeNull();
+    expect(repo.createQueryBuilder).not.toHaveBeenCalled();
+  });
 });

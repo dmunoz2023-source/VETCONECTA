@@ -81,7 +81,7 @@ export class AppointmentsService {
     if (!pet || !pet.active) {
       throw new NotFoundException('La mascota indicada no existe.');
     }
-    if (user.role === 'owner' && pet.clientId !== user.clientId) {
+    if (user.role === 'owner' && (!user.clientId || pet.clientId !== user.clientId)) {
       throw new ForbiddenException('La mascota no pertenece a tu cuenta (BR-8).');
     }
 
@@ -182,7 +182,7 @@ export class AppointmentsService {
         throw new NotFoundException('La cita no existe.');
       }
       if (user.role === 'owner') {
-        if (current.clientId !== user.clientId) {
+        if (!user.clientId || current.clientId !== user.clientId) {
           throw new ForbiddenException('La cita no pertenece a tu cuenta (BR-8).');
         }
         if (current.startTime.getTime() <= Date.now()) {

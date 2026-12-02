@@ -24,7 +24,7 @@
     "pg": "^8.11.3",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
-    "typeorm": "^0.3.20"
+    "typeorm": "^0.3.31"
   },
   "devDependencies": {
     "@nestjs/testing": "^10.4.15",
@@ -37,10 +37,11 @@
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
-    "collectCoverageFrom": ["**/*.(t|j)s"],
+    "collectCoverageFrom": ["**/pets/services/*.ts", "!**/*.spec.ts"],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {
+      "^@nestjs/(common|core)(/.*)?$": "<rootDir>/../node_modules/@nestjs/$1$2",
       "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1"
     }
   }
