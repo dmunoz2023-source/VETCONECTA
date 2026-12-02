@@ -5,9 +5,11 @@ import {
   Param,
   UseGuards,
 } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import { InternalKeyGuard } from '@app/shared/guards/internal-key.guard';
 import { ClientsRepository } from '../modules/clients/repositories/clients.repository';
 
+@ApiExcludeController()
 @Controller('internal/clients')
 @UseGuards(InternalKeyGuard)
 export class InternalClientsController {

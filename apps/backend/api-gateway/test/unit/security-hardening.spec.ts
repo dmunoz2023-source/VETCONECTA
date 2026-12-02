@@ -58,7 +58,10 @@ describe('Endurecimiento de Seguridad [M3]', () => {
       ['PATCH', '/v1/auth/password'],
       ['GET', '/v1/clients'],
       ['GET', '/v1/clients/me'],
+      ['PUT', '/v1/clients/me'],
       ['PATCH', '/v1/clients/me'],
+      ['PUT', '/v1/clients/me/password'],
+      ['PUT', '/v1/clients/client-1'],
       ['GET', '/v1/pets/pet-1'],
       ['POST', '/v1/clinical/events'],
       ['GET', '/v1/clinical/pets/pet-1/carnet'],
@@ -76,7 +79,13 @@ describe('Endurecimiento de Seguridad [M3]', () => {
   describe('BlockInternalMiddleware', () => {
     const middleware = new BlockInternalMiddleware();
 
-    it.each(['/internal/clients/by-rut/123', '/INTERNAL/pets/1', '/v1/clients/internal/test'])(
+    it.each([
+      '/internal/clients/by-rut/123',
+      '/INTERNAL/pets/1',
+      '/v1/clients/internal/test',
+      '/internal/auth/users/u1/password',
+      '/internal/auth/users/u1/email',
+    ])(
       'bloquea %s con HTTP 403 FORBIDDEN_RESOURCE',
       (url) => {
         const json = jest.fn();

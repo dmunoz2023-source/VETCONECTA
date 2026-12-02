@@ -111,6 +111,190 @@ paths:
         - auth
       security:
         - bearer: []
+  /v1/auth/password:
+    patch:
+      operationId: AuthController_changePassword
+      summary: Cambiar contraseña
+      description: >-
+        Todos los roles. Actualiza la contraseña con bcrypt (coste 12) y revoca
+        sesiones activas.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeClientPasswordDto'
+      responses:
+        '200':
+          description: Contraseña actualizada correctamente.
+        '401':
+          description: Token inválido o contraseña actual incorrecta.
+      tags:
+        - auth
+      security:
+        - bearer: []
+  /v1/clients/me:
+    get:
+      operationId: ClientsController_getMyProfile
+      summary: Obtener el perfil del dueño autenticado
+      description: >-
+        Solo dueño (owner). Devuelve los datos propios del cliente según su
+        token (FR-14, BR-8).
+      parameters: []
+      responses:
+        '200':
+          description: Perfil del dueño autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProfileResponse'
+        '401':
+          description: Token inválido o ausente.
+        '403':
+          description: Rol sin permisos.
+      tags:
+        - clients
+      security:
+        - bearer: []
+    put:
+      operationId: ClientsController_replaceMyProfile
+      summary: Editar datos de contacto propios del dueño
+      description: >-
+        Solo dueño (FR-14, BR-15). Permite modificar únicamente correo
+        electrónico y teléfono. Cualquier intento de cambiar RUT u otro campo
+        protegido se rechaza con 403.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClientProfileDto'
+      responses:
+        '200':
+          description: Datos de contacto actualizados correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProfileResponse'
+        '400':
+          description: Formato de correo/teléfono inválido o sin campos para actualizar.
+        '401':
+          description: Token inválido o ausente.
+        '403':
+          description: Intento de modificar RUT o campo protegido (BR-15), o rol no autorizado.
+        '409':
+          description: El correo electrónico ya se encuentra registrado.
+      tags:
+        - clients
+      security:
+        - bearer: []
+    patch:
+      operationId: ClientsController_updateMyProfile
+      summary: Actualizar parcialmente datos de contacto propios del dueño
+      description: >-
+        Alias compatible de PUT /v1/clients/me (FR-14, BR-15). Solo permite
+        correo y teléfono.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClientProfileDto'
+      responses:
+        '200':
+          description: Datos de contacto actualizados correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProfileResponse'
+        '400':
+          description: Formato de correo/teléfono inválido o sin campos para actualizar.
+        '401':
+          description: Token inválido o ausente.
+        '403':
+          description: Intento de modificar RUT o campo protegido (BR-15), o rol no autorizado.
+        '409':
+          description: El correo electrónico ya se encuentra registrado.
+      tags:
+        - clients
+      security:
+        - bearer: []
+  /v1/clients/me/password:
+    put:
+      operationId: ClientsController_changeMyPassword
+      summary: Cambiar la contraseña del dueño autenticado
+      description: >-
+        Solo dueño (FR-14). Verifica la contraseña actual, guarda la nueva con
+        bcrypt (coste 12) e invalida todos los refresh tokens anteriores.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeClientPasswordDto'
+      responses:
+        '200':
+          description: Contraseña actualizada correctamente.
+          content:
+            application/json:
+              schema:
+                example:
+                  message: Contraseña actualizada correctamente
+        '400':
+          description: Contraseña nueva inválida (mínimo 6 caracteres).
+        '401':
+          description: Token inválido o contraseña actual incorrecta.
+        '403':
+          description: Rol sin permisos.
+      tags:
+        - clients
+      security:
+        - bearer: []
+  '/v1/clients/{id}':
+    put:
+      operationId: ClientsController_updateOwnClient
+      summary: Editar datos propios del dueño validando :id contra el token
+      description: >-
+        Solo dueño (FR-14, BR-15). Valida que :id corresponda al cliente del
+        token (403 si es otro cliente) y permite editar únicamente correo
+        electrónico y teléfono.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: UUID del cliente dueño del token.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateClientProfileDto'
+      responses:
+        '200':
+          description: Datos de contacto actualizados correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProfileResponse'
+        '400':
+          description: UUID inválido, formato incorrecto o cuerpo sin campos editables.
+        '401':
+          description: Token inválido o ausente.
+        '403':
+          description: Intento de editar a otro cliente o modificar RUT/campos protegidos (BR-15).
+        '409':
+          description: El correo electrónico ya se encuentra registrado.
+      tags:
+        - clients
+      security:
+        - bearer: []
   /health:
     get:
       operationId: HealthController_check
@@ -928,3 +1112,70 @@ components:
           format: uuid
       required:
         - specialtyId
+    UpdateClientProfileDto:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: dueno.actualizado@vetconecta.cl
+          description: Nuevo correo electrónico del dueño (único en el sistema).
+        phone:
+          type: string
+          example: '+56912345678'
+          description: Nuevo teléfono de contacto del dueño.
+    ChangeClientPasswordDto:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          example: contrasenaActual123
+          description: Contraseña actual del dueño.
+        newPassword:
+          type: string
+          minLength: 6
+          maxLength: 72
+          example: nuevaContrasena123
+          description: Nueva contraseña (mínimo 6 caracteres, máximo 72).
+      required:
+        - currentPassword
+        - newPassword
+    ClientProfileResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 22222222-2222-2222-2222-222222222222
+        userId:
+          type: string
+          format: uuid
+          example: 55555555-5555-5555-5555-555555555553
+        rut:
+          type: string
+          example: 12.345.678-9
+        firstName:
+          type: string
+          example: Owner
+        lastName:
+          type: string
+          example: One
+        email:
+          type: string
+          format: email
+          example: dueno1@vetconecta.cl
+        phone:
+          type: string
+          nullable: true
+          example: '+56911111111'
+        address:
+          type: string
+          nullable: true
+          example: Av. Alemania 1234
+        district:
+          type: string
+          nullable: true
+          example: Temuco
+        active:
+          type: boolean
+          example: true
