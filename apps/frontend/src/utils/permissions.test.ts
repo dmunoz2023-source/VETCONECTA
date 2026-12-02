@@ -8,13 +8,10 @@ describe("clinical permissions", () => {
     expect(can("admin", "registerClinicalEvent")).toBe(false);
   });
 
-  it("veterinarian and reception see the clinical record", () => {
+  it("veterinarian, reception and admin see the clinical record", () => {
     expect(can("vet", "viewClinicalHistory")).toBe(true);
     expect(can("reception", "viewClinicalHistory")).toBe(true);
-  });
-
-  it("the admin does not see the clinical record (F2 answers 403)", () => {
-    expect(can("admin", "viewClinicalHistory")).toBe(false);
+    expect(can("admin", "viewClinicalHistory")).toBe(true);
   });
 
   it("nobody has a permission without a session", () => {
@@ -24,6 +21,6 @@ describe("clinical permissions", () => {
 
   it("rolesFor gives the roles that protect the routes", () => {
     expect(rolesFor("registerClinicalEvent")).toEqual(["vet"]);
-    expect(rolesFor("viewClinicalHistory")).toEqual(["vet", "reception"]);
+    expect(rolesFor("viewClinicalHistory")).toEqual(["vet", "reception", "admin"]);
   });
 });
