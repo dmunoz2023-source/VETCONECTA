@@ -1,6 +1,8 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from '@app/shared/decorators/roles.decorator';
 import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
+import { RolesGuard } from '@app/shared/guards/roles.guard';
 import { GetVetsQueryDto } from '../dto/get-vets-query.dto';
 import { VetsService } from '../services/vets.service';
 import { ApiErrors, UNAUTHORIZED } from '../../../swagger/api-errors';
@@ -9,11 +11,12 @@ import { ApiErrors, UNAUTHORIZED } from '../../../swagger/api-errors';
 @ApiTags('catalog')
 @ApiBearerAuth()
 @Controller('v1/catalog/vets')
-@UseGuards(JwtHeadersGuard)
+@UseGuards(JwtHeadersGuard, RolesGuard)
 export class VetsController {
   constructor(private readonly vetsService: VetsService) {}
 
   @Get()
+  @Roles('owner', 'vet', 'reception', 'admin')
   @ApiOperation({ summary: 'Listar veterinarios activos, filtrables por especialidad' })
   @ApiOkResponse({
     schema: {

@@ -37,6 +37,7 @@ export class SpecialtiesController {
   constructor(private readonly specialtiesService: SpecialtiesService) {}
 
   @Get()
+  @Roles('owner', 'vet', 'reception', 'admin')
   @ApiOperation({ summary: 'Listar especialidades activas con su duración' })
   @ApiOkResponse({
     schema: {
@@ -62,6 +63,7 @@ export class SpecialtiesController {
   }
 
   @Get(':id')
+  @Roles('owner', 'vet', 'reception', 'admin')
   @ApiOperation({ summary: 'Obtener una especialidad' })
   @ApiParam({ name: 'id', description: 'UUID de la especialidad.' })
   @ApiOkResponse({ description: 'La especialidad.', schema: { example: SPECIALTY_EXAMPLE } })

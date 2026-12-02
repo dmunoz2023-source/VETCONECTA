@@ -41,7 +41,7 @@ Los seis servicios leen los mismos nombres (`DB_NAME`, `DB_USERNAME`, `DB_PASSWO
 
 Al arrancar, el contenedor ejecuta [`scripts/bootstrap-db.js`](../../scripts/bootstrap-db.js): crea la base si falta y el usuario puede, y carga `infra/db/<servicio>/00-tables.sql` y `01-seed.sql` **solo si el esquema está vacío**. Es seguro en cada despliegue.
 
-- Los scripts de `infra/db` crean las tablas sin esquemas, pero las entidades de los servicios las buscan en un esquema propio (`auth`, `scheduling`, …). El script crea el esquema y ejecuta el DDL dentro de él, sin modificar `infra/db`.
+- Los scripts de `infra/db` crean las tablas en el esquema propio de cada servicio (`auth`, `scheduling`, …), coincidiendo con sus entidades; el script además asegura las extensiones en `public` y los permisos del usuario configurado.
 - Con **una sola base**, define `DB_NAME`: los seis servicios la comparten, cada uno en su esquema.
 - Con `SEED_PASSWORD` (mínimo 10 caracteres), los usuarios de prueba usan esa contraseña. Sin ella quedan con la de desarrollo, que está en el repositorio: **no la uses en un ambiente público**.
 - `BOOTSTRAP_SEED=false` crea las tablas sin datos de prueba; `BOOTSTRAP_DB=false` omite todo el paso.
@@ -89,7 +89,6 @@ Comprueba HTTPS, el Swagger agregado, el login de los cuatro roles, lecturas pro
 
 ## 7. Observaciones del ambiente
 
-- **Contacto de la clínica:** `GET /v1/catalog/clinic/contact` responde 401 sin sesión. El gateway solo exceptúa la ruta `/v1/catalog/clinic`, pero G1 la publicó como `/clinic/contact`. El botón de emergencia de Mobile (BR-11) no pide sesión.
 - **Swagger:** `clients-pets-service` todavía no publica su contrato en `develop`, así que `/v1/clients` y `/v1/pets` no aparecen en `/docs`.
 - **Orden de arranque:** el gateway arma el Swagger una sola vez al iniciar; `scripts/start-gateway.js` lo espera hasta que los microservicios respondan.
 - **CORS:** el gateway no permite `PUT`, aunque la API tiene `PUT /v1/clinical/events/:id`. El panel aún no lo usa.
