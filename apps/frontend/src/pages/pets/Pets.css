@@ -74,3 +74,21 @@
   background: #f3f4f6;
   color: #6b7280;
 }
+
+/* Nombre del paciente en la tabla, con la etiqueta «Inactivo» si está dado de baja. */
+.vc-pet-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Filtro "Mostrar inactivas" del listado de pacientes (solo admin). */
+.vc-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--vc-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
