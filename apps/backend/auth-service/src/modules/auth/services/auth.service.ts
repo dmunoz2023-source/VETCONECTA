@@ -2,6 +2,8 @@
 import {
   Injectable,
   ConflictException,
+  ForbiddenException,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -10,7 +12,8 @@ import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import * as bcrypt from 'bcrypt';
-import { User, UserRole } from '../entities/user.entity';
+import { User, UserRole, UserStatus } from '../entities/user.entity';
+import { UserRepository } from '../repositories/user.repository';
 import { RegisterDTO } from '../dto/register.dto';
 import { LoginDTO } from '../dto/login.dto';
 import { JwtService } from '@nestjs/jwt';
@@ -23,6 +26,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly httpService: HttpService,
     private readonly jwtService: JwtService,
+    private readonly users: UserRepository,
   ) {}
 
   /**
@@ -101,6 +105,12 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
+    // 4b. Rechazar cuentas que no están activas (por ejemplo, suspendidas).
+    // Se responde igual que con credenciales malas para no revelar el estado de la cuenta.
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+
     // 5. Actualizar última fecha de ingreso
     user.lastLoginAt = new Date();
     await this.userRepository.save(user);
@@ -116,5 +126,26 @@ export class AuthService {
 
     const accessToken = this.jwtService.sign(payload);
     return { ...userWithoutPassword, accessToken };
+  }
+
+  /**
+   * Baja lógica de un usuario (X4): pone la cuenta en estado suspendido sin borrarla.
+   * Es idempotente: suspender una cuenta ya suspendida no es un error.
+   */
+  async suspendUser(id: string, actorId: string): Promise<void> {
+    if (id === actorId) {
+      throw new ForbiddenException('No puedes suspender tu propia cuenta');
+    }
+
+    const user = await this.users.findById(id);
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (user.status === UserStatus.SUSPENDED) {
+      return;
+    }
+
+    await this.users.suspendById(id);
   }
 }
