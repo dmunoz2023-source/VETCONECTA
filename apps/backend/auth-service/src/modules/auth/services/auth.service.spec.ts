@@ -27,6 +27,7 @@ import { UserRole } from '../entities/user.entity';
 describe('AuthService (Pruebas Unitarias [E1])', () => {
   let service: AuthService;
   let userRepository: any;
+  let refreshTokenRepository: any;
   let configService: any;
   let httpService: any;
   let jwtService: any; // <-- 1. Declarar mock de jwtService
@@ -48,10 +49,20 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
       save: jest.fn(),
     };
 
+    refreshTokenRepository = {
+      findOne: jest.fn(),
+      create: jest.fn((data: any) => data),
+      save: jest.fn(async (data: any) => data),
+      update: jest.fn(async () => ({ affected: 1 })),
+    };
+
     configService = {
       get: jest.fn((key: string) => {
         if (key === 'clientsServiceUrl') return 'http://mock-clients-service-url';
         if (key === 'internalKey') return 'mock-internal-key';
+        if (key === 'jwtSecret' || key === 'JWT_SECRET') return 'test-jwt-secret-key';
+        if (key === 'jwtRefreshSecret' || key === 'JWT_REFRESH_SECRET') return 'test-refresh-secret-key';
+        if (key === 'jwtRefreshExpiresIn') return '7d';
         return undefined;
       }),
     };
@@ -63,6 +74,7 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
     // 2. Mockear el método .sign() para que emita un token simulado
     jwtService = {
       sign: jest.fn().mockReturnValue('mock_jwt_token'),
+      verify: jest.fn(),
     };
 
     usersRepository = {
@@ -70,9 +82,10 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
       suspendById: jest.fn(),
     };
 
-    // 3. Pasar jwtService como 4to argumento y UserRepository como 5to
+    // 3. Pasar dependencias actualizadas (M3 + X4)
     service = new AuthService(
       userRepository,
+      refreshTokenRepository,
       configService,
       httpService,
       jwtService,
@@ -232,7 +245,7 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
   describe('suspendUser [X4]', () => {
     const adminId = 'uuid-admin';
 
-    it('debe suspender la cuenta de un usuario existente', async () => {
+    it('debe suspender la cuenta de un usuario existente y revocar sus refresh tokens', async () => {
       usersRepository.findById.mockResolvedValue(mockUser);
       usersRepository.suspendById.mockResolvedValue(true);
 
@@ -240,6 +253,7 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
 
       expect(usersRepository.findById).toHaveBeenCalledWith('uuid-1234');
       expect(usersRepository.suspendById).toHaveBeenCalledWith('uuid-1234');
+      expect(refreshTokenRepository.update).toHaveBeenCalled();
     });
 
     it('debe lanzar NotFoundException si el usuario no existe', async () => {
