@@ -30,7 +30,7 @@ export function getErrorBody(error: unknown): Partial<ApiErrorResponse> | null {
 }
 
 /** Código de regla de negocio que el backend agrega al final del mensaje, p. ej. " (BR-14)". */
-const BUSINESS_RULE_CODE = /s*(BR-d+)/g;
+const BUSINESS_RULE_CODE = /\s*\(BR-\d+\)/g;
 
 /** Quita los códigos "(BR-N)": son referencias internas y no deben verse en pantalla. */
 function stripRuleCodes(text: string): string {
