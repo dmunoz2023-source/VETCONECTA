@@ -15,7 +15,7 @@ import { User } from '../modules/auth/entities/user.entity';
         username: configService.get<string>('database.username'),
         password: configService.get<string>('database.password'),
         database: configService.get<string>('database.name'),
-        schema: 'auth',
+        schema: 'public',
         entities: [User],
         synchronize: false,
       }),

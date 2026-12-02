@@ -13,7 +13,7 @@ export enum UserRole {
   ADMIN = 'admin',
 }
 
-@Entity({ schema: 'auth', name: 'users' })
+@Entity({ schema: 'public', name: 'users' })
 export class User {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

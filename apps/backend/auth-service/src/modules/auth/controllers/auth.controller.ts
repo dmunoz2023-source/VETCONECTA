@@ -49,15 +49,18 @@ export class AuthController {
   @ApiOperation({
     summary: 'Iniciar sesión',
     description:
-      'Público. Sirve tanto a dueños como a personal clínico (FR-1, FR-13, BR-14). Por ahora ' +
-      'responde con un token de ejemplo; la emisión real del JWT llega con el AuthService.',
+      'Público. Valida correo electrónico o RUT y contraseña y devuelve los datos del usuario ' +
+      'junto con un accessToken firmado (FR-1, FR-13, BR-14).',
   })
   @ApiCreatedResponse({
-    description: 'Estructura de login lista para integrar.',
+    description: 'Inicio de sesión correcto.',
     schema: {
       example: {
-        token: 'jwt_placeholder',
-        message: 'Estructura de login lista para integrar',
+        id: '55555555-5555-5555-5555-555555555551',
+        email: 'veterinario@vetconecta.cl',
+        role: 'vet',
+        status: 'active',
+        accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
       },
     },
   })

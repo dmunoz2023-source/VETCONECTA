@@ -23,7 +23,7 @@ async function bootstrap() {
   // Configuración de CORS para Frontend Web y Mobile
   app.enableCors({
     origin: [web_url, movile_url],
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type', requestId],
     exposedHeaders: [requestId],
     credentials: true,
