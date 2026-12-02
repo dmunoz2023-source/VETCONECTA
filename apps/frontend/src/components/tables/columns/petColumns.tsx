@@ -2,6 +2,7 @@ import { Eye } from "lucide-react";
 import type { Pet } from "../../../types/pet.types";
 import { formatSex, formatSpecies } from "../../../utils/petLabels";
 import IconButton from "../../common/IconButton";
+import StatusBadge from "../../common/StatusBadge";
 import type { TableColumn } from "../DataTable";
 
 interface PetColumnActions {
@@ -13,7 +14,13 @@ export const getPetColumns = ({ onView }: PetColumnActions): TableColumn<Pet>[] 
   {
     key: "name",
     header: "Paciente",
-    render: (p) => <span className="vc-pet-name">{p.name}</span>,
+    // Con «Mostrar inactivas» (solo admin) la tabla mezcla activas e inactivas: se marcan las dadas de baja.
+    render: (p) => (
+      <span className="vc-pet-name-cell">
+        <span className="vc-pet-name">{p.name}</span>
+        {!p.active && <StatusBadge label="Inactivo" className="vc-badge-inactive" />}
+      </span>
+    ),
   },
   { key: "species", header: "Especie", render: (p) => formatSpecies(p.species) },
   { key: "breed", header: "Raza", render: (p) => p.breed ?? "—" },
