@@ -256,6 +256,8 @@
 }
 
 .eventTitle {
+  /* [N4] DEF-M1-007: en citas de 30 min el flex lo comprimía hasta height 0. */
+  flex-shrink: 0;
   font-weight: 600;
   color: var(--text-h);
   white-space: nowrap;
@@ -266,4 +268,8 @@
 .eventTime {
   font-size: 0.7rem;
   color: var(--text);
+  /* Una sola línea: si envuelve, le quita el alto al título (DEF-M1-007). */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
