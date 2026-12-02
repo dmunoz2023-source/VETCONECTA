@@ -32,6 +32,7 @@ import {
   UpdateClinicalEventDto,
 } from '../dto/create-clinical-event.dto';
 import { GetCarnetQueryDto } from '../dto/get-carnet-query.dto';
+import { CARNET_EXAMPLE, CONSULTATION_EXAMPLE, HISTORY_EXAMPLE } from '../../../swagger/examples';
 import { GetClinicalHistoryQueryDto } from '../dto/get-clinical-history-query.dto';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
@@ -53,8 +54,13 @@ export class ClinicalEventController {
   @Post('events')
   @HttpCode(HttpStatus.CREATED)
   @Roles('vet')
-  @ApiOperation({ summary: 'Registrar un evento clínico' })
-  @ApiCreatedResponse({ description: 'Evento clínico creado.' })
+  @ApiOperation({
+    summary: 'Registrar un evento clínico',
+    description:
+      'Solo vet. El veterinario responsable sale del JWT (BR-3). Una consulta o control exige diagnóstico y próximo ' +
+      'control; una vacuna exige nombre, lote y próxima dosis. La fecha no puede ser futura.',
+  })
+  @ApiCreatedResponse({ description: 'Evento clínico creado.', schema: { example: CONSULTATION_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'Datos obligatorios faltantes o inválidos.' })
   @ApiForbiddenResponse({ description: 'Solo veterinarios pueden registrar eventos.' })
   @ApiNotFoundResponse({ description: 'No existe la mascota indicada.' })
@@ -72,7 +78,7 @@ export class ClinicalEventController {
   @Roles('vet', 'admin')
   @ApiOperation({ summary: 'Editar un evento clínico' })
   @ApiParam({ name: 'id', description: 'UUID del evento clínico' })
-  @ApiOkResponse({ description: 'Evento clínico actualizado.' })
+  @ApiOkResponse({ description: 'Evento clínico actualizado.', schema: { example: { ...CONSULTATION_EXAMPLE, weightKg: 4.4, notes: 'Peso corregido' } } })
   @ApiBadRequestResponse({ description: 'Datos inválidos o mascota modificada.' })
   @ApiForbiddenResponse({ description: 'Solo el veterinario autor o un administrador pueden editar.' })
   @ApiNotFoundResponse({ description: 'No se encontró el evento clínico.' })
@@ -97,6 +103,7 @@ export class ClinicalEventController {
     description:
       'Eventos clínicos de la mascota, del más reciente al más antiguo. Con `page` o `limit` se devuelve solo esa ' +
       'página (mismo arreglo) y el total de eventos en el encabezado `X-Total-Count`.',
+    schema: { example: CARNET_EXAMPLE },
   })
   @ApiBadRequestResponse({ description: 'page o limit inválidos.' })
   @ApiForbiddenResponse({ description: 'El dueño no tiene acceso a esta mascota.' })
@@ -125,7 +132,7 @@ export class ClinicalEventController {
   @Roles('vet', 'reception')
   @ApiOperation({ summary: 'Obtener historial clínico paginado' })
   @ApiParam({ name: 'petId', description: 'UUID de la mascota' })
-  @ApiOkResponse({ description: 'Eventos clínicos y metadatos de paginación.' })
+  @ApiOkResponse({ description: 'Eventos clínicos y metadatos de paginación.', schema: { example: HISTORY_EXAMPLE } })
   @ApiForbiddenResponse({ description: 'Rol sin permiso para consultar el historial.' })
   async getHistory(
     @Param('petId', ParseUUIDPipe) petId: string,
