@@ -1,0 +1,36 @@
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  UseGuards,
+} from '@nestjs/common';
+import { InternalKeyGuard } from '@app/shared/guards/internal-key.guard';
+import { ClientsRepository } from '../modules/clients/repositories/clients.repository';
+
+@Controller('internal/clients')
+@UseGuards(InternalKeyGuard)
+export class InternalClientsController {
+  constructor(private readonly clientsRepository: ClientsRepository) {}
+
+  /**
+   * GET /internal/clients/by-rut/:rut
+   * Consulta interna protegida por X-Internal-Key usada por auth-service en login por RUT.
+   */
+  @Get('by-rut/:rut')
+  async getInternalClientByRut(@Param('rut') rut: string) {
+    const client = await this.clientsRepository.findByRut(rut);
+    if (!client) {
+      throw new NotFoundException(
+        `No se encontró un cliente activo con el RUT ${rut}.`,
+      );
+    }
+
+    return {
+      id: client.id,
+      userId: client.userId,
+      rut: client.rut,
+      active: client.active,
+    };
+  }
+}

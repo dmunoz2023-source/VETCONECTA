@@ -2,6 +2,7 @@
 export default () => ({
   port: parseInt(process.env.PORT || '3000', 10),
   clientsServiceUrl: process.env.CLIENTS_SERVICE_URL || 'http://localhost:3002',
+  internalKey: process.env.INTERNAL_API_KEY || process.env.INTERNAL_KEY,
   database: {
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '5432', 10),

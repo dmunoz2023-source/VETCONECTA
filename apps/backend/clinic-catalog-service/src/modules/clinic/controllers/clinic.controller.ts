@@ -1,12 +1,9 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
+import { Controller, Get } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ClinicService } from '../services/clinic.service';
 
 @ApiTags('catalog')
-@ApiBearerAuth()
 @Controller('v1/catalog/clinic')
-@UseGuards(JwtHeadersGuard)
 export class ClinicController {
   constructor(private readonly clinicService: ClinicService) {}
 
