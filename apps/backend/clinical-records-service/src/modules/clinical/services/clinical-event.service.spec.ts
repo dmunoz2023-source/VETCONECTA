@@ -5,7 +5,6 @@ import {
   CreateClinicalEventDto,
   UpdateClinicalEventDto,
 } from '../dto/create-clinical-event.dto';
-import { ClinicalEventEntity } from '../entities/clinical-event.entity';
 import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
 import { ClinicalEventService } from './clinical-event.service';
@@ -74,11 +73,12 @@ describe('ClinicalEventService K1 treatment regimens', () => {
     );
   });
 
-  it('saves zero or more treatments with the event and English API field names', async () => {
+  it('saves multiple treatments with the event and English API field names', async () => {
     repository.save.mockResolvedValue({ id: EVENT_ID });
+    const secondTreatment = { ...treatment, medication: 'Medication B' };
 
     await service.create(
-      clinicalEventDto({ treatments: [treatment] }),
+      clinicalEventDto({ treatments: [treatment, secondTreatment] }),
       vet.sub,
     );
 
@@ -99,11 +99,35 @@ describe('ClinicalEventService K1 treatment regimens', () => {
           instructions: treatment.instructions,
           active: true,
         }),
+        expect.objectContaining({
+          petId: PET_ID,
+          medication: secondTreatment.medication,
+          dose: secondTreatment.dose,
+          route: secondTreatment.route,
+          frequencyHours: secondTreatment.frequencyHours,
+          durationDays: secondTreatment.durationDays,
+          startDate: new Date(secondTreatment.startDate),
+          instructions: secondTreatment.instructions,
+          active: true,
+        }),
       ],
     );
   });
 
-  it('lets a veterinarian replace the event treatment list, including with an empty list', async () => {
+  it('creates an event without treatments when none are provided', async () => {
+    repository.save.mockResolvedValue({ id: EVENT_ID });
+
+    await service.create(clinicalEventDto(), vet.sub);
+
+    expect(repository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ petId: PET_ID, veterinarianId: vet.sub }),
+      vet.sub,
+      undefined,
+      [],
+    );
+  });
+
+  it('lets a veterinarian clear the event treatment list with an empty list', async () => {
     repository.findById.mockResolvedValue({
       id: EVENT_ID,
       petId: PET_ID,
@@ -126,12 +150,53 @@ describe('ClinicalEventService K1 treatment regimens', () => {
     );
   });
 
+  it('lets a veterinarian replace the event treatment list with multiple treatments', async () => {
+    repository.findById.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      veterinarianId: vet.sub,
+    });
+    repository.update.mockResolvedValue({ id: EVENT_ID });
+    const secondTreatment = { ...treatment, medication: 'Medication B' };
+
+    await service.update(
+      EVENT_ID,
+      clinicalEventDto({
+        treatments: [treatment, secondTreatment],
+      }) as UpdateClinicalEventDto,
+      vet,
+    );
+
+    expect(repository.update).toHaveBeenCalledWith(
+      EVENT_ID,
+      expect.objectContaining({ petId: PET_ID }),
+      vet.sub,
+      undefined,
+      expect.arrayContaining([
+        expect.objectContaining({ medication: treatment.medication }),
+        expect.objectContaining({ medication: secondTreatment.medication }),
+      ]),
+    );
+  });
+
   it('does not let an administrator define treatments while editing an event', async () => {
     await expect(
       service.update(
         EVENT_ID,
         clinicalEventDto({ treatments: [treatment] }) as UpdateClinicalEventDto,
         admin,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.findById).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('does not let an owner define treatments while editing an event', async () => {
+    await expect(
+      service.update(
+        EVENT_ID,
+        clinicalEventDto({ treatments: [treatment] }) as UpdateClinicalEventDto,
+        owner,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(repository.findById).not.toHaveBeenCalled();
@@ -160,6 +225,17 @@ describe('ClinicalEventService K1 treatment regimens', () => {
       PET_ID,
       true,
     );
+  });
+
+  it("blocks an owner from querying another owner's treatments", async () => {
+    clientsPetsClient.assertPetOwnership.mockRejectedValue(
+      new ForbiddenException(),
+    );
+
+    await expect(
+      service.findTreatmentsByPetId(PET_ID, owner, false),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.findTreatmentsByPetId).not.toHaveBeenCalled();
   });
 
   it('preserves existing treatments when an event update omits treatments', async () => {

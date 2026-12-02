@@ -77,11 +77,18 @@ export class ClinicalEventController {
   @Put('events/:id')
   @HttpCode(HttpStatus.OK)
   @Roles('vet', 'admin')
-  @ApiOperation({ summary: 'Editar un evento clínico' })
+  @ApiOperation({
+    summary: 'Editar un evento clínico',
+    description:
+      'Un veterinario puede incluir una lista de treatments para reemplazar los existentes; una lista vacía los elimina. Si se omite treatments, se conservan. Un administrador puede editar el evento, pero no definir tratamientos.',
+  })
   @ApiParam({ name: 'id', description: 'UUID del evento clínico' })
   @ApiOkResponse({ description: 'Evento clínico actualizado.' })
   @ApiBadRequestResponse({ description: 'Datos inválidos o mascota modificada.' })
-  @ApiForbiddenResponse({ description: 'Solo el veterinario autor o un administrador pueden editar.' })
+  @ApiForbiddenResponse({
+    description:
+      'Solo el veterinario autor o un administrador pueden editar; un administrador no puede definir tratamientos.',
+  })
   @ApiNotFoundResponse({ description: 'No se encontró el evento clínico.' })
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -140,7 +147,8 @@ export class ClinicalEventController {
     name: 'all',
     required: false,
     type: Boolean,
-    description: 'Incluir tratamientos inactivos',
+    description:
+      'Incluir tratamientos inactivos en el histórico. Por defecto solo se devuelven los activos.',
   })
   @ApiOkResponse({
     description: 'Tratamientos ordenados por fecha de inicio descendente.',

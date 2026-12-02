@@ -1,12 +1,12 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 /**
- * [A3] Mapea 1:1 la tabla real clients_pets.clients (infra/db/01-tables.sql).
+ * [A3] Mapea 1:1 la tabla public.clients (infra/db/clients-pets-service/00-tables.sql).
  * `userId` referencia a auth.users.id, pero es un UUID plano: no existe FK
  * física entre esquemas, la validación de existencia se hace vía HTTP
  * (/internal) contra auth-service, nunca con un JOIN.
  */
-@Entity({ name: 'clients', schema: 'clients_pets' })
+@Entity({ name: 'clients' })
 export class Client {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

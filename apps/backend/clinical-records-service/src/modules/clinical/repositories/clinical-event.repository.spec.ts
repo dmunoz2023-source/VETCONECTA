@@ -204,7 +204,7 @@ describe('ClinicalEventRepository K1 treatments', () => {
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('filters inactive treatments unless history was requested', async () => {
+  it('filters treatments outside their active date window unless history was requested', async () => {
     const queryBuilder = {
       where: jest.fn().mockReturnThis(),
       andWhere: jest.fn().mockReturnThis(),
@@ -221,6 +221,12 @@ describe('ClinicalEventRepository K1 treatments', () => {
     expect(queryBuilder.andWhere).toHaveBeenCalledWith(
       'treatment.active = :active',
       { active: true },
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'treatment.startDate <= CURRENT_TIMESTAMP',
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      "CURRENT_TIMESTAMP < treatment.startDate + (treatment.durationDays * INTERVAL '1 day')",
     );
     expect(queryBuilder.orderBy).toHaveBeenCalledWith(
       'treatment.startDate',

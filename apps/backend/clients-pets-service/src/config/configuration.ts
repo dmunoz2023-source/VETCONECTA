@@ -7,7 +7,7 @@ export interface AppConfig {
     password: string;
     name: string;
   };
-  /** Esquema fijo del servicio: solo lee y escribe en `clients_pets`. */
+  /** Esquema por defecto del servicio, dentro de su base aislada. */
   dbSchema: string;
 }
 
@@ -20,5 +20,5 @@ export default (): AppConfig => ({
     password: process.env.DB_PASSWORD || 'postgres',
     name: process.env.DB_NAME || 'clients_pets_db',
   },
-  dbSchema: 'clients_pets',
+  dbSchema: 'public',
 });

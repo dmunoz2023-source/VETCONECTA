@@ -7,7 +7,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  IsUUID,
+  Matches,
   IsPositive,
   Max,
   MaxLength,
@@ -26,7 +26,9 @@ export enum ClinicalEventType {
 
 export class CreateClinicalEventDto {
   @ApiProperty({ description: 'UUID de la mascota', format: 'uuid' })
-  @IsUUID('4', { message: 'El ID de la mascota debe ser un UUID válido' })
+  @Matches(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i, {
+    message: 'El ID de la mascota debe tener formato UUID',
+  })
   @IsNotEmpty()
   petId!: string;
 

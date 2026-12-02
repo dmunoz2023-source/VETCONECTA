@@ -227,7 +227,12 @@ export class ClinicalEventRepository {
       .where('treatment.petId = :petId', { petId });
 
     if (!includeInactive) {
-      query.andWhere('treatment.active = :active', { active: true });
+      query
+        .andWhere('treatment.active = :active', { active: true })
+        .andWhere('treatment.startDate <= CURRENT_TIMESTAMP')
+        .andWhere(
+          "CURRENT_TIMESTAMP < treatment.startDate + (treatment.durationDays * INTERVAL '1 day')",
+        );
     }
 
     return query

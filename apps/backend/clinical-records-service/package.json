@@ -4,6 +4,7 @@
   "description": "Microservicio de registros clínicos de VetConecta",
   "scripts": {
     "build": "nest build",
+    "lint": "eslint src",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -18,7 +19,11 @@
     "collectCoverageFrom": ["**/services/*.ts", "!**/*.spec.ts"],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
-    "moduleNameMapper": { "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1" }
+    "moduleNameMapper": {
+      "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1",
+      "^@nestjs/common$": "<rootDir>/../node_modules/@nestjs/common",
+      "^@nestjs/core$": "<rootDir>/../node_modules/@nestjs/core"
+    }
   },
   "dependencies": {
     "@nestjs/axios": "^3.0.2",
@@ -36,5 +41,11 @@
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.31"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.10.0",
+    "globals": "^17.12.0",
+    "typescript-eslint": "^8.69.0"
   }
 }

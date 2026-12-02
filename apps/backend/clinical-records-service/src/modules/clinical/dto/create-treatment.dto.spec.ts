@@ -54,6 +54,16 @@ describe('CreateClinicalEventDto treatments', () => {
     }
   });
 
+  it('accepts seeded UUID identifiers independent of UUID version', async () => {
+    const dto = plainToInstance(CreateClinicalEventDto, {
+      ...event,
+      petId: '33333333-3333-3333-3333-333333333333',
+      treatments: [],
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
   it('validates nested treatment fields', async () => {
     const dto = plainToInstance(CreateClinicalEventDto, {
       ...event,
