@@ -167,10 +167,27 @@
 }
 .vc-affected-list li {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px 10px;
   border-radius: 8px;
   background: #fffbeb;
   color: #92400e;
+}
+
+/* Cita afectada: fecha y estado arriba; mascota, dueño y contacto debajo. */
+.vc-affected-when {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vc-affected-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.vc-affected-contact a {
+  color: inherit;
+  font-weight: 600;
 }

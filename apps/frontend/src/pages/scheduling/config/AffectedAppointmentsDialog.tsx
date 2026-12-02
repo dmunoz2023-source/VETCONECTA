@@ -1,5 +1,9 @@
 import Button from "../../../components/common/Button";
 import Modal from "../../../components/feedback/Modal";
+import {
+  type AffectedAppointmentContact,
+  useAffectedAppointmentContacts,
+} from "../../../hooks/scheduling/useAffectedAppointmentContacts";
 import type { AffectedAppointment, VetBlock } from "../../../types/agenda.types";
 import { formatClinicDateTime } from "../../../utils/agenda";
 import { formatDate } from "../../../utils/formatters";
@@ -25,6 +29,8 @@ interface AffectedAppointmentsDialogProps {
  * las cancela: recepción debe reprogramarlas o deshacer el bloqueo.
  */
 export default function AffectedAppointmentsDialog({ block, appointments, error, onUndo, onClose }: AffectedAppointmentsDialogProps) {
+  const { contacts, loading } = useAffectedAppointmentContacts(appointments);
+
   return (
     <Modal title="Hay citas dentro del bloqueo" onClose={onClose}>
       <p className="vc-confirm-message">
@@ -35,8 +41,11 @@ export default function AffectedAppointmentsDialog({ block, appointments, error,
       <ul className="vc-affected-list">
         {appointments.map((appointment) => (
           <li key={appointment.id}>
-            <strong>{formatClinicDateTime(appointment.startTime)}</strong>
-            <span>{STATUS_LABELS[appointment.status] ?? appointment.status}</span>
+            <div className="vc-affected-when">
+              <strong>{formatClinicDateTime(appointment.startTime)}</strong>
+              <span>{STATUS_LABELS[appointment.status] ?? appointment.status}</span>
+            </div>
+            <AppointmentContact contact={contacts[appointment.id]} loading={loading} />
           </li>
         ))}
       </ul>
@@ -56,5 +65,20 @@ export default function AffectedAppointmentsDialog({ block, appointments, error,
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/** Mascota y dueño de la cita, con el teléfono o correo para contactarlo. */
+function AppointmentContact({ contact, loading }: { contact?: AffectedAppointmentContact; loading: boolean }) {
+  if (loading) return <span className="vc-affected-contact">Cargando mascota y dueño...</span>;
+
+  return (
+    <div className="vc-affected-contact">
+      <span>
+        {contact?.petName ?? "Mascota no disponible"} · {contact?.ownerName ?? "Dueño no disponible"}
+      </span>
+      {contact?.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
+      {!contact?.phone && contact?.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+    </div>
   );
 }
