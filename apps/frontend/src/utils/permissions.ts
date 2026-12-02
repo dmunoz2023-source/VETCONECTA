@@ -11,6 +11,8 @@ const PERMISSIONS = {
   editPet: ["reception", "admin", "vet"],
   /** DELETE /v1/pets/{id} (baja lógica) */
   deactivatePet: ["admin"],
+  /** Ver mascotas dadas de baja (?includeInactive=true) y reactivarlas con PATCH { active: true } */
+  reactivatePet: ["admin"],
   /** POST /v1/clinical/events (I2) */
   registerClinicalEvent: ["vet"],
   /** Panel de reportes y valoraciones (L2): resúmenes de scheduling, solo admin. */

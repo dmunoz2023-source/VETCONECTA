@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClipboardPlus, History, Pencil, PowerOff } from "lucide-react";
+import { ClipboardPlus, History, Pencil, Power, PowerOff } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
@@ -21,9 +21,12 @@ export default function PetDetailPage() {
   const navigate = useNavigate();
   const can = usePermissions();
   const { notice, dismiss } = useFlashNotice();
-  const { pet, error, loading, deactivate } = usePet(id);
+  const { pet, error, loading, deactivate, reactivate } = usePet(id);
   const [confirming, setConfirming] = useState(false);
   const [deactivateError, setDeactivateError] = useState<string | null>(null);
+  const [reactivateError, setReactivateError] = useState<string | null>(null);
+  const [reactivating, setReactivating] = useState(false);
+  const [reactivatedNotice, setReactivatedNotice] = useState<string | null>(null);
 
   const closeConfirm = () => {
     setConfirming(false);
@@ -38,6 +41,23 @@ export default function PetDetailPage() {
       navigate(ROUTES.pets, { state: { notice: `${pet?.name} se desactivó.` } });
     } catch (err: unknown) {
       setDeactivateError(getErrorMessage(err, "No se pudo desactivar la mascota."));
+    }
+  };
+
+  // Reactivación (solo admin): PATCH /v1/pets/{id} con { active: true }.
+  // El botón queda deshabilitado mientras la petición está en curso para evitar el doble clic.
+  const handleReactivate = async () => {
+    if (reactivating) return;
+    setReactivating(true);
+    setReactivateError(null);
+    setReactivatedNotice(null);
+    try {
+      await reactivate();
+      setReactivatedNotice(`${pet?.name} se reactivó.`);
+    } catch (err: unknown) {
+      setReactivateError(getErrorMessage(err, "No se pudo reactivar la mascota."));
+    } finally {
+      setReactivating(false);
     }
   };
 
@@ -83,11 +103,20 @@ export default function PetDetailPage() {
                 <PowerOff size={16} /> Desactivar
               </Button>
             )}
+            {can("reactivatePet") && !pet.active && (
+              <Button variant="primary" onClick={handleReactivate} disabled={reactivating}>
+                <Power size={16} /> {reactivating ? "Reactivando..." : "Reactivar"}
+              </Button>
+            )}
           </>
         }
       />
 
       {notice && <Notice message={notice} onDismiss={dismiss} />}
+      {reactivatedNotice && <Notice message={reactivatedNotice} onDismiss={() => setReactivatedNotice(null)} />}
+      {reactivateError && (
+        <Notice tone="error" message={reactivateError} onDismiss={() => setReactivateError(null)} />
+      )}
 
       <PetSummary pet={pet} />
 
