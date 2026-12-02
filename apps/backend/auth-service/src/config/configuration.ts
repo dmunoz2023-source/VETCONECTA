@@ -1,6 +1,10 @@
 // src/config/configuration.ts
 export default () => ({
   port: parseInt(process.env.PORT || '3000', 10),
+  jwtSecret: process.env.JWT_SECRET,
+  jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET,
+  jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
+  jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   clientsServiceUrl: process.env.CLIENTS_SERVICE_URL || 'http://localhost:3002',
   internalKey: process.env.INTERNAL_API_KEY || process.env.INTERNAL_KEY,
   database: {

@@ -11,6 +11,7 @@ import { useClients } from "../../hooks/clients/useClients";
 import { usePermissions } from "../../hooks/auth/usePermissions";
 import { useSearchPagination } from "../../hooks/common/useSearchPagination";
 import type { Client } from "../../types/client.types";
+import { ROUTES } from "../../utils/navigation";
 import ClientFormModal from "./ClientFormModal";
 import "./ClientsPage.css";
 
@@ -29,7 +30,7 @@ export default function ClientsPage() {
   const can = usePermissions();
 
   // Abre el alta de mascota con este cliente ya elegido como dueño (UC-05, paso 2).
-  const handleAddPet = (client: Client) => navigate(`/mascotas/nueva?clientId=${client.id}`);
+  const handleAddPet = (client: Client) => navigate(`${ROUTES.petNew}?clientId=${client.id}`);
 
   return (
     <div className="vc-dashboard">

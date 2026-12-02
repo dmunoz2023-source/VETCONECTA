@@ -6,8 +6,9 @@ verifican que **nunca quedan dos citas activas en el mismo horario de un veterin
 También prueban las calificaciones de citas (K2, ver el final de los casos).
 
 Solo se sustituyen los servicios externos: la consulta de mascotas y la verificación del dueño
-(clients-pets) y los recordatorios (notifications) se reemplazan por dobles en memoria
-(`helpers/fakes.ts`).
+(clients-pets), los recordatorios (notifications) y el catálogo de veterinarios (clinic-catalog)
+se reemplazan por dobles en memoria (`helpers/fakes.ts`). La disponibilidad se calcula desde los
+turnos y bloqueos cargados en la base, igual que en `GET /v1/scheduling/availability`.
 La base de datos es real, porque lo que se prueba es el bloqueo por veterinario y el índice
 único parcial `uq_appointments_vet_start_active`.
 
@@ -38,6 +39,16 @@ No forman parte de `npm test`, así que el CI no las ejecuta (no tiene PostgreSQ
 
 Archivo: `citas-conflictos.e2e-spec.ts`.
 
+Salvo que el caso diga otra cosa, ambos veterinarios atienden todos los días de 09:00 a 20:00.
+Las horas son locales de la clínica (America/Santiago).
+
+### Disponibilidad publicada [FIX-G2]
+| Caso | Resultado esperado |
+|---|---|
+| Reservar una hora que ofrece `GET /availability`, sin filas en `availability_slots` | 201 con `slotId` nulo. Repetirla responde 409 y la hora desaparece del listado |
+| El catálogo no responde | 503, no se crea ninguna cita |
+| Veterinario inactivo en el catálogo | 404 |
+
 ### Misma hora
 | Caso | Resultado esperado |
 |---|---|
@@ -53,8 +64,9 @@ Archivo: `citas-conflictos.e2e-spec.ts`.
 | Caso | Resultado esperado |
 |---|---|
 | Hora en el pasado | 400, no se crea ninguna cita |
-| Fuera del horario del veterinario (sin bloque, a mitad de un bloque o de otra especialidad) | 404 |
-| Bloque con estado `blocked` | 404, no se crea ninguna cita |
+| Fuera del horario del veterinario (sin turno, a mitad de un bloque o de una especialidad que no atiende) | 404 |
+| Sobre un bloqueo de día completo | 404, no se crea ninguna cita |
+| Sobre un bloqueo de algunas horas | 404, no se crea ninguna cita |
 
 ### Validaciones de entrada
 | Caso | Resultado esperado |
@@ -72,27 +84,31 @@ Archivo: `citas-conflictos.e2e-spec.ts`.
 | 5 cancelaciones simultáneas de la misma cita | Una 200 y 4 con 409; no queda ninguna cita activa |
 
 ### Solapamiento parcial (bloques de distinta duración)
-Bloques del veterinario: consulta 13:00–14:00, cirugía 13:30–14:00, cirugía 12:30–13:30 y consulta 14:00–14:30.
+Cada especialidad divide el turno desde las 09:00 con su duración: consulta 30 min, cirugía 60 min
+y control 45 min.
 
 | Caso | Resultado esperado |
 |---|---|
-| Reservada la consulta de 13:00, reservar la cirugía de 13:30 (dentro de la anterior) | 409 |
-| Reservada la cirugía de 13:30, reservar la consulta de 13:00 (que la contiene) | 409 |
-| Reservada la consulta de 13:00, reservar la cirugía de 12:30–13:30 (se pisan 30 min) | 409 |
-| Reservada la consulta de 13:00–14:00, reservar el bloque de 14:00 (contiguo) | 201: tocar el borde no es solapar |
+| Reservada la cirugía de 13:00–14:00, reservar la consulta de 13:30 (dentro de la anterior) | 409 |
+| Reservada la consulta de 13:30, reservar la cirugía de 13:00 (que la contiene) | 409 |
+| Reservada la cirugía de 13:00, reservar el control de 12:45–13:30 (se pisan 30 min) | 409 |
+| Reservada la cirugía de 13:00–14:00, reservar la consulta de 14:00 (contigua) | 201: tocar el borde no es solapar |
 | Mismo solapamiento, pero con otro veterinario | 201 |
 | 6 reservas simultáneas que se solapan sin empezar a la misma hora | Solo una 201 y 5 con 409 |
 
 ### Cambio de día a medianoche y zona horaria
-La cita larga empieza a las 23:30 (-03:00) y termina a las 00:30 del día siguiente.
+Solo el veterinario A, con turnos de 22:00–23:30 un día y 00:00–01:30 el siguiente. En Chile, las
+23:00 ya son el día siguiente en UTC.
 
 | Caso | Resultado esperado |
 |---|---|
-| Reservar escribiendo la hora con zona `-03:00` | 201; en la base queda el instante UTC correcto (02:30Z) |
+| Reservar las 23:00 locales | 201: usa el turno del día local y guarda el instante UTC correcto |
 | El mismo instante escrito en UTC o en `+09:00` | 409: es el mismo horario |
-| Bloque que empieza a las 00:00 locales, dentro de la cita que cruza la medianoche | 409 |
-| Bloque que empieza a las 00:30 locales, justo cuando termina | 201 |
-| La misma hora de reloj (23:30) pero con `+00:00` | 404: es otro instante, tres horas después |
+| Con una cita de 23:30 a 00:30, reservar el bloque de las 00:00 | 409 |
+| Con la misma cita, reservar el bloque de las 00:30, justo cuando termina | 201 |
+| La misma hora de reloj (23:00) pero con `+00:00` | 404: es otro instante, sin turno |
+
+La cita que cruza la medianoche se inserta directo en la base, porque un turno no puede cruzar de día.
 
 ## Calificaciones de citas (K2)
 
@@ -151,5 +167,5 @@ Datos: cinco calificaciones de dos veterinarios, del 10 de noviembre al 2 de dic
 - `jest-e2e.json`: configuración de jest (usa `@nestjs` v10 del servicio, no el de la raíz).
 - `helpers/setup-env.ts`: valida `TEST_DATABASE_URL` y fija las variables de entorno.
 - `helpers/app.ts`: levanta la app completa con los servicios externos sustituidos.
-- `helpers/db.ts`: limpieza, siembra de bloques y consultas de comprobación.
+- `helpers/db.ts`: limpieza, siembra de turnos y bloqueos, y consultas de comprobación.
 - `helpers/fakes.ts` y `helpers/fixtures.ts`: dobles en memoria, datos de ejemplo y cabeceras del Gateway.
