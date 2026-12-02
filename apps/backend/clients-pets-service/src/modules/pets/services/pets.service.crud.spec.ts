@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { ClientsRepository } from '../../clients/repositories/clients.repository';
 import { PetEntity } from '../entities/pet.entity';
@@ -103,10 +103,17 @@ describe('PetsService (servicio real) [F1]', () => {
       petRepo.findOne.mockResolvedValue(pet());
 
       await expect(service.findByPetId(CLIENT, PET)).resolves.toMatchObject({ id: PET });
-      expect(petRepo.findOne).toHaveBeenCalledWith({ where: { id: PET, clientId: CLIENT, active: true } });
+      expect(petRepo.findOne).toHaveBeenCalledWith({ where: { id: PET, active: true } });
     });
 
-    it('findByPetId -> 404 si no pertenece al cliente o esta inactiva', async () => {
+    it('findByPetId -> 403 si la mascota es de otro cliente (BR-8)', async () => {
+      petRepo.findOne.mockResolvedValue(pet());
+      await expect(service.findByPetId('33333333-3333-3333-3333-333333333333', PET)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('findByPetId -> 404 si no existe o esta inactiva', async () => {
       petRepo.findOne.mockResolvedValue(null);
       await expect(service.findByPetId(CLIENT, PET)).rejects.toThrow(NotFoundException);
     });
@@ -121,10 +128,13 @@ describe('PetsService (servicio real) [F1]', () => {
 
     it('findInternalById expone solo los datos minimos, incluso de mascotas inactivas', async () => {
       petRepo.findOne.mockResolvedValue(pet({ active: false, birthDate: 'x' }));
+      // [FIX-G2] scheduling usa el userId del dueño para programar el recordatorio (BR-7).
+      clientsRepo.findById.mockResolvedValue({ id: CLIENT, userId: 'user-del-dueno' });
 
       await expect(service.findInternalById(PET)).resolves.toEqual({
         id: PET,
         clientId: CLIENT,
+        userId: 'user-del-dueno',
         name: 'Firulais',
         active: false,
       });
