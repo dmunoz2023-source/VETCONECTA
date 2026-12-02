@@ -7,13 +7,14 @@ veterinarios y administración. La app móvil de los dueños vive en otro reposi
 * Diseño de la arquitectura: *Diseño detallado de microservicios* (documento complementario al SRS).
 * Contrato de la API: Swagger en vivo en `http://localhost:3000/docs` (ver [Documentación de la API](#documentación-de-la-api)).
 * Modelo de datos: [`infra/docs/modelo-datos.md`](infra/docs/modelo-datos.md) · Trazabilidad FR → endpoint → pantalla:
-  [`infra/docs/trazabilidad.md`](infra/docs/trazabilidad.md) · Guion de la demo: [`infra/docs/guion-demo.md`](infra/docs/guion-demo.md).
+  [`infra/docs/trazabilidad.md`](infra/docs/trazabilidad.md) · Guion de la demo: [`infra/docs/guion-demo.md`](infra/docs/guion-demo.md)
+  · Despliegue: [`infra/deploy/README.md`](infra/deploy/README.md).
 
 ## Arquitectura
 
-Un proceso Node.js por microservicio, sin contenedores y sin balanceador de carga. El gateway verifica el JWT una sola vez
-y enruta cada prefijo siempre al mismo servicio. **Cada servicio tiene su propia base de datos PostgreSQL** y ningún servicio
-lee las tablas de otro: si necesita un dato ajeno, lo pide por HTTP a una ruta `/internal` del servicio dueño.
+Un proceso Node.js por microservicio y un gateway delante. El gateway verifica el JWT una sola vez y enruta cada prefijo
+siempre al mismo servicio. **Cada servicio tiene su propia base de datos PostgreSQL** y ningún servicio lee las tablas de otro:
+si necesita un dato ajeno, lo pide por HTTP a una ruta `/internal` del servicio dueño.
 
 | Servicio | Puerto | Prefijo público | Base de datos | Responsabilidad |
 | --- | :---: | --- | --- | --- |
@@ -22,7 +23,7 @@ lee las tablas de otro: si necesita un dato ajeno, lo pide por HTTP a una ruta `
 | `clients-pets-service` | 3002 | `/v1/clients`, `/v1/pets` | `clients_pets_db` | Clientes y mascotas (edad calculada al vuelo) |
 | `clinical-records-service` | 3003 | `/v1/clinical` | `clinical_db` | Eventos clínicos, carnet, historial y pautas de tratamiento |
 | `scheduling-service` | 3004 | `/v1/scheduling` | `scheduling_db` | Disponibilidad, citas y calificaciones |
-| `notifications-service` | 3005 | `/v1/notifications` | `notifications_db` | Dispositivos, recordatorios y avisos |
+| `notifications-service` | 3005 | `/v1/notifications` | `notifications_db` | Dispositivos, recordatorios y avisos (hoy solo rutas `/internal`) |
 | `clinic-catalog-service` | 3006 | `/v1/catalog` | `catalog_db` | Datos de la clínica, especialidades y veterinarios |
 | `frontend` (panel web) | 5173 | — | — | React + Vite; habla solo con el gateway |
 
@@ -31,54 +32,88 @@ Roles: `owner` (dueño, app móvil), `vet`, `reception` y `admin` (panel web). C
 ## Requisitos
 
 * **Node.js 24** y npm (el proyecto es un monorepo de npm workspaces).
-* **PostgreSQL 17 o superior**, instalado de forma nativa (no se usa Docker). Se necesita un usuario con permiso de superusuario
-  (por ejemplo `postgres`) para crear las bases.
-* `psql` en el `PATH`.
+* **PostgreSQL 17 o superior**, instalado de forma nativa. Se necesita un usuario con permiso para crear bases y esquemas
+  (por ejemplo `postgres`).
+* Para compilar `bcrypt` (dependencia de auth) hace falta conexión a internet en el `npm ci`, o las herramientas de compilación
+  de Node (`node-gyp`, Python y un compilador de C++).
 
 ## Instalación
 
 Todos los comandos se ejecutan **desde la raíz del repositorio**. Nunca se corre `npm install` dentro de un servicio.
 
+**1. Dependencias** de todos los workspaces (backend, frontend y `libs/shared`):
+
 ```bash
-# 1. Dependencias de todos los workspaces (backend, frontend y libs/shared)
 npm ci
+```
 
-# 2. Bases de datos (una vez). Crea las 6 bases, sus roles y las extensiones.
-psql -U postgres -d postgres -f infra/db/00-databases.sql
+**2. Variables de entorno.** Cada servicio trae su `.env.example`; se copia a `.env`:
 
-# 3. Tablas y datos iniciales de cada servicio, conectado a su propia base
-for pair in auth-service:auth_db clients-pets-service:clients_pets_db \
-            clinical-records-service:clinical_db scheduling-service:scheduling_db \
-            notifications-service:notifications_db clinic-catalog-service:catalog_db; do
-  svc=${pair%%:*}; db=${pair##*:}
-  psql -U postgres -d "$db" -f "infra/db/$svc/00-tables.sql"
-  psql -U postgres -d "$db" -f "infra/db/$svc/01-seed.sql"
-done
-
-# 4. Variables de entorno: copiar cada .env.example a .env y completarlo (ver la tabla de abajo)
+```bash
 for d in apps/backend/*/ apps/frontend/; do [ -f "$d.env.example" ] && cp -n "$d.env.example" "$d.env"; done
+```
 
-# 5. Levantar los servicios (cada comando en su terminal, o el segundo para los seis microservicios juntos)
-npm run dev:gateway
-npm run dev:microservices
+En los `.env` de los **seis microservicios** (`apps/backend/*-service/.env`) completa `DB_USERNAME` y `DB_PASSWORD`, que vienen
+vacíos. En desarrollo local usa el usuario de PostgreSQL con el que te conectas (por ejemplo `postgres` y su contraseña), el mismo
+en los seis. `DB_HOST`, `DB_PORT` (5432) y `DB_NAME` ya traen su valor. El gateway y el panel no necesitan cambios.
+Atajo para los seis:
+
+```bash
+for d in apps/backend/*-service/; do
+  sed -i 's/^DB_USERNAME=.*/DB_USERNAME=postgres/; s/^DB_PASSWORD=.*/DB_PASSWORD=<clave de postgres>/' "$d.env"
+done
+```
+
+**3. Base de datos.** Un solo comando crea las seis bases, el esquema de cada servicio, las tablas y los datos de prueba
+(usa las mismas credenciales del paso anterior; el script no lee los `.env`, por eso van en el comando):
+
+```bash
+# bash
+DB_HOST=localhost DB_PORT=5432 DB_USERNAME=postgres DB_PASSWORD=<clave de postgres> node scripts/bootstrap-db.js
+```
+
+```powershell
+# PowerShell
+$env:DB_HOST='localhost'; $env:DB_PORT='5432'; $env:DB_USERNAME='postgres'; $env:DB_PASSWORD='<clave de postgres>'
+node scripts/bootstrap-db.js
+```
+
+El script es idempotente: si el esquema de un servicio ya tiene tablas, no lo toca. **No ejecutes los `00-tables.sql` a mano**
+sobre una base nueva: crean las tablas en `public` y los servicios las buscan en su propio esquema (`auth`, `scheduling`, ...),
+así que el login y las demás consultas responderían 500 con `relation "auth.users" does not exist`. Detalles en
+[`infra/db/README.md`](infra/db/README.md). (`infra/db/00-databases.sql` es opcional: crea además un rol por servicio.)
+
+**4. Levantar el sistema.** En este orden y en terminales distintas:
+
+```bash
+npm run dev:microservices     # los seis microservicios; espera a ver "Nest application successfully started" seis veces (~1 min)
+npm run dev:gateway           # DESPUÉS de los microservicios (ver nota)
 npm run dev:frontend          # panel en http://localhost:5173
 ```
 
-`00-databases.sql` se puede volver a ejecutar sin problema (no borra datos). Los scripts por servicio están descritos en
-[`infra/db/README.md`](infra/db/README.md). Las contraseñas de los roles de base de datos que crea son **solo de desarrollo**;
-en producción se crean con secretos propios.
+> **El gateway va después.** Arma el Swagger agregado **una sola vez** al arrancar: si los servicios aún no responden, `/docs`
+> queda vacío y hay que reiniciar el gateway. En el despliegue, `scripts/start-gateway.js` espera a los servicios por ti.
+
+**5. Comprobar.** Debe responder 201 con un `accessToken`:
+
+```bash
+curl -X POST http://localhost:3000/v1/auth/login -H 'Content-Type: application/json' \
+  -d '{"identifier":"veterinario@vetconecta.cl","password":"Vetconecta2026!"}'
+```
 
 Para trabajar en un solo servicio: `npm run start:dev --workspace=apps/backend/<servicio>`. Para agregar una librería a un
 servicio: `npm install <paquete> --workspace=apps/backend/<servicio>` (siempre desde la raíz).
 
 ## Variables de entorno
 
-Cada servicio tiene su `.env.example` con los valores de desarrollo. Los `.env` reales están en `.gitignore` y **nunca** se suben.
+Cada servicio tiene su `.env.example`. Los `.env` reales están en `.gitignore` y **nunca** se suben.
 
 | Variable | Qué es | Quién la usa |
 | --- | --- | --- |
 | `PORT` | Puerto fijo del servicio (3000 a 3006) | todos |
-| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Conexión a **su** base de datos (ej. `DB_NAME=auth_db`) | los 6 microservicios |
+| `DB_HOST`, `DB_PORT` | Servidor de PostgreSQL | los 6 microservicios |
+| `DB_USERNAME`, `DB_PASSWORD` | Usuario y contraseña de **su** base. Vienen vacíos: en local, el usuario de PostgreSQL (ver Instalación, paso 2) | los 6 microservicios |
+| `DB_NAME` | Nombre de su base (`auth_db`, `scheduling_db`, ...) | los 6 microservicios |
 | `JWT_SECRET` | Secreto de firma del JWT. **Debe ser el mismo** en `auth-service` y en el gateway | auth, gateway, clinical, notifications |
 | `INTERNAL_KEY` / `INTERNAL_API_KEY` | Secreto compartido que protege las rutas `/internal` (cabecera `X-Internal-Key`) | todos |
 | `CLIENTS_SERVICE_URL`, `CATALOG_SERVICE_URL`, `NOTIFICATIONS_SERVICE_URL` | URLs de los servicios a los que se llama internamente (por defecto `localhost` con su puerto) | auth, scheduling |
@@ -86,19 +121,24 @@ Cada servicio tiene su `.env.example` con los valores de desarrollo. Los `.env` 
 | `FRONTEND_WEB_ORIGIN_URL`, `FRONTEND_MOVILE_ORIGIN_URL` | Orígenes permitidos por CORS | gateway |
 | `VITE_API_URL` | URL base del gateway, sin `/v1` ni barra final (por defecto `http://localhost:3000`) | frontend |
 
+Variables de la preparación de la base y del despliegue (`SEED_PASSWORD`, `BOOTSTRAP_DB`, `BOOTSTRAP_SEED`, `DB_ADMIN_USERNAME`,
+`DB_ADMIN_PASSWORD`, `PGSSLMODE`, prefijos `AUTH_DB_*`, ...) están en [`infra/deploy/backend.env.example`](infra/deploy/backend.env.example).
+
 ## Usuarios de prueba por rol
 
-El seed crea estas cuentas. **La contraseña de todas es `Vetconecta2026!`**.
+El seed crea estas cuentas. **La contraseña de todas es `Vetconecta2026!`** (si se define `SEED_PASSWORD` al preparar la base,
+se usa esa).
 
 | Rol | Correo | Qué permite probar |
 | --- | --- | --- |
-| `admin` | `admin@vetconecta.cl` | Todo lo de recepción, más gestión de cuentas, especialidades y configuración |
+| `admin` | `admin@vetconecta.cl` | Todo lo de recepción, más baja de mascotas y gestión de especialidades |
 | `vet` | `veterinario@vetconecta.cl` | Eventos clínicos, historial, marcar citas como realizadas |
 | `reception` | `recepcion@vetconecta.cl` | Clientes, mascotas, disponibilidad y agenda |
-| `owner` | `dueno1@vetconecta.cl` | Dueño con 2 mascotas (Polo y Luna); sus datos y sus citas |
-| `owner` | `dueno2@vetconecta.cl` | Dueño con 1 mascota (Rex); sirve para comprobar que no ve lo del otro dueño (BR-8) |
+| `owner` | `dueno1@vetconecta.cl` | Dueño con 2 mascotas (Polo y Luna); sus datos y su carnet |
+| `owner` | `dueno2@vetconecta.cl` | Dueño con 2 mascotas (Rex y Misu); sirve para comprobar que no ve lo del otro dueño (BR-8) |
 
-El panel web es para `vet`, `reception` y `admin`. Las cuentas `owner` se usan desde la app móvil.
+El panel web es para `vet`, `reception` y `admin`. Las cuentas `owner` se usan desde la app móvil. El login es **solo por
+correo**: el login por RUT todavía responde 401 (auth consulta a clients-pets una ruta que no existe).
 
 ## Cómo correr las pruebas
 
@@ -116,34 +156,45 @@ El CI (`.github/workflows/ci.yml`) corre lint, build y test en cada pull request
 
 ## Documentación de la API
 
-* **Swagger UI:** `http://localhost:3000/docs` (con el gateway y los servicios levantados). El gateway junta el contrato de
-  los seis servicios en un solo documento; el JSON está en `http://localhost:3000/docs-json`.
-* Cada servicio publica además su propio contrato en `http://localhost:<puerto>/docs-json`. Si un servicio está apagado, el
-  gateway simplemente lo omite del documento agregado.
-* Para probar endpoints protegidos: hacer `POST /v1/auth/login` con `{ "identifier": "veterinario@vetconecta.cl", "password": "Vetconecta2026!" }`
-  (`identifier` es el correo o el RUT), copiar el `accessToken` de la respuesta y usar el botón **Authorize** de Swagger.
+* **Swagger UI:** `http://localhost:3000/docs` (con el gateway levantado **después** de los servicios). Junta el contrato de los
+  servicios en un solo documento: 41 rutas públicas de auth, clients-pets, clinical, scheduling y catalog. El JSON está en
+  `http://localhost:3000/docs-json`.
+* Cada servicio publica además su propio contrato en `http://localhost:<puerto>/docs-json`, **salvo `notifications-service`**,
+  que hoy solo tiene rutas `/internal` (no públicas) y no publica contrato. Si un servicio está apagado, el gateway lo omite.
+* Para probar endpoints protegidos: hacer `POST /v1/auth/login` con `{ "identifier": "veterinario@vetconecta.cl", "password": "Vetconecta2026!" }`,
+  copiar el `accessToken` de la respuesta y usar el botón **Authorize** de Swagger.
+* Cada endpoint documenta sus roles, los códigos de error que puede devolver y un ejemplo de respuesta (y de cuerpo cuando
+  recibe uno), con datos del seed.
 * `infra/docs/openapi/openapi.yaml` se **regenera automáticamente** cada vez que arranca el gateway; no se edita a mano.
-* Formato de error común a todos los servicios: `{ statusCode, error, message, path, requestId, timestamp }`, donde `error`
-  es un código estable (`VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, ...). Detalle de endpoints, roles y estado
-  de cada uno en [`infra/docs/trazabilidad.md`](infra/docs/trazabilidad.md).
+* Formato de error común a todos los servicios: `{ statusCode, error, message, details?, path, requestId, timestamp }`, donde
+  `error` es un código estable (`VALIDATION_ERROR`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, ...). Detalle de endpoints, roles y
+  estado de cada uno en [`infra/docs/trazabilidad.md`](infra/docs/trazabilidad.md).
 
 ## Despliegue
 
-La arquitectura está pensada para correr sin contenedores: una máquina con Node.js y PostgreSQL, **PM2** manteniendo los
-procesos vivos (reinicia cualquiera que caiga) y **Nginx** delante como terminador TLS y servidor del panel estático. Solo el
-puerto 3000 (gateway) se expone; los puertos 3001 a 3006 escuchan únicamente en la interfaz local, de modo que no hay forma
-de saltarse el gateway ni de llamar a una ruta `/internal` desde fuera de la máquina.
+El MVP se publica en **Kubero UCT** (`kubero.inf.uct.cl`), que solo ejecuta imágenes de Docker públicas en `ghcr.io`. Hay dos
+imágenes: el **backend** (gateway + 6 microservicios en un contenedor, administrados por **PM2** con
+[`ecosystem.config.js`](ecosystem.config.js), que reinicia cualquier proceso que caiga) y el **panel** (React compilado y servido
+por nginx). La base es el complemento de PostgreSQL de Kubero: una sola base, un esquema por servicio.
 
-> **Pendiente:** el despliegue en la nube del MVP (tarea M5) todavía no está hecho. Cuando exista, esta sección debe quedar con
-> la URL estable de la API y del panel, la plataforma elegida, cómo se cargan los secretos y el comando de despliegue.
+Al arrancar, el contenedor ejecuta `scripts/bootstrap-db.js`, que prepara la base como en la instalación local (solo si está
+vacía). Solo el gateway recibe tráfico externo. Pasos completos, variables, publicación de las imágenes
+(`.github/workflows/publish-images.yml`), creación de las apps en Kubero y la prueba de humo (`scripts/smoke-test.js`) en
+[`infra/deploy/README.md`](infra/deploy/README.md).
 
-Pasos genéricos para cualquier servidor:
+**Puertos:** los microservicios no fijan una interfaz (`app.listen(puerto)`), así que escuchan en **todas** las interfaces de la
+máquina, no solo en la local. Dentro del contenedor de Kubero no es un problema porque solo se publica el 3000; en un servidor
+propio hay que cerrar los puertos 3001 a 3006 con el firewall (o con Nginx delante) para que nadie salte el gateway ni llame a
+una ruta `/internal` desde fuera.
 
-```bash
-npm ci && npm run build --workspaces --if-present     # compilar
-# crear las bases con infra/db/00-databases.sql (con contraseñas propias) y ejecutar 00-tables.sql de cada servicio
-pm2 start ecosystem.config.js && pm2 save             # un proceso por servicio; el archivo todavía no existe en el repo
-```
+> **Estado:** M5 dejó listos el código, las imágenes y la guía, probados en local con Docker. Las apps de Kubero y sus URLs
+> públicas todavía no están publicadas, así que aquí no hay URL de la API ni del panel y no se ha podido comprobar que el
+> Swagger desplegado coincida con el de este repositorio. Cuando existan, anótalas en esta sección.
+
+| | URL |
+| --- | --- |
+| API (gateway) | _pendiente: se define al crear la app en Kubero_ |
+| Panel web | _pendiente: se define al crear la app en Kubero_ |
 
 ## Estructura del repositorio
 
@@ -156,8 +207,11 @@ apps/
 infra/
 ├─ db/                        00-databases.sql y una carpeta por servicio con 00-tables.sql y 01-seed.sql
 │  └─ optimization/           seed de volumen, índices y mediciones EXPLAIN ANALYZE (M2)
+├─ deploy/                    guía de despliegue en Kubero y variables de ejemplo (M5)
 └─ docs/                      modelo de datos, trazabilidad, guion de demo y openapi generado
 libs/shared/                  guards, filtros, decoradores y tipos comunes a los servicios
+scripts/                      bootstrap-db.js (prepara la base), start-gateway.js, smoke-test.js
+ecosystem.config.js           procesos de PM2 · Dockerfile: imagen del backend
 ```
 
 Cada servicio sigue las capas **controller → service → repository**. Reglas del monorepo y de los servicios en
