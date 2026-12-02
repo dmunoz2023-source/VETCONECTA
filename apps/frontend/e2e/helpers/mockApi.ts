@@ -43,7 +43,8 @@ export interface MockAppointment {
   specialtyName: string;
   start: string;
   end: string;
-  status: 'reservada' | 'confirmada' | 'realizada' | 'cancelada' | 'no_asistio' | 'bloqueado';
+  /** Valores de la API (scheduling.appointments), en inglés como en el backend real (DEF-M1-002). */
+  status: 'booked' | 'confirmed' | 'completed' | 'cancelled' | 'no_show' | 'bloqueado';
 }
 
 export interface MockClinicalEvent {
@@ -181,7 +182,7 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
         specialtyName: 'Medicina General',
         start: todayAtIso(9, 0),
         end: todayAtIso(9, 30),
-        status: 'confirmada',
+        status: 'confirmed',
       },
       {
         id: 'apt-002',
@@ -197,7 +198,7 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
         specialtyName: 'Inmunología',
         start: todayAtIso(10, 30),
         end: todayAtIso(11, 0),
-        status: 'reservada',
+        status: 'booked',
       },
     ],
     clinicalEvents: [
@@ -417,7 +418,7 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
       const conflict = state.appointments.some(
         (a) =>
           a.vetId === body.vetId &&
-          a.status !== 'cancelada' &&
+          a.status !== 'cancelled' &&
           new Date(a.start).getTime() < new Date(endIso).getTime() &&
           new Date(a.end).getTime() > new Date(startIso).getTime(),
       );
@@ -442,7 +443,7 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
         specialtyName,
         start: startIso,
         end: endIso,
-        status: 'confirmada',
+        status: 'confirmed',
       };
       state.appointments.push(created);
       return json(201, { data: created });
@@ -451,6 +452,10 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
     const statusMatch = /^\/v1\/scheduling\/appointments\/([^/]+)\/status$/.exec(pathname);
     if (statusMatch && method === 'PATCH') {
       const body = request.postDataJSON() as { status: MockAppointment['status'] };
+      // Igual que UpdateEstadoDto del backend: solo "completed" o "no_show".
+      if (body.status !== 'completed' && body.status !== 'no_show') {
+        return json(400, { statusCode: 400, message: 'status debe ser "completed" o "no_show"' });
+      }
       const apt = state.appointments.find((a) => a.id === statusMatch[1]);
       if (!apt) return json(404, { statusCode: 404, message: 'Cita no encontrada' });
       apt.status = body.status;
@@ -461,7 +466,7 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
     if (cancelMatch && method === 'PATCH') {
       const apt = state.appointments.find((a) => a.id === cancelMatch[1]);
       if (!apt) return json(404, { statusCode: 404, message: 'Cita no encontrada' });
-      apt.status = 'cancelada';
+      apt.status = 'cancelled';
       return json(200, { data: apt });
     }
 
