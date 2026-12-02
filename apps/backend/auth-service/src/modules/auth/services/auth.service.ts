@@ -1,27 +1,40 @@
-// src/modules/auth/auth.service.ts
+// src/modules/auth/services/auth.service.ts
 import {
   Injectable,
   ConflictException,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
+import { JwtService } from '@nestjs/jwt';
 import { User, UserRole } from '../entities/user.entity';
+import { RefreshToken } from '../entities/refresh-token.entity';
 import { RegisterDTO } from '../dto/register.dto';
 import { LoginDTO } from '../dto/login.dto';
-import { JwtService } from '@nestjs/jwt';
 
-interface InternalClientByRutResponse {
+export const BCRYPT_COST_FACTOR = 12;
+export const ACCESS_TOKEN_TTL_SECONDS = 900;
+export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface InternalClientLookupResponse {
   id?: string;
   userId?: string;
   user_id?: string;
+}
+
+export interface TokenPairResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
 }
 
 @Injectable()
@@ -31,18 +44,19 @@ export class AuthService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectRepository(RefreshToken)
+    private readonly refreshTokenRepository: Repository<RefreshToken>,
     private readonly configService: ConfigService,
     private readonly httpService: HttpService,
     private readonly jwtService: JwtService,
   ) {}
 
   /**
-   * Registro de un nuevo usuario con rol predeterminado OWNER
+   * Registro de un nuevo usuario con rol predeterminado OWNER (FR-1)
    */
   async register(registerDto: RegisterDTO) {
     const { email, password } = registerDto;
 
-    // 1. Verificar si el correo ya existe
     const existingUser = await this.userRepository.findOne({
       where: { email },
     });
@@ -53,10 +67,8 @@ export class AuthService {
       );
     }
 
-    // 2. Hashear la contraseña con bcrypt (factor de costo 12)
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST_FACTOR);
 
-    // 3. Crear entidad asignando rol 'owner' y estado 'active'
     const newUser = this.userRepository.create({
       email,
       passwordHash,
@@ -65,27 +77,22 @@ export class AuthService {
     });
 
     const savedUser = await this.userRepository.save(newUser);
-
-    // 4. Omitir el hash de la contraseña en el objeto retornado
-    const { passwordHash: _, ...userWithoutPassword } = savedUser;
-    return userWithoutPassword;
+    return this.sanitizeUser(savedUser);
   }
 
   /**
-   * Login soportando Correo Electrónico o RUT
+   * Login soportando Correo Electrónico o RUT (FR-1, FR-13)
    */
-  async login(loginDto: LoginDTO) {
+  async login(loginDto: LoginDTO, userAgent?: string) {
     const { identifier, password } = loginDto;
     let user: User | null = null;
     let clientId: string | undefined;
 
-    // 1. Si es email (contiene @), buscar directamente en la BD
     if (identifier.includes('@')) {
       user = await this.userRepository.findOne({
         where: { email: identifier },
       });
     } else {
-      // 2. Si es RUT, consultar el endpoint interno de 'clients-pets-service'
       const clientLookup = await this.lookupClientByRut(identifier);
       if (clientLookup?.userId) {
         clientId = clientLookup.id;
@@ -95,38 +102,204 @@ export class AuthService {
       }
     }
 
-    // 3. Validar si existe el usuario
     if (!user) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    // 4. Comparar contraseñas
+    if (user.status !== 'active') {
+      throw new UnauthorizedException('La cuenta no se encuentra activa');
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    // 5. Actualizar última fecha de ingreso
+    if (user.role === UserRole.OWNER && !clientId) {
+      clientId = await this.lookupClientByUserId(user.id);
+    }
+
     user.lastLoginAt = new Date();
     await this.userRepository.save(user);
 
-    // 6. Retornar datos de usuario excluyendo el hash de la contraseña
-    const { passwordHash: _, ...userWithoutPassword } = user;
+    const tokens = await this.issueTokenPair(user, clientId, userAgent);
+    return {
+      ...this.sanitizeUser(user),
+      ...tokens,
+    };
+  }
 
-    const payload: Record<string, unknown> = {
+  /**
+   * Rota el refresh token (un solo uso) y emite un nuevo par de tokens (NFR-3 / Mobile I3)
+   */
+  async refresh(refreshToken: string, userAgent?: string): Promise<TokenPairResponse> {
+    let payload: { sub?: string; type?: string };
+    try {
+      payload = this.jwtService.verify<{ sub?: string; type?: string }>(
+        refreshToken,
+        { secret: this.getRefreshSecret() },
+      );
+    } catch {
+      throw new UnauthorizedException('Refresh token inválido o expirado');
+    }
+
+    if (payload.type !== 'refresh' || !payload.sub) {
+      throw new UnauthorizedException('Refresh token inválido');
+    }
+
+    const tokenHash = this.hashToken(refreshToken);
+    const storedToken = await this.refreshTokenRepository.findOne({
+      where: { tokenHash },
+    });
+
+    if (!storedToken) {
+      throw new UnauthorizedException('Refresh token revocado o inválido');
+    }
+
+    if (storedToken.revokedAt) {
+      await this.revokeAllUserTokens(storedToken.userId);
+      throw new UnauthorizedException('Refresh token revocado o reutilizado');
+    }
+
+    if (storedToken.expiresAt.getTime() <= Date.now()) {
+      throw new UnauthorizedException('Refresh token expirado');
+    }
+
+    const user = await this.userRepository.findOne({
+      where: { id: payload.sub },
+    });
+
+    if (!user || user.status !== 'active') {
+      throw new UnauthorizedException('Usuario no autorizado o inactivo');
+    }
+
+    storedToken.revokedAt = new Date();
+    await this.refreshTokenRepository.save(storedToken);
+
+    const clientId =
+      user.role === UserRole.OWNER
+        ? await this.lookupClientByUserId(user.id)
+        : undefined;
+
+    return this.issueTokenPair(user, clientId, userAgent);
+  }
+
+  /**
+   * Revoca el refresh token indicado o todas las sesiones activas del usuario
+   */
+  async logout(userId: string, refreshToken?: string) {
+    if (refreshToken) {
+      const tokenHash = this.hashToken(refreshToken);
+      await this.refreshTokenRepository.update(
+        { userId, tokenHash, revokedAt: IsNull() },
+        { revokedAt: new Date() },
+      );
+    } else {
+      await this.revokeAllUserTokens(userId);
+    }
+
+    return { message: 'Sesión cerrada correctamente' };
+  }
+
+  /**
+   * Cambia la contraseña con bcrypt (coste 12) y revoca todas las sesiones activas
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isValid) {
+      throw new UnauthorizedException('La contraseña actual es incorrecta');
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST_FACTOR);
+    await this.userRepository.save(user);
+    await this.revokeAllUserTokens(userId);
+
+    return { message: 'Contraseña actualizada correctamente' };
+  }
+
+  private async issueTokenPair(
+    user: User,
+    clientId?: string,
+    userAgent?: string,
+  ): Promise<TokenPairResponse> {
+    const accessPayload: Record<string, unknown> = {
       sub: user.id,
       email: user.email,
       role: user.role,
       ...(user.role === UserRole.OWNER && clientId ? { clientId } : {}),
     };
 
-    const accessToken = this.jwtService.sign(payload);
-    return { ...userWithoutPassword, accessToken };
+    const accessToken = this.jwtService.sign(accessPayload);
+
+    const refreshExpiresIn =
+      this.configService.get<string>('jwtRefreshExpiresIn') || '7d';
+    const refreshToken = this.jwtService.sign(
+      {
+        sub: user.id,
+        type: 'refresh',
+        jti: crypto.randomUUID(),
+      },
+      {
+        secret: this.getRefreshSecret(),
+        expiresIn: refreshExpiresIn,
+      },
+    );
+
+    const tokenRecord = this.refreshTokenRepository.create({
+      userId: user.id,
+      tokenHash: this.hashToken(refreshToken),
+      expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      revokedAt: null,
+      userAgent: userAgent ?? null,
+    });
+    await this.refreshTokenRepository.save(tokenRecord);
+
+    return {
+      accessToken,
+      refreshToken,
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    };
   }
 
-  private async lookupClientByRut(
-    rut: string,
-  ): Promise<{ id?: string; userId: string } | null> {
+  private async revokeAllUserTokens(userId: string): Promise<void> {
+    await this.refreshTokenRepository.update(
+      { userId, revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+  }
+
+  private getRefreshSecret(): string {
+    const secret =
+      this.configService.get<string>('jwtRefreshSecret') ||
+      this.configService.get<string>('JWT_REFRESH_SECRET') ||
+      this.configService.get<string>('jwtSecret') ||
+      this.configService.get<string>('JWT_SECRET');
+
+    if (!secret) {
+      throw new UnauthorizedException('Configuración de JWT incompleta.');
+    }
+    return secret;
+  }
+
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private sanitizeUser(user: User) {
+    const { passwordHash: _, ...userWithoutPassword } = user;
+    return userWithoutPassword;
+  }
+
+  private getInternalClientConfig(): { baseUrl: string; internalKey: string } {
     const baseUrl = (
       this.configService.get<string>('clientsServiceUrl') ||
       'http://localhost:3002'
@@ -141,14 +314,22 @@ export class AuthService {
         'Falta INTERNAL_KEY o INTERNAL_API_KEY para consultar clients-pets-service.',
       );
       throw new ServiceUnavailableException(
-        'No fue posible validar el RUT: configuración interna incompleta.',
+        'No fue posible validar el cliente: configuración interna incompleta.',
       );
     }
 
+    return { baseUrl, internalKey };
+  }
+
+  private async lookupClientByRut(
+    rut: string,
+  ): Promise<{ id?: string; userId: string } | null> {
+    const { baseUrl, internalKey } = this.getInternalClientConfig();
     const url = `${baseUrl}/internal/clients/by-rut/${encodeURIComponent(rut)}`;
+
     try {
       const response = await firstValueFrom(
-        this.httpService.get<InternalClientByRutResponse>(url, {
+        this.httpService.get<InternalClientLookupResponse>(url, {
           headers: { 'X-Internal-Key': internalKey },
           timeout: 3000,
         }),
@@ -174,6 +355,34 @@ export class AuthService {
         );
       }
       return null;
+    }
+  }
+
+  private async lookupClientByUserId(userId: string): Promise<string | undefined> {
+    const baseUrl = (
+      this.configService.get<string>('clientsServiceUrl') ||
+      'http://localhost:3002'
+    ).replace(/\/+$/, '');
+    const internalKey =
+      this.configService.get<string>('internalKey') ||
+      this.configService.get<string>('INTERNAL_API_KEY') ||
+      this.configService.get<string>('INTERNAL_KEY');
+
+    if (!internalKey) {
+      return undefined;
+    }
+
+    const url = `${baseUrl}/internal/clients/by-user/${encodeURIComponent(userId)}`;
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get<InternalClientLookupResponse>(url, {
+          headers: { 'X-Internal-Key': internalKey },
+          timeout: 3000,
+        }),
+      );
+      return response.data?.id;
+    } catch {
+      return undefined;
     }
   }
 }
