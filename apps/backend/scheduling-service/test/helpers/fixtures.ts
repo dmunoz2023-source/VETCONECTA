@@ -1,10 +1,36 @@
 import { PetInfo } from '../../src/modules/appointments/clients/pets.lookup';
+import { VetSummary } from '../../src/modules/schedules/clients/catalog.client';
+import { clinicTimeToDate, formatClinicDateTime } from '../../src/modules/schedules/utils/clinic-time';
 
 export const VET_A = '55555555-5555-5555-5555-5555555555a1';
 export const VET_B = '55555555-5555-5555-5555-5555555555b2';
 
 export const SPECIALTY_CONSULTA = 'dddddddd-0000-4000-8000-000000000001';
 export const SPECIALTY_CIRUGIA = 'dddddddd-0000-4000-8000-000000000002';
+export const SPECIALTY_CONTROL = 'dddddddd-0000-4000-8000-000000000003';
+
+/** Ficha de catalogo: la duracion de cada especialidad define el largo de sus bloques. */
+export function catalogVet(userId: string): VetSummary {
+  return {
+    userId,
+    active: true,
+    specialties: [
+      { id: SPECIALTY_CONSULTA, name: 'Consulta', durationMinutes: 30 },
+      { id: SPECIALTY_CIRUGIA, name: 'Cirugía', durationMinutes: 60 },
+      { id: SPECIALTY_CONTROL, name: 'Control', durationMinutes: 45 },
+    ],
+  };
+}
+
+/** Fecha 'YYYY-MM-DD' de la clinica, `days` dias desde hoy. */
+export function clinicDay(days: number): string {
+  return formatClinicDateTime(new Date(Date.now() + days * 86_400_000)).slice(0, 10);
+}
+
+/** Instante de una hora local de la clinica, `days` dias desde hoy. */
+export function clinicAt(days: number, time: string): Date {
+  return clinicTimeToDate(clinicDay(days), time);
+}
 
 export const OWNER_1 = {
   userId: '55555555-5555-5555-5555-555555555553',

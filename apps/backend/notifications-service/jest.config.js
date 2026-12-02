@@ -7,6 +7,7 @@ module.exports = {
     '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.spec.json' }],
   },
   moduleNameMapper: {
+    '^@nestjs/(common|core)(/.*)?$': '<rootDir>/node_modules/@nestjs/$1$2',
     '^@app/shared/(.*)$': '<rootDir>/../../../libs/shared/src/$1',
     '^@nestjs/common$': '<rootDir>/node_modules/@nestjs/common',
     '^@nestjs/config$': '<rootDir>/node_modules/@nestjs/config',
