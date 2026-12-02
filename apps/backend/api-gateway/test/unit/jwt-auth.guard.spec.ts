@@ -31,6 +31,28 @@ describe('JwtAuthGuard', () => {
     expect(jwtService.verify).not.toHaveBeenCalled();
   });
 
+  it('deja pasar GET /v1/catalog/clinic/contact sin token (BR-11)', () => {
+    const req: FakeRequest = {
+      method: 'GET',
+      url: '/v1/catalog/clinic/contact',
+      headers: {
+        'x-user-id': 'HACKER',
+        'x-user-role': 'admin',
+      },
+    };
+
+    expect(guard.canActivate(makeContext(req))).toBe(true);
+    expect(jwtService.verify).not.toHaveBeenCalled();
+    expect(req.headers['x-user-id']).toBeUndefined();
+    expect(req.headers['x-user-role']).toBeUndefined();
+  });
+
+  it('rechaza GET /v1/catalog/clinic sin Bearer', () => {
+    const req: FakeRequest = { method: 'GET', url: '/v1/catalog/clinic', headers: {} };
+
+    expect(() => guard.canActivate(makeContext(req))).toThrow(UnauthorizedException);
+  });
+
   it('rechaza rutas protegidas sin Bearer', () => {
     const req: FakeRequest = { method: 'GET', url: '/v1/citas', headers: {} };
 
