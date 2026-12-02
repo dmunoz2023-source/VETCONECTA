@@ -60,7 +60,7 @@ Atajo para los seis:
 
 ```bash
 for d in apps/backend/*-service/; do
-  sed -i 's/^DB_USERNAME=.*/DB_USERNAME=postgres/; s/^DB_PASSWORD=.*/DB_PASSWORD=<clave de postgres>/' "$d.env"
+  sed -i.bak 's/^DB_USERNAME=.*/DB_USERNAME=postgres/; s/^DB_PASSWORD=.*/DB_PASSWORD=<clave de postgres>/' "$d.env" && rm "$d.env.bak"
 done
 ```
 
