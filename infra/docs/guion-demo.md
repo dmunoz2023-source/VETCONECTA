@@ -3,7 +3,7 @@
 Demo de unos **15 minutos** que recorre el flujo completo de la clínica, coordinada con la demo de la app móvil (Mobile K3).
 La idea central es mostrar que **lo que se hace en el panel aparece en la app, y al revés**: los dos clientes comparten el mismo API.
 
-**Estado de este guion:** cada paso se probó contra `develop` (después de M5) levantando el sistema con el
+**Estado de este guion:** cada paso se probó contra `develop` del 2 de diciembre de 2026 (con M1, M3, M5 y K3 integrados) levantando el sistema con el
 [README](../../README.md). Los pasos que hoy **no funcionan** están marcados con **⚠ Requiere …** y traen una alternativa para
 no quedarse sin demo. Los marcados con *(Requiere K1/K2/…)* dependen de una tarea que todavía no está integrada. Antes de la
 demo, repasa [la lista de limitaciones conocidas](trazabilidad.md#1-matriz-fr--servicio--endpoint--pantalla) y quita las marcas de lo que ya esté resuelto.
@@ -17,7 +17,9 @@ demo, repasa [la lista de limitaciones conocidas](trazabilidad.md#1-matriz-fr--s
    «mañana» y «en dos días» respecto al día en que se cargó**; si la base es de otro día, recréala justo antes de la demo.
 3. Dos ventanas del navegador: una con el panel como **recepción** y otra de incógnito para **veterinario**. La app móvil con
    el dueño `dueno1@vetconecta.cl`, en el emulador o en el teléfono.
-4. Probar el login de las tres cuentas **antes** de la demo (solo con correo; el RUT no funciona). Contraseña de todas: `Vetconecta2026!`.
+4. Probar el login de las tres cuentas **antes** de la demo (con el correo o el RUT). Contraseña de todas: `Vetconecta2026!`. El login admite
+   **5 intentos por minuto por IP**: no repitas sesiones en cadena durante la demo.
+   **Requisito:** `auth-service` debe arrancar; hoy no lo hace en una instalación limpia (ver [Problemas conocidos](trazabilidad.md#3-problemas-conocidos-de-develop)).
 5. Tener abierto `http://localhost:3000/docs` (Swagger) con el token de cada rol en **Authorize**: varias escenas usan Swagger
    como alternativa.
 
@@ -56,8 +58,8 @@ si se salta la interfaz.
 
 | Paso | Qué se hace | Qué se debe ver |
 | --- | --- | --- |
-| 1 | **⚠ Requiere `clientId` en el JWT.** En la app, como `dueno1`, reservar una hora para Polo | Hoy responde 403: el token del dueño no trae `clientId`. **Alternativa:** en Swagger, como **recepción**, `POST /v1/scheduling/appointments` con la mascota de `dueno1` y una hora libre del seed (`GET /v1/scheduling/availability` calcula bloques que la reserva todavía no reconoce; usa las horas del seed: mañana a las 10:30 y 11:00) |
-| 2 | **⚠ Requiere `GET /v1/scheduling/appointments`.** En el panel → **Agenda** | Hoy la agenda del panel responde 404 y queda vacía. **Alternativa:** mostrar la cita en la respuesta de la reserva (Swagger) o consultándola en la base de datos |
+| 1 | En la app, como `dueno1`, reservar una hora para Polo (o en Swagger: `GET /v1/scheduling/availability` y luego `POST /v1/scheduling/appointments` con una de esas horas) | La cita queda reservada. Sí funciona: el token del dueño ya trae `clientId` y la reserva acepta las horas que entrega la disponibilidad |
+| 2 | **⚠ Requiere `GET /v1/scheduling/appointments`.** En el panel → **Agenda** | Hoy la agenda del panel responde 404 y queda vacía. **Alternativa:** en la app o en Swagger, `GET /v1/scheduling/appointments/me` con el token de `dueno1` muestra la cita recién reservada |
 | 3 | En Swagger, repetir la reserva **de la misma hora** | La segunda reserva es rechazada con 409 y «Horario ya reservado»: una hora ocupada nunca se reserva dos veces (BR-5). Sí funciona |
 | 4 | *(Requiere L1)* En **Configuración de agenda**, crear un bloqueo del veterinario para un día | El panel advierte de las citas afectadas. Alternativa: `POST /v1/scheduling/vets/{vetId}/blocks` en Swagger: responde el bloqueo y `affectedAppointments` |
 
@@ -83,7 +85,7 @@ si se salta la interfaz.
 
 | Paso | Qué se hace | Qué se debe ver |
 | --- | --- | --- |
-| 1 | En Swagger, con el token de `dueno1`, probar `GET /v1/pets/33333333-3333-3333-3333-333333333334` (Misu, de `dueno2`) | 404: un dueño no puede ver lo de otro cambiando el id (BR-8). Sí funciona |
+| 1 | En Swagger, con el token de `dueno1`, probar `GET /v1/pets/33333333-3333-3333-3333-333333333334` (Misu, de `dueno2`) | 403: un dueño no puede ver lo de otro cambiando el id (BR-8). Sí funciona |
 | 2 | Mostrar el contrato en `/docs` | Todos los endpoints públicos, cada uno con sus roles, un ejemplo de respuesta y sus códigos de error |
 | 3 | *(Requiere K4)* Como admin, abrir la auditoría | Cada acción crítica deja usuario, fecha y hora (BR-9) |
 
@@ -92,8 +94,9 @@ si se salta la interfaz.
 * **Un servicio no responde:** mostrar que los demás siguen funcionando (un fallo aislado no tumba el sistema, NFR-2) y reiniciarlo.
 * **`/docs` aparece vacío:** el gateway se levantó antes que los servicios; reiniciarlo.
 * **Una pantalla todavía no está integrada:** pasar a la escena siguiente y mostrar el endpoint equivalente en Swagger.
-* **La reserva falla con 404 «no tiene un bloque disponible»:** la hora no existe en el seed; usar mañana a las 10:30 o 11:00. Si
-  esas horas ya pasaron (base cargada otro día), recrear la base.
+* **El login responde 429 «Too Many Requests»:** pasaron 5 intentos en un minuto desde la misma IP; esperar un minuto.
+* **La reserva responde 404 «no tiene un bloque disponible»:** la hora no es una de las que entrega `GET /v1/scheduling/availability`;
+  pedir la disponibilidad de nuevo y usar una de esas horas.
 * **La reserva falla por «hora ya pasó»:** elegir un bloque futuro.
 * Tener a mano la grabación de la demo anterior como respaldo.
 

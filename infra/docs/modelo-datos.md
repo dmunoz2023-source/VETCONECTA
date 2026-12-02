@@ -11,14 +11,12 @@ por HTTP a una ruta `/internal` del servicio dueño del dato.
 | `infra/db/<servicio>/00-tables.sql` | DDL del servicio: tablas, restricciones e índices. |
 | `infra/db/<servicio>/01-seed.sql` | Datos iniciales de desarrollo (usuarios de prueba por rol, clínica, especialidades, mascotas). |
 | `infra/db/00-databases.sql` | Opcional: crea los 6 roles y las 6 bases con permisos por defecto, para trabajar con un rol por servicio. Idempotente. |
-| `scripts/bootstrap-db.js` | **La forma de preparar la base**: crea las bases que falten, el esquema de cada servicio y ejecuta su `00-tables.sql` y `01-seed.sql` dentro de ese esquema. No toca una base que ya tiene tablas. |
+| `scripts/bootstrap-db.js` | **La forma de preparar la base**: crea las bases que falten y ejecuta el `00-tables.sql` y el `01-seed.sql` de cada servicio. No toca una base cuyo esquema ya tiene tablas. |
 | `infra/db/optimization/` | Solo para pruebas de rendimiento: seed de volumen alto y mediciones de índices (M2). |
 
-**Un esquema por servicio dentro de su base.** Los `00-tables.sql` crean las tablas sin indicar esquema, pero las entidades de
-los servicios las buscan en uno propio (`auth`, `clients_pets`, `clinical`, `scheduling`, `notifications`, `catalog`).
-`bootstrap-db.js` crea ese esquema y ejecuta el DDL con él como `search_path`, sin modificar los archivos. Si se ejecuta un
-`00-tables.sql` a mano sobre una base nueva, las tablas quedan en `public` y el servicio responde 500 con
-`relation "auth.users" does not exist`.
+**Un esquema por servicio dentro de su base** (`auth`, `clients_pets`, `clinical`, `scheduling`, `notifications`, `catalog`),
+que es donde las entidades de los servicios esperan sus tablas. Cada `00-tables.sql` crea el esquema de su servicio, y
+`bootstrap-db.js` lo ejecuta con él como `search_path` y asegura las extensiones y los permisos.
 
 Orden y comandos completos en el [README principal](../../README.md#instalación).
 

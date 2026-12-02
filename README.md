@@ -78,10 +78,10 @@ $env:DB_HOST='localhost'; $env:DB_PORT='5432'; $env:DB_USERNAME='postgres'; $env
 node scripts/bootstrap-db.js
 ```
 
-El script es idempotente: si el esquema de un servicio ya tiene tablas, no lo toca. **No ejecutes los `00-tables.sql` a mano**
-sobre una base nueva: crean las tablas en `public` y los servicios las buscan en su propio esquema (`auth`, `scheduling`, ...),
-así que el login y las demás consultas responderían 500 con `relation "auth.users" does not exist`. Detalles en
-[`infra/db/README.md`](infra/db/README.md). (`infra/db/00-databases.sql` es opcional: crea además un rol por servicio.)
+El script es idempotente: si el esquema de un servicio ya tiene tablas, no lo toca. Cada `00-tables.sql` crea el esquema de su
+servicio (`auth`, `scheduling`, ...), que es donde las entidades de los servicios buscan sus tablas. Los detalles y la alternativa
+con `psql` están en [`infra/db/README.md`](infra/db/README.md). (`infra/db/00-databases.sql` es opcional: crea además un rol por
+servicio.)
 
 **4. Levantar el sistema.** En este orden y en terminales distintas:
 
@@ -94,12 +94,20 @@ npm run dev:frontend          # panel en http://localhost:5173
 > **El gateway va después.** Arma el Swagger agregado **una sola vez** al arrancar: si los servicios aún no responden, `/docs`
 > queda vacío y hay que reiniciar el gateway. En el despliegue, `scripts/start-gateway.js` espera a los servicios por ti.
 
-**5. Comprobar.** Debe responder 201 con un `accessToken`:
+> **Problema conocido de `develop` (M3), sin resolver en este PR:** en una instalación limpia con `npm ci`, `auth-service` no arranca
+> y muestra `Nest can't resolve dependencies of the ThrottlerGuard (... Reflector ...)`. `@nestjs/throttler` queda instalado en la raíz
+> y usa `@nestjs/core` 12, mientras que `auth-service` usa la 10, así que el `Reflector` no coincide. Mientras no se alineen las
+> versiones, el login no funciona. Los otros cinco servicios sí arrancan.
+
+**5. Comprobar.** Debe responder 200 con un `accessToken` y un `refreshToken`:
 
 ```bash
 curl -X POST http://localhost:3000/v1/auth/login -H 'Content-Type: application/json' \
   -d '{"identifier":"veterinario@vetconecta.cl","password":"Vetconecta2026!"}'
 ```
+
+El login y el registro admiten **5 intentos por minuto por IP** (el sexto responde 429 «Too Many Requests») y el refresh, 10: al
+probar varios usuarios seguidos, espera un minuto.
 
 Para trabajar en un solo servicio: `npm run start:dev --workspace=apps/backend/<servicio>`. Para agregar una librería a un
 servicio: `npm install <paquete> --workspace=apps/backend/<servicio>` (siempre desde la raíz).
@@ -137,8 +145,8 @@ se usa esa).
 | `owner` | `dueno1@vetconecta.cl` | Dueño con 2 mascotas (Polo y Luna); sus datos y su carnet |
 | `owner` | `dueno2@vetconecta.cl` | Dueño con 2 mascotas (Rex y Misu); sirve para comprobar que no ve lo del otro dueño (BR-8) |
 
-El panel web es para `vet`, `reception` y `admin`. Las cuentas `owner` se usan desde la app móvil. El login es **solo por
-correo**: el login por RUT todavía responde 401 (auth consulta a clients-pets una ruta que no existe).
+El panel web es para `vet`, `reception` y `admin`. Las cuentas `owner` se usan desde la app móvil. El login acepta el
+**correo o el RUT** (por ejemplo `12.345.678-9` para `dueno1`) y devuelve un `accessToken` de 15 minutos y un `refreshToken` de 7 días.
 
 ## Cómo correr las pruebas
 
@@ -157,7 +165,7 @@ El CI (`.github/workflows/ci.yml`) corre lint, build y test en cada pull request
 ## Documentación de la API
 
 * **Swagger UI:** `http://localhost:3000/docs` (con el gateway levantado **después** de los servicios). Junta el contrato de los
-  servicios en un solo documento: 41 rutas públicas de auth, clients-pets, clinical, scheduling y catalog. El JSON está en
+  servicios en un solo documento: 48 operaciones públicas (33 rutas) de auth, clients-pets, clinical, scheduling y catalog. El JSON está en
   `http://localhost:3000/docs-json`.
 * Cada servicio publica además su propio contrato en `http://localhost:<puerto>/docs-json`, **salvo `notifications-service`**,
   que hoy solo tiene rutas `/internal` (no públicas) y no publica contrato. Si un servicio está apagado, el gateway lo omite.
@@ -193,10 +201,10 @@ una ruta `/internal` desde fuera.
 | Panel web | https://vetconecta.inf.uct.cl/ |
 
 **Estado (2 de diciembre de 2026):** ambas URLs responden por HTTPS y el CORS del gateway permite el origen del panel. El
-Swagger desplegado coincide con el de `develop` (31 rutas públicas), pero **todavía no con el de este repositorio**: le faltan
-las 11 rutas de clients-pets (`/v1/clients` y `/v1/pets`), cuyo contrato empieza a publicarse con este mismo cambio. Al
-publicar de nuevo las imágenes con esta rama integrada, el Swagger desplegado debe tener 41 rutas públicas. La contraseña de
-los usuarios de prueba del ambiente desplegado es la de `SEED_PASSWORD`, no la de desarrollo.
+Swagger desplegado **todavía no coincide con el de este repositorio**: la imagen se construyó con un `develop` anterior y publica
+31 operaciones, sin clients-pets (`/v1/clients` y `/v1/pets`), cuyo contrato empieza a publicarse con este cambio, y sin lo que
+entró después (refresh y logout, edición de datos del dueño). Al publicar de nuevo las imágenes con esta rama integrada debe
+tener 48 operaciones. La contraseña de los usuarios de prueba del ambiente desplegado es la de `SEED_PASSWORD`, no la de desarrollo.
 
 ## Estructura del repositorio
 

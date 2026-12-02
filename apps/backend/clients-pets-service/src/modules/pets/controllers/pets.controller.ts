@@ -49,12 +49,12 @@ export class PetsController {
    */
   @Get(':id')
   @Roles('owner', 'vet', 'reception', 'admin')
-  @ApiOperation({ summary: 'Ficha de una mascota', description: 'Con la edad calculada al vuelo (BR-2). El dueño solo accede a las suyas (BR-8): una mascota ajena responde 404 para no revelar su existencia.' })
+  @ApiOperation({ summary: 'Ficha de una mascota', description: 'Con la edad calculada al vuelo (BR-2). El dueño solo accede a las suyas (BR-8): una mascota de otro dueño responde 403.' })
   @ApiParam({ name: 'id', description: 'UUID de la mascota.' })
   @ApiOkResponse({ description: 'Ficha de la mascota con su edad.', schema: { example: PET_EXAMPLE } })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró, o el dueño no tiene ficha de cliente asociada.', schema: ERROR_RESPONSE_SCHEMA })
-  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no tiene permiso.', schema: ERROR_RESPONSE_SCHEMA })
-  @ApiNotFoundResponse({ description: 'NOT_FOUND: la mascota no existe o no pertenece al dueño (BR-8).', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no tiene permiso, o la mascota es de otro dueño (BR-8).', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiNotFoundResponse({ description: 'NOT_FOUND: la mascota no existe.', schema: ERROR_RESPONSE_SCHEMA })
   async getPet(
     @Param('id') petId: string,
     @CurrentUser() user: JwtPayload,
