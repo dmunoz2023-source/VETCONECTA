@@ -17,7 +17,7 @@ import { VaccinationDetailsEntity } from '../modules/clinical/entities/vaccinati
         username: configService.get<string>('database.username'),
         password: configService.get<string>('database.password'),
         database: configService.get<string>('database.name'),
-        schema: 'clinical',
+        schema: 'public',
         entities: [
           ClinicalEventEntity,
           VaccinationDetailsEntity,

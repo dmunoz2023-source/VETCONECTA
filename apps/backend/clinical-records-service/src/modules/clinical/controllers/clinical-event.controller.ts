@@ -22,6 +22,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiServiceUnavailableResponse,
@@ -33,6 +34,8 @@ import {
 } from '../dto/create-clinical-event.dto';
 import { GetCarnetQueryDto } from '../dto/get-carnet-query.dto';
 import { GetClinicalHistoryQueryDto } from '../dto/get-clinical-history-query.dto';
+import { GetTreatmentsQueryDto } from '../dto/get-treatments-query.dto';
+import { TreatmentResponseDto } from '../dto/treatment-response.dto';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
 import { Roles } from '@app/shared/decorators/roles.decorator';
@@ -53,7 +56,11 @@ export class ClinicalEventController {
   @Post('events')
   @HttpCode(HttpStatus.CREATED)
   @Roles('vet')
-  @ApiOperation({ summary: 'Registrar un evento clínico' })
+  @ApiOperation({
+    summary: 'Registrar un evento clínico',
+    description:
+      'Un veterinario puede incluir cero o más treatments con medication, dose, route, frequencyHours, startDate, durationDays e instructions.',
+  })
   @ApiCreatedResponse({ description: 'Evento clínico creado.' })
   @ApiBadRequestResponse({ description: 'Datos obligatorios faltantes o inválidos.' })
   @ApiForbiddenResponse({ description: 'Solo veterinarios pueden registrar eventos.' })
@@ -118,6 +125,43 @@ export class ClinicalEventController {
     );
     res?.setHeader('X-Total-Count', String(total));
     return events;
+  }
+
+  @Get('pets/:petId/treatments')
+  @HttpCode(HttpStatus.OK)
+  @Roles('owner', 'vet', 'reception')
+  @ApiOperation({
+    summary: 'Consultar la pauta de tratamiento de una mascota',
+    description:
+      'Devuelve tratamientos activos por defecto. Usa all=true para incluir el histórico. El owner solo puede consultar sus propias mascotas.',
+  })
+  @ApiParam({ name: 'petId', description: 'UUID de la mascota' })
+  @ApiQuery({
+    name: 'all',
+    required: false,
+    type: Boolean,
+    description: 'Incluir tratamientos inactivos',
+  })
+  @ApiOkResponse({
+    description: 'Tratamientos ordenados por fecha de inicio descendente.',
+    type: TreatmentResponseDto,
+    isArray: true,
+  })
+  @ApiBadRequestResponse({ description: 'UUID o valor del filtro all inválido.' })
+  @ApiForbiddenResponse({
+    description: 'El dueño solo puede consultar los tratamientos de sus mascotas.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Falta autenticación válida.' })
+  async getTreatments(
+    @Param('petId', ParseUUIDPipe) petId: string,
+    @CurrentUser() user: JwtPayload,
+    @Query() query: GetTreatmentsQueryDto,
+  ) {
+    return this.clinicalEventService.findTreatmentsByPetId(
+      petId,
+      user,
+      query.all === true,
+    );
   }
 
   @Get('pets/:petId/history')

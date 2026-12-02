@@ -1,4 +1,6 @@
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsDateString,
   IsEnum,
   IsNotEmpty,
@@ -11,8 +13,10 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { CreateTreatmentDto } from './create-treatment.dto';
 
 export enum ClinicalEventType {
   CONSULTATION = 'consultation',
@@ -52,7 +56,6 @@ export class CreateClinicalEventDto {
 
   @ApiPropertyOptional({ description: 'Motivo de la consulta', maxLength: 200 })
   @IsOptional()
-  @ApiProperty({ description: 'Observaciones clínicas' })
   @IsString()
   @MaxLength(200)
   reason?: string;
@@ -61,6 +64,17 @@ export class CreateClinicalEventDto {
   @IsString()
   @IsNotEmpty({ message: 'Las observaciones son obligatorias' })
   notes!: string;
+
+  @ApiPropertyOptional({
+    type: () => CreateTreatmentDto,
+    isArray: true,
+    description: 'Treatments prescribed for this clinical event',
+  })
+  @ValidateIf((_event, value) => value !== undefined)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateTreatmentDto)
+  treatments?: CreateTreatmentDto[];
 
   @ApiPropertyOptional({ description: 'Obligatorio solo para eventos vaccine', maxLength: 100 })
   @ValidateIf((dto: CreateClinicalEventDto) => dto.type === ClinicalEventType.VACCINE)

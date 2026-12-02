@@ -7,13 +7,16 @@ import {
 } from 'typeorm';
 import { ClinicalEventEntity } from './clinical-event.entity';
 
-@Entity({ name: 'treatments', schema: 'clinical' })
+@Entity({ name: 'treatments' })
 export class TreatmentEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @Column({ name: 'pet_id', type: 'uuid' })
   petId!: string;
+
+  @Column({ name: 'clinical_event_id', type: 'uuid', nullable: true })
+  clinicalEventId!: string | null;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   medication!: string | null;
