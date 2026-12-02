@@ -1,12 +1,13 @@
 # infra/db
 
-Una base de datos PostgreSQL por microservicio (sin esquemas). Cada carpeta
-tiene el mismo nombre que su servicio en `apps/backend/` y contiene:
+Una base de datos PostgreSQL por microservicio. Los archivos SQL no declaran esquema: `scripts/bootstrap-db.js`
+los ejecuta dentro de un esquema por servicio. Cada carpeta tiene el mismo nombre que su servicio en `apps/backend/`
+y contiene:
 
 | Archivo | Contenido |
 | :--- | :--- |
 | `00-tables.sql` | DDL de las tablas, índices y restricciones del servicio |
-| `00-seed.sql` | Datos iniciales de desarrollo del servicio |
+| `01-seed.sql` | Datos iniciales de desarrollo del servicio |
 
 | Carpeta | Base de datos |
 | :--- | :--- |
@@ -17,20 +18,26 @@ tiene el mismo nombre que su servicio en `apps/backend/` y contiene:
 | `notifications-service/` | `notifications_db` |
 | `clinic-catalog-service/` | `catalog_db` |
 
-## Orden de ejecución
+## Cómo preparar la base
 
-1. `00-databases.sql` (X2) crea las seis bases de datos.
-2. Por cada servicio, conectado a su base: `00-tables.sql` y luego `00-seed.sql`.
+Desde la raíz del repositorio, con las variables de conexión (el usuario debe poder crear bases y esquemas):
 
 ```bash
-for pair in auth-service:auth_db clients-pets-service:clients_pets_db \
-            clinical-records-service:clinical_db scheduling-service:scheduling_db \
-            notifications-service:notifications_db clinic-catalog-service:catalog_db; do
-  svc=${pair%%:*}; db=${pair##*:}
-  psql -U postgres -d "$db" -f "infra/db/$svc/00-tables.sql"
-  psql -U postgres -d "$db" -f "infra/db/$svc/00-seed.sql"
-done
+DB_HOST=localhost DB_PORT=5432 DB_USERNAME=postgres DB_PASSWORD=<clave> node scripts/bootstrap-db.js
 ```
+
+Para cada servicio crea su base (si falta), su **esquema** (`auth`, `clients_pets`, `clinical`, `scheduling`,
+`notifications`, `catalog`) y ejecuta `00-tables.sql` y `01-seed.sql` dentro de ese esquema. Si el esquema ya tiene tablas,
+no toca nada, así que se puede repetir. Las variables y opciones están en [`scripts/bootstrap-db.js`](../../scripts/bootstrap-db.js)
+y en la [guía de despliegue](../deploy/README.md).
+
+> **No ejecutes los `00-tables.sql` a mano sobre una base nueva.** Esos archivos crean las tablas sin esquema (quedan en
+> `public`), pero los servicios las buscan en el esquema propio: el login y el resto de las consultas responderían 500 con
+> `relation "auth.users" does not exist`. Si necesitas ejecutarlos con `psql`, crea antes el esquema y antepón
+> `SET search_path TO <esquema>, public;`.
+
+`00-databases.sql` (X2) es opcional: crea las seis bases y un rol por servicio con permisos por defecto, útil si quieres
+trabajar sin el superusuario. `bootstrap-db.js` crea las bases que falten por sí mismo.
 
 ## Reglas
 

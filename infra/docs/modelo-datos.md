@@ -1,18 +1,24 @@
 # Modelo de datos
 
-VetConecta usa **una base de datos PostgreSQL por microservicio** (creadas por `infra/db/00-databases.sql`). Cada servicio
-solo se conecta a la suya, con su propio rol. Entre bases **no existen claves foráneas**: las referencias entre servicios
+VetConecta usa **una base de datos PostgreSQL por microservicio**. Cada servicio solo se conecta a la suya. Entre bases **no existen claves foráneas**: las referencias entre servicios
 (`user_id`, `pet_id`, `client_id`, `vet_user_id`, ...) son UUID planos y el servicio que las usa valida que existan llamando
 por HTTP a una ruta `/internal` del servicio dueño del dato.
 
 ## Script de base de datos (DDL + seed)
 
-| Paso | Archivo | Qué hace |
-| --- | --- | --- |
-| 1 | `infra/db/00-databases.sql` | Crea los 6 roles y las 6 bases, las extensiones y los permisos por defecto. Idempotente. |
-| 2 | `infra/db/<servicio>/00-tables.sql` | DDL del servicio: tablas, restricciones e índices. |
-| 3 | `infra/db/<servicio>/01-seed.sql` | Datos iniciales de desarrollo (usuarios de prueba por rol, clínica, especialidades, mascotas). |
-| — | `infra/db/optimization/` | Solo para pruebas de rendimiento: seed de volumen alto, índices adicionales y mediciones (M2). |
+| Archivo | Qué hace |
+| --- | --- |
+| `infra/db/<servicio>/00-tables.sql` | DDL del servicio: tablas, restricciones e índices. |
+| `infra/db/<servicio>/01-seed.sql` | Datos iniciales de desarrollo (usuarios de prueba por rol, clínica, especialidades, mascotas). |
+| `infra/db/00-databases.sql` | Opcional: crea los 6 roles y las 6 bases con permisos por defecto, para trabajar con un rol por servicio. Idempotente. |
+| `scripts/bootstrap-db.js` | **La forma de preparar la base**: crea las bases que falten, el esquema de cada servicio y ejecuta su `00-tables.sql` y `01-seed.sql` dentro de ese esquema. No toca una base que ya tiene tablas. |
+| `infra/db/optimization/` | Solo para pruebas de rendimiento: seed de volumen alto y mediciones de índices (M2). |
+
+**Un esquema por servicio dentro de su base.** Los `00-tables.sql` crean las tablas sin indicar esquema, pero las entidades de
+los servicios las buscan en uno propio (`auth`, `clients_pets`, `clinical`, `scheduling`, `notifications`, `catalog`).
+`bootstrap-db.js` crea ese esquema y ejecuta el DDL con él como `search_path`, sin modificar los archivos. Si se ejecuta un
+`00-tables.sql` a mano sobre una base nueva, las tablas quedan en `public` y el servicio responde 500 con
+`relation "auth.users" does not exist`.
 
 Orden y comandos completos en el [README principal](../../README.md#instalación).
 
@@ -85,6 +91,7 @@ erDiagram
     timestamptz date
     decimal weight_kg
     decimal temperature_c
+    varchar diagnosis "consultas y controles"
     date next_checkup
   }
   VACCINATION_DETAILS {
@@ -189,6 +196,7 @@ erDiagram
     uuid id PK
     uuid user_id
     uuid reminder_id FK,UK
+    boolean is_read
     timestamptz read_at
   }
   EMAIL_OUTBOX {
@@ -250,6 +258,8 @@ erDiagram
 
 ## Índices
 
-Los índices de negocio están en cada `00-tables.sql` (por ejemplo `idx_clinical_events_pet_date` para el carnet y
-`idx_reminders_pending_fire_at` para el despachador). Los índices adicionales de rendimiento, con su medición antes y después,
-están en [`infra/db/optimization/`](../db/optimization/README.md).
+Todos los índices permanentes están en el `00-tables.sql` de cada servicio: `idx_clinical_events_pet_date` (carnet e
+historial), `idx_reminders_pending_fire_at` (despachador), los de agenda y "mis citas" (`idx_appointments_vet_start`,
+`idx_appointments_client_start`), calificaciones (`idx_ratings_created_at`), pautas de tratamiento (`idx_treatments_*`) y
+avisos no leídos (`idx_user_notifications_unread`). La medición antes y después, con el log de consultas lentas, está en
+[`infra/db/optimization/`](../db/optimization/README.md).
