@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
+import { NotificationsClient } from '../clients/notifications.client';
 import {
   ClinicalEventType,
   CreateClinicalEventDto,
@@ -61,7 +62,9 @@ describe('ClinicalEventService [F2]', () => {
   const petsClient = {
     assertPetExists: jest.fn(),
     assertPetOwnership: jest.fn(),
+    getPetOwnerId: jest.fn(),
   };
+  const notificationsClient = { create: jest.fn() };
   let service: ClinicalEventService;
 
   beforeEach(() => {
@@ -69,10 +72,13 @@ describe('ClinicalEventService [F2]', () => {
     jest.useFakeTimers({ now: new Date('2026-11-09T12:00:00Z'), doNotFake: ['nextTick'] });
     petsClient.assertPetExists.mockResolvedValue(undefined);
     petsClient.assertPetOwnership.mockResolvedValue(undefined);
+    petsClient.getPetOwnerId.mockResolvedValue('owner-user-1');
+    notificationsClient.create.mockResolvedValue(undefined);
     repo.save.mockImplementation(async (data, actor, vaccination) => ({ id: 'e1', ...data, vaccination }));
     service = new ClinicalEventService(
       repo as unknown as ClinicalEventRepository,
       petsClient as unknown as ClientsPetsClient,
+      notificationsClient as unknown as NotificationsClient,
     );
   });
 
