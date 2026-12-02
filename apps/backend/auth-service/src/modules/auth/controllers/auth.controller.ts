@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -13,8 +16,12 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -156,5 +163,29 @@ export class AuthController {
       dto.currentPassword,
       dto.newPassword,
     );
+  }
+
+  @Delete('users/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtHeadersGuard, RolesGuard)
+  @Roles('admin')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Suspender un usuario',
+    description:
+      'Solo admin (BR-14). Baja lógica: pone la cuenta en estado suspendido sin borrarla, ' +
+      'revoca sus sesiones activas y la cuenta deja de poder iniciar sesión. Es idempotente. ' +
+      'Un admin no puede suspender su propia cuenta.',
+  })
+  @ApiParam({ name: 'id', description: 'Id (uuid) del usuario a suspender.' })
+  @ApiNoContentResponse({ description: 'Cuenta suspendida.' })
+  @ApiUnauthorizedResponse({ description: 'Falta el token o venció.' })
+  @ApiForbiddenResponse({ description: 'El rol no es admin, o intenta suspender su propia cuenta.' })
+  @ApiNotFoundResponse({ description: 'No existe un usuario con ese id.' })
+  async suspendUser(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<void> {
+    await this.authService.suspendUser(id, user.sub);
   }
 }

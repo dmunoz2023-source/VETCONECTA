@@ -36,6 +36,7 @@ Documento de verificación de seguridad para **VetConecta** conforme a **NFR-3**
 | `POST` | `/v1/auth/logout` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | Sí | Sí | Sí | Revoca refresh token(s) de `user.sub` |
 | `GET` | `/v1/auth/me` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | Sí | Sí | Sí | Devuelve identidad propia (`user.sub`) |
 | `PATCH` | `/v1/auth/password` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | Sí | Sí | Sí | Cambia contraseña de `user.sub` y revoca sesiones |
+| `DELETE` | `/v1/auth/users/:id` | JWT | `JwtHeadersGuard`, `RolesGuard` | No (403) | No (403) | No (403) | Sí | Baja lógica (`status = suspended`), revoca sesiones; prohíbe autosuspensión (`BR-14`, `X4`) |
 
 ### 2.2 `clients-pets-service` (`/v1/clients`, `/v1/pets`, `/internal/*`)
 

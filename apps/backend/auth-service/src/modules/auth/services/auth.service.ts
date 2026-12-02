@@ -1,7 +1,8 @@
 // src/modules/auth/services/auth.service.ts
 import {
-  Injectable,
   ConflictException,
+  ForbiddenException,
+  Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
@@ -16,8 +17,9 @@ import { firstValueFrom } from 'rxjs';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { JwtService } from '@nestjs/jwt';
-import { User, UserRole } from '../entities/user.entity';
+import { User, UserRole, UserStatus } from '../entities/user.entity';
 import { RefreshToken } from '../entities/refresh-token.entity';
+import { UserRepository } from '../repositories/user.repository';
 import { RegisterDTO } from '../dto/register.dto';
 import { LoginDTO } from '../dto/login.dto';
 
@@ -49,6 +51,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly httpService: HttpService,
     private readonly jwtService: JwtService,
+    private readonly users: UserRepository,
   ) {}
 
   /**
@@ -73,7 +76,7 @@ export class AuthService {
       email,
       passwordHash,
       role: UserRole.OWNER,
-      status: 'active',
+      status: UserStatus.ACTIVE,
     });
 
     const savedUser = await this.userRepository.save(newUser);
@@ -106,12 +109,13 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    if (user.status !== 'active') {
-      throw new UnauthorizedException('La cuenta no se encuentra activa');
-    }
-
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+
+    // [X4] Rechazar cuentas suspendidas o inactivas sin revelar el estado de la cuenta
+    if (user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
@@ -169,7 +173,7 @@ export class AuthService {
       where: { id: payload.sub },
     });
 
-    if (!user || user.status !== 'active') {
+    if (!user || user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Usuario no autorizado o inactivo');
     }
 
@@ -224,6 +228,28 @@ export class AuthService {
     await this.revokeAllUserTokens(userId);
 
     return { message: 'Contraseña actualizada correctamente' };
+  }
+
+  /**
+   * Baja lógica de un usuario (X4): pone la cuenta en estado suspendido sin borrarla
+   * y revoca sus sesiones activas. Es idempotente.
+   */
+  async suspendUser(id: string, actorId: string): Promise<void> {
+    if (id === actorId) {
+      throw new ForbiddenException('No puedes suspender tu propia cuenta');
+    }
+
+    const user = await this.users.findById(id);
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (user.status === UserStatus.SUSPENDED) {
+      return;
+    }
+
+    await this.users.suspendById(id);
+    await this.revokeAllUserTokens(id);
   }
 
   private async issueTokenPair(

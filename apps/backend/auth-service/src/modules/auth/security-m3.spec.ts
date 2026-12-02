@@ -52,6 +52,15 @@ describe('Auth Security Hardening [M3]', () => {
       },
     );
 
+    it('suspendUser (DELETE /v1/auth/users/:id) exige JwtHeadersGuard, RolesGuard y solo rol admin (BR-14, X4)', () => {
+      const handler = AuthController.prototype.suspendUser;
+      const guards = Reflect.getMetadata(GUARDS_METADATA, handler);
+      const roles = Reflect.getMetadata(ROLES_KEY, handler);
+
+      expect(guards).toEqual([JwtHeadersGuard, RolesGuard]);
+      expect(roles).toEqual(['admin']);
+    });
+
     it('POST /v1/auth/register delega al AuthService real (no placeholder)', async () => {
       const authService = {
         register: jest.fn().mockResolvedValue({ id: 'u-1', email: 'a@b.cl', role: 'owner' }),
@@ -76,6 +85,7 @@ describe('Auth Security Hardening [M3]', () => {
     let configService: any;
     let httpService: any;
     let jwtService: any;
+    let usersRepository: any;
 
     const activeUser = {
       id: 'user-owner-1',
@@ -116,6 +126,10 @@ describe('Auth Security Hardening [M3]', () => {
           .mockReturnValueOnce('new-refresh-token'),
         verify: jest.fn(),
       };
+      usersRepository = {
+        findById: jest.fn(),
+        suspendById: jest.fn().mockResolvedValue(true),
+      };
 
       service = new AuthService(
         userRepository,
@@ -123,6 +137,7 @@ describe('Auth Security Hardening [M3]', () => {
         configService,
         httpService,
         jwtService,
+        usersRepository,
       );
     });
 
@@ -155,12 +170,25 @@ describe('Auth Security Hardening [M3]', () => {
       );
     });
 
-    it('rechaza login si la cuenta está inactiva', async () => {
-      userRepository.findOne.mockResolvedValue({ ...activeUser, status: 'disabled' });
+    it('rechaza login si la cuenta está inactiva o suspendida', async () => {
+      userRepository.findOne.mockResolvedValue({ ...activeUser, status: 'suspended' });
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
       await expect(
         service.login({ identifier: 'dueno@vetconecta.cl', password: 'password123' }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('suspendUser revoca los refresh tokens activos al suspender un usuario (X4 + M3)', async () => {
+      usersRepository.findById.mockResolvedValue({ ...activeUser });
+
+      await service.suspendUser('user-owner-1', 'admin-1');
+
+      expect(usersRepository.suspendById).toHaveBeenCalledWith('user-owner-1');
+      expect(refreshTokenRepository.update).toHaveBeenCalledWith(
+        { userId: 'user-owner-1', revokedAt: expect.anything() },
+        { revokedAt: expect.any(Date) },
+      );
     });
 
     it('rota refresh token de un solo uso y revoca el anterior', async () => {

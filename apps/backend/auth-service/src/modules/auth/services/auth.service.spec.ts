@@ -1,5 +1,7 @@
 import {
   ConflictException,
+  ForbiddenException,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -29,6 +31,7 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
   let configService: any;
   let httpService: any;
   let jwtService: any; // <-- 1. Declarar mock de jwtService
+  let usersRepository: any; // mock de UserRepository (baja lógica [X4])
 
   const mockUser = {
     id: 'uuid-1234',
@@ -74,13 +77,19 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
       verify: jest.fn(),
     };
 
-    // 3. Pasar dependencias actualizadas
+    usersRepository = {
+      findById: jest.fn(),
+      suspendById: jest.fn(),
+    };
+
+    // 3. Pasar dependencias actualizadas (M3 + X4)
     service = new AuthService(
       userRepository,
       refreshTokenRepository,
       configService,
       httpService,
       jwtService,
+      usersRepository,
     );
   });
 
@@ -219,6 +228,54 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
       await expect(
         service.login({ identifier: 'notfound@vetconecta.cl', password: 'password123' }),
       ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('[X4] debe rechazar el login de una cuenta suspendida aunque la contraseña sea correcta', async () => {
+      userRepository.findOne.mockResolvedValue({ ...mockUser, status: 'suspended' });
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+
+      await expect(
+        service.login({ identifier: 'test@vetconecta.cl', password: 'password123' }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(jwtService.sign).not.toHaveBeenCalled();
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('suspendUser [X4]', () => {
+    const adminId = 'uuid-admin';
+
+    it('debe suspender la cuenta de un usuario existente y revocar sus refresh tokens', async () => {
+      usersRepository.findById.mockResolvedValue(mockUser);
+      usersRepository.suspendById.mockResolvedValue(true);
+
+      await expect(service.suspendUser('uuid-1234', adminId)).resolves.toBeUndefined();
+
+      expect(usersRepository.findById).toHaveBeenCalledWith('uuid-1234');
+      expect(usersRepository.suspendById).toHaveBeenCalledWith('uuid-1234');
+      expect(refreshTokenRepository.update).toHaveBeenCalled();
+    });
+
+    it('debe lanzar NotFoundException si el usuario no existe', async () => {
+      usersRepository.findById.mockResolvedValue(null);
+
+      await expect(service.suspendUser('uuid-inexistente', adminId)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(usersRepository.suspendById).not.toHaveBeenCalled();
+    });
+
+    it('debe lanzar ForbiddenException si el admin intenta suspender su propia cuenta', async () => {
+      await expect(service.suspendUser(adminId, adminId)).rejects.toThrow(ForbiddenException);
+      expect(usersRepository.findById).not.toHaveBeenCalled();
+      expect(usersRepository.suspendById).not.toHaveBeenCalled();
+    });
+
+    it('debe ser idempotente: no vuelve a escribir si la cuenta ya está suspendida', async () => {
+      usersRepository.findById.mockResolvedValue({ ...mockUser, status: 'suspended' });
+
+      await expect(service.suspendUser('uuid-1234', adminId)).resolves.toBeUndefined();
+      expect(usersRepository.suspendById).not.toHaveBeenCalled();
     });
   });
 });
