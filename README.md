@@ -187,14 +187,16 @@ máquina, no solo en la local. Dentro del contenedor de Kubero no es un problema
 propio hay que cerrar los puertos 3001 a 3006 con el firewall (o con Nginx delante) para que nadie salte el gateway ni llame a
 una ruta `/internal` desde fuera.
 
-> **Estado:** M5 dejó listos el código, las imágenes y la guía, probados en local con Docker. Las apps de Kubero y sus URLs
-> públicas todavía no están publicadas, así que aquí no hay URL de la API ni del panel y no se ha podido comprobar que el
-> Swagger desplegado coincida con el de este repositorio. Cuando existan, anótalas en esta sección.
-
 | | URL |
 | --- | --- |
-| API (gateway) | _pendiente: se define al crear la app en Kubero_ |
-| Panel web | _pendiente: se define al crear la app en Kubero_ |
+| API (gateway) | https://api-vetconecta.inf.uct.cl/ · Swagger en [`/docs`](https://api-vetconecta.inf.uct.cl/docs) |
+| Panel web | https://vetconecta.inf.uct.cl/ |
+
+**Estado (2 de diciembre de 2026):** ambas URLs responden por HTTPS y el CORS del gateway permite el origen del panel. El
+Swagger desplegado coincide con el de `develop` (31 rutas públicas), pero **todavía no con el de este repositorio**: le faltan
+las 11 rutas de clients-pets (`/v1/clients` y `/v1/pets`), cuyo contrato empieza a publicarse con este mismo cambio. Al
+publicar de nuevo las imágenes con esta rama integrada, el Swagger desplegado debe tener 41 rutas públicas. La contraseña de
+los usuarios de prueba del ambiente desplegado es la de `SEED_PASSWORD`, no la de desarrollo.
 
 ## Estructura del repositorio
 
