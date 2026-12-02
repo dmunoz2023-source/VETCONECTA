@@ -43,8 +43,19 @@ export class PetsService {
     return this.mapPetWithAge(savedPet);
   }
 
-  async update(id: string, updatePetDto: UpdatePetDto) {
-    const pet = await this.petRepository.findOne({ where: { id } });
+  /**
+   * Actualización parcial. Una mascota dada de baja responde 404 (igual que en
+   * GET /v1/pets/:id), salvo con `includeInactive`: solo el admin puede editarla
+   * o reactivarla con PATCH { active: true }.
+   */
+  async update(
+    id: string,
+    updatePetDto: UpdatePetDto,
+    { includeInactive = false }: PetVisibility = {},
+  ) {
+    const pet = await this.petRepository.findOne({
+      where: { id, ...this.activeFilter(includeInactive) },
+    });
     if (!pet) {
       throw new NotFoundException(`Mascota con ID ${id} no encontrada`);
     }

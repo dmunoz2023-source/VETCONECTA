@@ -69,6 +69,8 @@ export class PetsController {
    * PATCH /v1/pets/:id (FR-5)
    * Actualización parcial de la ficha de la mascota. Cambiar `active` (dar de baja
    * o reactivar) es exclusivo del admin, igual que DELETE: el resto recibe 403.
+   * Una mascota inactiva solo la puede editar el admin; para vet y reception es 404,
+   * igual que en GET /v1/pets/:id.
    */
   @Patch(':id')
   @Roles('admin', 'vet', 'reception')
@@ -78,7 +80,7 @@ export class PetsController {
     @CurrentUser() user: JwtPayload,
   ) {
     assertCanChangeActive(user.role, updatePetDto);
-    return this.petsService.update(id, updatePetDto);
+    return this.petsService.update(id, updatePetDto, petVisibilityFor(user.role));
   }
 
   /**

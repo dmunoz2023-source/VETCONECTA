@@ -13,11 +13,15 @@ describe('PetsService - mascotas dadas de baja (includeInactive)', () => {
     active: false,
   } as unknown as PetEntity;
 
-  let repo: { find: jest.Mock; findOne: jest.Mock };
+  let repo: { find: jest.Mock; findOne: jest.Mock; save: jest.Mock };
   let service: PetsService;
 
   beforeEach(() => {
-    repo = { find: jest.fn().mockResolvedValue([]), findOne: jest.fn() };
+    repo = {
+      find: jest.fn().mockResolvedValue([]),
+      findOne: jest.fn(),
+      save: jest.fn((pet: PetEntity) => Promise.resolve(pet)),
+    };
     service = new PetsService(
       repo as unknown as Repository<PetEntity>,
       {} as ClientsRepository,
@@ -63,6 +67,27 @@ describe('PetsService - mascotas dadas de baja (includeInactive)', () => {
         order: { name: 'ASC' },
       });
       expect(pets).toHaveLength(1);
+    });
+  });
+
+  describe('update', () => {
+    it('por defecto no encuentra una mascota inactiva (404) y no guarda cambios', async () => {
+      repo.findOne.mockResolvedValue(null);
+
+      await expect(service.update('pet-1', { name: 'Otro' })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(repo.findOne).toHaveBeenCalledWith({ where: { id: 'pet-1', active: true } });
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('con includeInactive (admin) puede reactivarla', async () => {
+      repo.findOne.mockResolvedValue({ ...inactivePet });
+
+      const pet = await service.update('pet-1', { active: true }, { includeInactive: true });
+
+      expect(repo.findOne).toHaveBeenCalledWith({ where: { id: 'pet-1' } });
+      expect(pet.active).toBe(true);
     });
   });
 });
