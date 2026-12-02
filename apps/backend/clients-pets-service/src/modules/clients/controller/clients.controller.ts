@@ -35,6 +35,13 @@ import { CreateClientDto } from '../dto/create-client.dto';
 import { UpdateClientDto } from '../dto/update-client.dto';
 import { UpdateClientProfileDto } from '../dto/update-client-profile.dto';
 import { ClientsService } from '../services/clients.service';
+import { ERROR_RESPONSE_SCHEMA } from '@app/shared/swagger/error-response.schema';
+import {
+  CLIENT_DETAIL_EXAMPLE,
+  CLIENT_EXAMPLE,
+  CLIENTS_PAGE_EXAMPLE,
+  PET_EXAMPLE,
+} from '../../../swagger/examples';
 
 @ApiTags('clients')
 @ApiBearerAuth()
@@ -54,7 +61,9 @@ export class ClientsController {
     summary: 'Listar o buscar clientes activos',
     description: 'Solo personal clínico (reception, admin, vet). Permite búsqueda por RUT, nombre o teléfono (FR-5).',
   })
-  @ApiOkResponse({ description: 'Listado paginado de clientes activos.' })
+  @ApiOkResponse({ description: 'Página de clientes: { data: [...], meta: { total, page, limit, totalPages } }.', schema: { example: CLIENTS_PAGE_EXAMPLE } })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede buscar clientes (BR-14).', schema: ERROR_RESPONSE_SCHEMA })
   async getClients(
     @Query('q') search?: string,
     @Query('page') page = 1,
@@ -69,8 +78,11 @@ export class ClientsController {
     summary: 'Crear cliente',
     description: 'Solo reception o admin (FR-5, UC-05).',
   })
-  @ApiCreatedResponse({ description: 'Cliente creado exitosamente.' })
+  @ApiCreatedResponse({ description: 'Cliente creado exitosamente.', schema: { example: CLIENT_EXAMPLE } })
   @ApiConflictResponse({ description: 'El RUT ya se encuentra registrado.' })
+  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo o parámetros inválidos.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede crear clientes (BR-14).', schema: ERROR_RESPONSE_SCHEMA })
   async createClient(@Body() createClientDto: CreateClientDto) {
     return this.clientsService.create(createClientDto);
   }
@@ -81,7 +93,7 @@ export class ClientsController {
     summary: 'Obtener el perfil del dueño autenticado',
     description: 'Solo dueño (owner). Devuelve los datos propios del cliente según su token (FR-14, BR-8).',
   })
-  @ApiOkResponse({ description: 'Perfil del dueño autenticado.' })
+  @ApiOkResponse({ description: 'Perfil del dueño autenticado.', schema: { example: CLIENT_EXAMPLE } })
   @ApiUnauthorizedResponse({ description: 'Token inválido o ausente.' })
   @ApiForbiddenResponse({ description: 'Rol sin permisos.' })
   async getMyProfile(@CurrentUser() user: JwtPayload) {
@@ -97,7 +109,7 @@ export class ClientsController {
       'Solo dueño (FR-14, BR-15). Permite modificar únicamente correo electrónico y teléfono. ' +
       'Cualquier intento de cambiar RUT u otro campo protegido se rechaza con 403.',
   })
-  @ApiOkResponse({ description: 'Datos de contacto actualizados correctamente.' })
+  @ApiOkResponse({ description: 'Datos de contacto actualizados correctamente.', schema: { example: { ...CLIENT_EXAMPLE, phone: '+56912345678' } } })
   @ApiBadRequestResponse({ description: 'Formato de correo/teléfono inválido o sin campos para actualizar.' })
   @ApiUnauthorizedResponse({ description: 'Token inválido o ausente.' })
   @ApiForbiddenResponse({ description: 'Intento de modificar RUT o campo protegido (BR-15), o rol no autorizado.' })
@@ -115,7 +127,7 @@ export class ClientsController {
     summary: 'Actualizar parcialmente datos de contacto propios del dueño',
     description: 'Alias compatible de PUT /v1/clients/me (FR-14, BR-15). Solo permite correo y teléfono.',
   })
-  @ApiOkResponse({ description: 'Datos de contacto actualizados correctamente.' })
+  @ApiOkResponse({ description: 'Datos de contacto actualizados correctamente.', schema: { example: { ...CLIENT_EXAMPLE, phone: '+56912345678' } } })
   @ApiBadRequestResponse({ description: 'Formato de correo/teléfono inválido o sin campos para actualizar.' })
   @ApiUnauthorizedResponse({ description: 'Token inválido o ausente.' })
   @ApiForbiddenResponse({ description: 'Intento de modificar RUT o campo protegido (BR-15), o rol no autorizado.' })
@@ -160,7 +172,9 @@ export class ClientsController {
     summary: 'Listar mascotas del dueño autenticado',
     description: 'Solo dueño (FR-2, BR-8, BR-12).',
   })
-  @ApiOkResponse({ description: 'Mascotas activas del dueño.' })
+  @ApiOkResponse({ description: 'Mascotas activas del dueño, con su edad calculada.', schema: { example: [PET_EXAMPLE] } })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no es owner.', schema: ERROR_RESPONSE_SCHEMA })
   async getMyPets(@CurrentUser() user: JwtPayload) {
     return this.clientsService.getMyPets(user);
   }
@@ -172,8 +186,10 @@ export class ClientsController {
     description: 'Solo personal clínico (reception, admin, vet).',
   })
   @ApiParam({ name: 'id', description: 'UUID del cliente.' })
-  @ApiOkResponse({ description: 'Ficha del cliente con sus mascotas.' })
+  @ApiOkResponse({ description: 'Ficha del cliente con sus mascotas.', schema: { example: CLIENT_DETAIL_EXAMPLE } })
   @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede consultar clientes.', schema: ERROR_RESPONSE_SCHEMA })
   async getClient(@Param('id') clientId: string) {
     return this.clientsService.findById(clientId);
   }
@@ -188,7 +204,7 @@ export class ClientsController {
       'y permite editar únicamente correo electrónico y teléfono.',
   })
   @ApiParam({ name: 'id', description: 'UUID del cliente dueño del token.' })
-  @ApiOkResponse({ description: 'Datos de contacto actualizados correctamente.' })
+  @ApiOkResponse({ description: 'Datos de contacto actualizados correctamente.', schema: { example: { ...CLIENT_EXAMPLE, phone: '+56912345678' } } })
   @ApiBadRequestResponse({ description: 'UUID inválido, formato incorrecto o cuerpo sin campos editables.' })
   @ApiUnauthorizedResponse({ description: 'Token inválido o ausente.' })
   @ApiForbiddenResponse({ description: 'Intento de editar a otro cliente o modificar RUT/campos protegidos (BR-15).' })
@@ -212,8 +228,11 @@ export class ClientsController {
     description: 'Solo reception o admin (FR-5).',
   })
   @ApiParam({ name: 'id', description: 'UUID del cliente.' })
-  @ApiOkResponse({ description: 'Cliente actualizado.' })
+  @ApiOkResponse({ description: 'Cliente actualizado.', schema: { example: { ...CLIENT_EXAMPLE, phone: '+56922223333' } } })
   @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
+  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo o parámetros inválidos.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede editar clientes.', schema: ERROR_RESPONSE_SCHEMA })
   async updateClient(
     @Param('id') clientId: string,
     @Body() updateClientDto: UpdateClientDto,
