@@ -8,14 +8,14 @@ const MAX_SPECIES_LENGTH = 50;
 /** Fields validated in each step of the pet form, in order: owner, patient data, optional details. */
 export const PET_FORM_STEPS: (keyof PetFormValues)[][] = [
   ["clientId"],
-  ["name", "species", "otherSpecies", "breed", "sex", "birthDate"],
+  ["name", "species", "otherSpecies", "sex", "birthDate"],
   [],
 ];
 
 /**
- * Same rules as CrearMascotaDto / ActualizarMascotaDto (F1): name, species,
- * breed, sex, birth date and owner are required; the date cannot be in the future.
- * Color and microchip are optional. Returns an empty object when everything is valid.
+ * Same rules as CreatePetDto / UpdatePetDto (F1): name, species, sex, birth date and owner
+ * are required; the date cannot be in the future. Breed, color and microchip are optional
+ * (the backend does not require them). Returns an empty object when everything is valid.
  */
 export function validatePetForm(values: PetFormValues, today: Date = new Date()): PetFormErrors {
   const errors: PetFormErrors = {};
@@ -27,7 +27,6 @@ export function validatePetForm(values: PetFormValues, today: Date = new Date())
     if (!values.otherSpecies.trim()) errors.otherSpecies = "Escribe qué especie es.";
     else if (values.otherSpecies.trim().length > MAX_SPECIES_LENGTH) errors.otherSpecies = `Máximo ${MAX_SPECIES_LENGTH} caracteres.`;
   }
-  if (!values.breed.trim()) errors.breed = "Ingresa la raza.";
   if (!values.sex) errors.sex = "Selecciona el sexo.";
 
   if (!values.birthDate) {

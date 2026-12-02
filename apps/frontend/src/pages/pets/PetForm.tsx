@@ -91,7 +91,7 @@ export default function PetForm({ initialValues, initialOwner, petId, onSaved, o
           />
           <div className={css.grid}>
             <FormField
-              label="Raza"
+              label="Raza (opcional)"
               value={values.breed}
               onChange={(e) => setValue("breed", e.target.value)}
               placeholder="Mestizo"
