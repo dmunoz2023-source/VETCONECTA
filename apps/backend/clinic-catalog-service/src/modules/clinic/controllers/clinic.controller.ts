@@ -2,6 +2,7 @@ import { Controller, Get, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
 import { ClinicService } from '../services/clinic.service';
+import { ApiErrors, UNAUTHORIZED } from '../../../swagger/api-errors';
 
 @ApiTags('catalog')
 @ApiBearerAuth()
@@ -21,6 +22,7 @@ export class ClinicController {
       },
     },
   })
+  @ApiErrors({ 401: UNAUTHORIZED, 404: 'NOT_FOUND: la clínica no está configurada.' })
   getContact() {
     return this.clinicService.getContact();
   }
