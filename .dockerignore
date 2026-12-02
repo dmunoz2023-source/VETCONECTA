@@ -1,0 +1,30 @@
+# [M5] Lo que no debe entrar a la imagen del backend.
+
+# Dependencias y compilados: se generan dentro de la imagen.
+**/node_modules
+**/dist
+**/coverage
+
+# Secretos y configuración local: nunca van en la imagen.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Historial y herramientas de desarrollo.
+.git
+.github
+.claude
+.vscode
+.idea
+**/*.log
+**/.DS_Store
+
+# El panel web se publica aparte (Vercel); solo hace falta su package.json para que `npm ci` valide el lockfile.
+apps/frontend/src
+apps/frontend/public
+apps/frontend/*.html
+apps/frontend/*.md
+
+# Documentación y pruebas de infraestructura que la imagen no usa.
+infra/db/optimization
+**/*.md

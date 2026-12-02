@@ -14,11 +14,10 @@ La base de datos es real, porque lo que se prueba es el bloqueo por veterinario 
 
    ```bash
    createdb -h localhost -U postgres db_vetconecta_test
-   psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/00-schemas.sql
-   psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/01-tables.sql
+   psql -h localhost -U postgres -d db_vetconecta_test -f infra/db/scheduling-service/00-tables.sql
    ```
 
-   Si `infra/db/01-tables.sql` cambia, hay que recrear esta base.
+   Si `infra/db/scheduling-service/00-tables.sql` cambia, hay que recrear esta base.
 
 2. Ejecutar desde la raíz del repositorio (Node 24):
 

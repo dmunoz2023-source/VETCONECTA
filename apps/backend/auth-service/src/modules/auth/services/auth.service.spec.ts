@@ -1,10 +1,10 @@
 import {
   ConflictException,
-  ForbiddenException,
-  NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { of } from 'rxjs';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { of, throwError } from 'rxjs';
 import * as bcrypt from 'bcrypt';
 
 // 1. Mocks de librerías externas para evitar errores en Jest
@@ -47,7 +47,11 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
     };
 
     configService = {
-      get: jest.fn().mockReturnValue('http://mock-clients-service-url'),
+      get: jest.fn((key: string) => {
+        if (key === 'clientsServiceUrl') return 'http://mock-clients-service-url';
+        if (key === 'internalKey') return 'mock-internal-key';
+        return undefined;
+      }),
     };
 
     httpService = {
@@ -131,25 +135,67 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
       expect(result).not.toHaveProperty('passwordHash');
     });
 
-    it('debe iniciar sesión exitosamente con RUT mediante HttpService', async () => {
+    it('debe iniciar sesión exitosamente con RUT mediante la ruta interna y X-Internal-Key', async () => {
       userRepository.findOne.mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-      httpService.get.mockReturnValue(of({ data: { user_id: 'uuid-1234' } }));
+      httpService.get.mockReturnValue(
+        of({ data: { id: 'client-1234', userId: 'uuid-1234' } }),
+      );
       userRepository.save.mockResolvedValue(mockUser);
 
       const result = await service.login({
-        identifier: '12345678-9',
+        identifier: '12.345.678-9',
         password: 'password123',
       });
 
       expect(httpService.get).toHaveBeenCalledWith(
-        'http://mock-clients-service-url/v1/clients/id/12345678-9',
+        'http://mock-clients-service-url/internal/clients/by-rut/12.345.678-9',
+        {
+          headers: { 'X-Internal-Key': 'mock-internal-key' },
+          timeout: 3000,
+        },
       );
       expect(userRepository.findOne).toHaveBeenCalledWith({
         where: { id: 'uuid-1234' },
       });
-      expect(jwtService.sign).toHaveBeenCalled();
+      expect(jwtService.sign).toHaveBeenCalledWith({
+        sub: 'uuid-1234',
+        email: 'test@vetconecta.cl',
+        role: UserRole.OWNER,
+        clientId: 'client-1234',
+      });
       expect(result).toHaveProperty('accessToken', 'mock_jwt_token');
+    });
+
+    it('debe lanzar UnauthorizedException si el RUT no existe (404 interno)', async () => {
+      const notFoundError = new AxiosError(
+        'Not Found',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 404,
+          statusText: 'Not Found',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {},
+        },
+      );
+      httpService.get.mockReturnValue(throwError(() => notFoundError));
+
+      await expect(
+        service.login({ identifier: '99.999.999-9', password: 'password123' }),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(userRepository.findOne).not.toHaveBeenCalled();
+    });
+
+    it('debe lanzar ServiceUnavailableException si clients-pets-service no está disponible', async () => {
+      const networkError = new AxiosError('connect ECONNREFUSED', 'ECONNREFUSED');
+      httpService.get.mockReturnValue(throwError(() => networkError));
+
+      await expect(
+        service.login({ identifier: '12345678-9', password: 'password123' }),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
 
     it('debe lanzar UnauthorizedException si la contraseña es incorrecta', async () => {

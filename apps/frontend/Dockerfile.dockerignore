@@ -1,0 +1,25 @@
+# [M5] Lo que no debe entrar al contexto de la imagen del panel. BuildKit usa este archivo (en vez de
+# .dockerignore) al construir con `-f apps/frontend/Dockerfile`. A diferencia del del backend, deja pasar
+# el código del panel.
+
+**/node_modules
+**/dist
+**/coverage
+
+# Secretos y configuración local: nunca van en la imagen.
+**/.env
+**/.env.*
+!**/.env.example
+
+.git
+.github
+.claude
+.vscode
+.idea
+**/*.log
+**/.DS_Store
+
+# Lo que el panel no necesita.
+infra
+apps/backend/**/src
+apps/backend/**/test
