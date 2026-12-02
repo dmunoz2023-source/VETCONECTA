@@ -1,7 +1,7 @@
 {
   "name": "clinic-catalog-service",
   "version": "0.0.1",
-  "description": "Microservicio de cat\u00e1logo de cl\u00ednicas de VetConecta",
+  "description": "Microservicio de catálogo de clínicas de VetConecta",
   "scripts": {
     "build": "nest build",
     "start": "nest start",
