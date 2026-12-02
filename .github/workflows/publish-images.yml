@@ -1,0 +1,107 @@
+name: Publicar imágenes
+
+# [M5] Kubero UCT solo ejecuta imágenes de Docker ya construidas y públicas en ghcr.io: aquí se construyen
+# la del backend (Dockerfile de la raíz) y la del panel (apps/frontend/Dockerfile) y se publican.
+#
+# Se ejecuta a mano (Actions → Publicar imágenes → Run workflow) y en cada push a develop o main.
+# Etiquetas: el nombre de la rama (`develop`, `main`), el commit (`sha-…`) y `latest` en la rama principal.
+#
+# Configuración del repositorio (Settings → Secrets and variables → Actions):
+#   Variable  VITE_API_URL        URL HTTPS de la API, sin barra final. El panel la incorpora al compilar. Obligatoria.
+#   Variables KUBERO_PIPELINE, KUBERO_APP_BACKEND, KUBERO_APP_FRONTEND   nombres en Kubero (opcional, para reiniciar).
+#   Secret    KUBERO_TOKEN        token de la API de Kubero (opcional, para reiniciar). Ver autodeploy en la guía del curso.
+#
+# Después de la primera publicación, los paquetes (vetconecta-backend y vetconecta-frontend) deben hacerse
+# públicos desde GitHub: Perfil o equipo → Packages → el paquete → Package settings → Change visibility.
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: backend
+            dockerfile: Dockerfile
+          - name: frontend
+            dockerfile: apps/frontend/Dockerfile
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      # ghcr.io exige el nombre en minúsculas.
+      - name: Nombre de la imagen
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/vetconecta-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+
+      - name: Verificar la URL de la API (panel)
+        if: matrix.name == 'frontend'
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::error::Falta la variable del repositorio VITE_API_URL (URL HTTPS de la API, sin barra final)."
+            exit 1
+          fi
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Iniciar sesión en ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Etiquetas de la imagen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=ref,event=branch
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Construir y publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_API_URL=${{ vars.VITE_API_URL }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
+
+      # Opcional: pide a Kubero que reinicie la app para que use la imagen nueva. Solo corre si están
+      # definidos el secret KUBERO_TOKEN y las variables KUBERO_PIPELINE y la app correspondiente.
+      - name: Reiniciar la app en Kubero
+        env:
+          KUBERO_TOKEN: ${{ secrets.KUBERO_TOKEN }}
+          KUBERO_PIPELINE: ${{ vars.KUBERO_PIPELINE }}
+          KUBERO_APP: ${{ matrix.name == 'backend' && vars.KUBERO_APP_BACKEND || vars.KUBERO_APP_FRONTEND }}
+        run: |
+          if [ -z "$KUBERO_TOKEN" ] || [ -z "$KUBERO_PIPELINE" ] || [ -z "$KUBERO_APP" ]; then
+            echo "Reinicio automático omitido: faltan KUBERO_TOKEN, KUBERO_PIPELINE o el nombre de la app."
+            exit 0
+          fi
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X GET \
+            "https://kubero.inf.uct.cl/api/apps/${KUBERO_PIPELINE}/production/${KUBERO_APP}/restart" \
+            -H "Authorization: Bearer ${KUBERO_TOKEN}")
+          echo "Kubero respondió ${code}"
+          if [ "$code" != "200" ]; then
+            echo "::warning::Kubero no aceptó el reinicio (código ${code}): 401 token inválido, 403 sin permisos, 404 nombres incorrectos."
+          fi
