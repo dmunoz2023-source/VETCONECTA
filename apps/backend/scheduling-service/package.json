@@ -1,7 +1,7 @@
 {
   "name": "scheduling-service",
   "version": "0.0.1",
-  "description": "Microservicio de programación de citas de VetConecta",
+  "description": "Microservicio de programaci\u00f3n de citas de VetConecta",
   "scripts": {
     "build": "nest build",
     "start": "nest start",
@@ -58,7 +58,6 @@
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {
-      "^@nestjs/(common|core)(/.*)?$": "<rootDir>/../node_modules/@nestjs/$1$2",
       "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1"
     }
   }

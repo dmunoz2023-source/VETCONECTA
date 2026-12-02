@@ -1,7 +1,7 @@
 {
   "name": "clinical-records-service",
   "version": "0.0.1",
-  "description": "Microservicio de registros clínicos de VetConecta",
+  "description": "Microservicio de registros cl\u00ednicos de VetConecta",
   "scripts": {
     "build": "nest build",
     "start": "nest start",
@@ -11,15 +11,23 @@
     "test": "jest"
   },
   "jest": {
-    "moduleFileExtensions": ["js", "json", "ts"],
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
-    "transform": { "^.+\\.(t|j)s$": "ts-jest" },
-    "collectCoverageFrom": ["**/services/*.ts", "!**/*.spec.ts"],
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "collectCoverageFrom": [
+      "**/services/*.ts",
+      "!**/*.spec.ts"
+    ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {
-      "^@nestjs/(common|core)(/.*)?$": "<rootDir>/../node_modules/@nestjs/$1$2",
       "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1"
     }
   },
