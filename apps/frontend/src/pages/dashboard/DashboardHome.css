@@ -216,15 +216,6 @@
   min-height: 36px;
   justify-content: center;
 }
-.vc-demo-note {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #fff7e6;
-  color: #7a4d00;
-  font-size: 13px;
-}
-
 /* La variación baja entera a otra línea en vez de partir la etiqueta. */
 .vc-stat-body {
   min-width: 0;
