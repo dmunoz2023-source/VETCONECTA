@@ -1,114 +1,99 @@
-.overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  padding: 16px;
+.summary {
+  margin-bottom: 16px;
 }
 
-.modal {
-  background-color: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  width: 100%;
-  max-width: 400px;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  color: var(--text-h);
-  font-family: var(--sans);
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-}
-
-.titleGroup {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.header h3 {
+.date {
   margin: 0;
-  font-size: 1.1rem;
-  font-family: var(--heading);
-}
-
-.closeBtn {
-  background: transparent;
-  border: none;
   color: var(--text);
-  font-size: 1.5rem;
-  cursor: pointer;
-  line-height: 1;
+  font-size: 0.9rem;
 }
 
-.body {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.detailRow {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.label {
-  font-size: 0.75rem;
-  color: var(--text);
+.date::first-letter {
   text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
-.value {
-  font-size: 0.95rem;
-  font-weight: 500;
+.time {
+  margin: 2px 0 8px;
   color: var(--text-h);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 20px 16px;
+.status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status[data-status="reservada"] {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status[data-status="confirmada"] {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status[data-status="realizada"] {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.status[data-status="cancelada"] {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.details {
+  margin: 0 0 16px;
   border-top: 1px solid var(--border);
 }
 
-.deleteBtn {
-  background-color: rgba(220, 38, 38, 0.1);
-  border: 1px solid rgba(220, 38, 38, 0.3);
-  color: #ef4444;
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  cursor: pointer;
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
 }
 
-.closeModalBtn {
-  background-color: var(--code-bg);
-  border: 1px solid var(--border);
+.details dt {
+  color: var(--text);
+}
+
+.details dd {
+  margin: 0;
   color: var(--text-h);
-  padding: 8px 16px;
-  border-radius: 8px;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0 0 16px;
+  color: var(--text);
   font-size: 0.85rem;
-  cursor: pointer;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.actions .main {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+
+.actions .danger {
+  border-color: #fca5a5;
+  color: #b91c1c;
 }

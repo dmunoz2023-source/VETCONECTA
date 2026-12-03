@@ -1,6 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import Button from "../../../../components/common/Button";
+import ConfirmDialog from "../../../../components/feedback/ConfirmDialog";
+import Modal from "../../../../components/feedback/Modal";
 import type { CalendarEvent } from "../../../../types/scheduling.types";
 import styles from "./AppointmentDetail.module.css";
 
@@ -11,123 +14,99 @@ interface AppointmentDetailProps {
   onCancel: (id: string) => void;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  reservada: "Reservada",
+  confirmada: "Confirmada",
+  realizada: "Realizada",
+  cancelada: "Cancelada",
+  no_asistio: "No asistió",
+  bloqueado: "Bloqueado",
+};
+
 export const AppointmentDetail: React.FC<AppointmentDetailProps> = ({
   event,
   onClose,
   onStatusChange,
   onCancel,
 }) => {
-  const isBlocked = event.status === "bloqueado";
-  const isCancelled = event.status === "cancelada";
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  // El backend solo permite cambiar citas activas.
+  const isActive = event.status === "reservada" || event.status === "confirmada";
+
+  const date = format(event.start, "EEEE d 'de' MMMM 'de' yyyy", { locale: es });
+  const range = `${format(event.start, "HH:mm")} a ${format(event.end, "HH:mm")}`;
+
+  // Solo se muestran los datos que la agenda realmente recibe.
+  const details = [
+    ["Mascota", event.patientName],
+    ["Tutor", event.clientName],
+    ["Teléfono", event.phone],
+    ["Veterinario", event.vetName],
+    ["Especialidad", event.specialtyName],
+  ].filter(([, value]) => value);
+
+  const changeStatus = (status: "realizada" | "no_asistio") => {
+    onStatusChange(event.id, status);
+    onClose();
+  };
+
+  if (confirmingCancel) {
+    return (
+      <ConfirmDialog
+        title="Cancelar cita"
+        message={`¿Cancelar la cita del ${date}, de ${range}? El horario quedará libre.`}
+        confirmLabel="Sí, cancelar cita"
+        onCancel={() => setConfirmingCancel(false)}
+        onConfirm={() => {
+          onCancel(event.id);
+          onClose();
+        }}
+      />
+    );
+  }
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.header}>
-          <div className={styles.titleGroup}>
-            <span
-              className={styles.dot}
-              style={{
-                backgroundColor:
-                  event.status === "realizada"
-                    ? "#10b981"
-                    : event.status === "cancelada"
-                    ? "#ef4444"
-                    : "#3b82f6",
-              }}
-            />
-            <h3>{event.title}</h3>
-          </div>
-          <button className={styles.closeBtn} onClick={onClose}>
-            ×
-          </button>
-        </div>
-
-        <div className={styles.body}>
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Fecha:</span>
-            <span className={styles.value}>
-              {format(event.start, "EEEE d 'de' MMMM, yyyy", { locale: es })}
-            </span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Horario:</span>
-            <span className={styles.value}>
-              {format(event.start, "HH:mm")} - {format(event.end, "HH:mm")}
-            </span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Paciente (Mascota):</span>
-            <span className={styles.value}>{event.patientName}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Tutor / Cliente:</span>
-            <span className={styles.value}>{event.clientName}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Teléfono de Contacto:</span>
-            <span className={styles.value}>{event.phone}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Veterinario Asignado:</span>
-            <span className={styles.value}>{event.vetName}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Especialidad:</span>
-            <span className={styles.value}>{event.specialtyName}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Estado Actual:</span>
-            <span className={styles.value} style={{ textTransform: "capitalize", fontWeight: 700 }}>
-              {event.status.replace("_", " ")}
-            </span>
-          </div>
-        </div>
-
-        <div className={styles.actions}>
-          {!isBlocked && !isCancelled && (
-            <>
-              <button
-                className={styles.actionBtnSuccess}
-                onClick={() => {
-                  onStatusChange(event.id, "realizada");
-                  onClose();
-                }}
-              >
-                Marcar Realizada
-              </button>
-              <button
-                className={styles.actionBtnWarning}
-                onClick={() => {
-                  onStatusChange(event.id, "no_asistio");
-                  onClose();
-                }}
-              >
-                No Asistió
-              </button>
-              <button
-                className={styles.deleteBtn}
-                onClick={() => {
-                  onCancel(event.id);
-                  onClose();
-                }}
-              >
-                Cancelar Cita
-              </button>
-            </>
-          )}
-          <button className={styles.closeModalBtn} onClick={onClose}>
-            Cerrar
-          </button>
-        </div>
+    <Modal title="Detalle de la cita" onClose={onClose}>
+      <div className={styles.summary}>
+        <p className={styles.date}>{date}</p>
+        <p className={styles.time}>{range}</p>
+        <span className={styles.status} data-status={event.status}>
+          {STATUS_LABELS[event.status] ?? event.status}
+        </span>
       </div>
-    </div>
+
+      {details.length > 0 ? (
+        <dl className={styles.details}>
+          {details.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className={styles.note}>Esta cita no trae datos de la mascota ni del tutor.</p>
+      )}
+
+      {isActive ? (
+        <div className={styles.actions}>
+          <Button type="button" variant="primary" className={styles.main} onClick={() => changeStatus("realizada")}>
+            Marcar como realizada
+          </Button>
+          <Button type="button" onClick={() => changeStatus("no_asistio")}>
+            No asistió
+          </Button>
+          <Button type="button" className={styles.danger} onClick={() => setConfirmingCancel(true)}>
+            Cancelar cita
+          </Button>
+        </div>
+      ) : (
+        <div className="vc-modal-actions">
+          <Button type="button" onClick={onClose}>
+            Cerrar
+          </Button>
+        </div>
+      )}
+    </Modal>
   );
 };

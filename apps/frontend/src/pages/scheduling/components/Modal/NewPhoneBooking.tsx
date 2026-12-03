@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import type { NewBookingPayload } from "../../../../types/scheduling.types";
 import type { Specialty, Vet } from "../../../../types/agenda.types";
 import { formatVetName } from "../../../../utils/agenda";
+import Button from "../../../../components/common/Button";
+import Modal from "../../../../components/feedback/Modal";
 import styles from "./NewPhoneBooking.module.css";
 
 interface NewPhoneBookingProps {
@@ -45,7 +47,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
     } catch (err: unknown) {
       const errorObj = err as { isSlotTaken?: boolean; message?: string };
       if (errorObj.isSlotTaken || errorObj.message?.includes("reservado")) {
-        setConflictError("⚠️ Conflicto de Horario (HTTP 409): El bloque de tiempo seleccionado ya colisiona con otra reserva. Por favor, selecciona otro horario o profesional.");
+        setConflictError("Ese horario ya está reservado. Elige otra hora u otro veterinario.");
       } else {
         setConflictError(errorObj.message || "No se pudo registrar la cita.");
       }
@@ -55,15 +57,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
   };
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.header}>
-          <h3>Reserva Telefónica / Agendamiento Manual</h3>
-          <button className={styles.closeBtn} onClick={onClose}>
-            ×
-          </button>
-        </div>
-
+    <Modal title="Reserva telefónica" onClose={onClose}>
         <form onSubmit={handleSubmit} className={styles.form}>
           {conflictError && (
             <div className={styles.conflictBanner} role="alert">
@@ -73,7 +67,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
 
           <div className={styles.row}>
             <label className={styles.field}>
-              <span>Paciente (Mascota)</span>
+              <span>Mascota</span>
               <input
                 type="text"
                 required
@@ -83,7 +77,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
               />
             </label>
             <label className={styles.field}>
-              <span>Tutor / Cliente</span>
+              <span>Tutor</span>
               <input
                 type="text"
                 required
@@ -95,7 +89,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
           </div>
 
           <label className={styles.field}>
-            <span>Teléfono de Contacto</span>
+            <span>Teléfono de contacto</span>
             <input
               type="tel"
               required
@@ -142,7 +136,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
 
           <div className={styles.row}>
             <label className={styles.field}>
-              <span>Hora Inicio</span>
+              <span>Hora de inicio</span>
               <input
                 type="time"
                 required
@@ -151,7 +145,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
               />
             </label>
             <label className={styles.field}>
-              <span>Hora Fin</span>
+              <span>Hora de término</span>
               <input
                 type="time"
                 required
@@ -161,16 +155,15 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
             </label>
           </div>
 
-          <div className={styles.actions}>
-            <button type="button" className={styles.cancelBtn} onClick={onClose}>
+          <div className="vc-modal-actions">
+            <Button type="button" onClick={onClose}>
               Cancelar
-            </button>
-            <button type="submit" className={styles.saveBtn} disabled={submitting}>
-              {submitting ? "Guardando..." : "Guardar Reserva"}
-            </button>
+            </Button>
+            <Button type="submit" variant="primary" disabled={submitting}>
+              {submitting ? "Guardando..." : "Guardar reserva"}
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };

@@ -316,3 +316,10 @@
     padding: 10px;
   }
 }
+
+/* Dos líneas completas dentro de un bloque de 30 minutos. */
+.eventCard {
+  padding-block: 0;
+  line-height: 1.15;
+  justify-content: center;
+}

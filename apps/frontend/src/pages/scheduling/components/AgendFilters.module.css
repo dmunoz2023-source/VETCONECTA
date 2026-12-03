@@ -46,3 +46,14 @@
   width: auto;
   flex: 1 1 160px;
 }
+
+.searchInput,
+.selectInput {
+  box-sizing: border-box;
+  height: 40px;
+}
+
+.searchInput:focus-visible,
+.selectInput:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-bg-light);
+}
