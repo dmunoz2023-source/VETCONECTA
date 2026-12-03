@@ -38,12 +38,15 @@ export class ClientsPetsClient {
     }
   }
 
-  async getPetOwnerId(petId: string): Promise<string> {
-    const response = await this.get<{ userId: string }>(
+  async getPetOwnerId(petId: string): Promise<string | null> {
+    const response = await this.get<{ userId?: string | null }>(
       `/internal/pets/${encodeURIComponent(petId)}/owner`,
     );
     if (response.status === 404) {
       throw new NotFoundException(`No existe una mascota con el ID ${petId}.`);
+    }
+    if (response.data?.userId === null) {
+      return null;
     }
     if (typeof response.data?.userId !== 'string') {
       throw new ServiceUnavailableException(

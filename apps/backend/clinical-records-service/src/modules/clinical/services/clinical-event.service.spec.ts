@@ -429,6 +429,15 @@ describe('ClinicalEventService [F2]', () => {
       );
     });
 
+    it('vacuna con cliente sin cuenta móvil (userId = null): guarda la vacuna y omite el aviso', async () => {
+      petsClient.getPetOwnerId.mockResolvedValue(null);
+
+      await expect(service.create(vaccine(), VET_ID)).resolves.toBeDefined();
+
+      expect(repo.save).toHaveBeenCalledTimes(1);
+      expect(notificationsClient.create).not.toHaveBeenCalled();
+    });
+
     it('mascota inexistente -> 404 y no se guarda nada', async () => {
       petsClient.assertPetExists.mockRejectedValue(new NotFoundException());
 

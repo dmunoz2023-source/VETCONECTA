@@ -35,7 +35,7 @@ export class ClinicalEventService {
     createDto: CreateClinicalEventDto,
     veterinarianId: string,
   ): Promise<ClinicalEventEntity> {
-    let ownerUserId: string | undefined;
+    let ownerUserId: string | null | undefined;
     if (createDto.type === ClinicalEventType.VACCINE) {
       ownerUserId = await this.clientsPetsClient.getPetOwnerId(createDto.petId);
     } else {
