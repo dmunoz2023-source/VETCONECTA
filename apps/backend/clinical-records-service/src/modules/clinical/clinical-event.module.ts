@@ -29,5 +29,6 @@ import { ClinicalEventService } from './services/clinical-event.service';
     ClinicalEventService,
     ClinicalAuditRepository,
   ],
+  exports: [ClientsPetsClient],
 })
 export class ClinicalEventModule {}

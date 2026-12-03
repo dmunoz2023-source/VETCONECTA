@@ -11,7 +11,6 @@ import {
   ClinicalEventType,
   UpdateClinicalEventDto,
 } from '../dto/create-clinical-event.dto';
-import { GetClinicalHistoryQueryDto } from '../dto/get-clinical-history-query.dto';
 import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
 
@@ -184,27 +183,5 @@ export class ClinicalEventService {
     if (user.role === 'owner') {
       await this.clientsPetsClient.assertPetOwnership(petId, user.sub);
     }
-  }
-
-  async findHistoryByPetId(
-    petId: string,
-    { page, limit }: GetClinicalHistoryQueryDto,
-  ) {
-    const [events, total] =
-      await this.clinicalEventRepository.findHistoryByPetId(
-        petId,
-        page,
-        limit,
-      );
-
-    return {
-      data: events,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    };
   }
 }
