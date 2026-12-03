@@ -210,6 +210,7 @@ export class ClinicalEventRepository {
     });
   }
 
+  /** [M2] Página del carnet (más reciente primero) y el total de eventos de la mascota. */
   findHistoryByPetId(
     petId: string,
     page: number,

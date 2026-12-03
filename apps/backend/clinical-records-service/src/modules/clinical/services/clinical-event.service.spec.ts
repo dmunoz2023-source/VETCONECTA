@@ -556,27 +556,4 @@ describe('ClinicalEventService [F2]', () => {
       expect(repo.findByPetId).not.toHaveBeenCalled();
     });
   });
-
-  describe('findHistoryByPetId', () => {
-    it('devuelve los datos con la meta de paginacion calculada', async () => {
-      repo.findHistoryByPetId.mockResolvedValue([[{ id: 'e1' }, { id: 'e2' }], 25]);
-
-      const result = await service.findHistoryByPetId(PET_ID, { page: 2, limit: 10 });
-
-      expect(repo.findHistoryByPetId).toHaveBeenCalledWith(PET_ID, 2, 10);
-      expect(result).toEqual({
-        data: [{ id: 'e1' }, { id: 'e2' }],
-        meta: { total: 25, page: 2, limit: 10, totalPages: 3 },
-      });
-    });
-
-    it('con historial vacio devuelve totalPages 0', async () => {
-      repo.findHistoryByPetId.mockResolvedValue([[], 0]);
-
-      const result = await service.findHistoryByPetId(PET_ID, { page: 1, limit: 10 });
-
-      expect(result.data).toEqual([]);
-      expect(result.meta.totalPages).toBe(0);
-    });
-  });
 });
