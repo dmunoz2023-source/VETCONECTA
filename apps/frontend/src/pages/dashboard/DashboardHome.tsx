@@ -65,7 +65,7 @@ export default function DashboardHome() {
         >
           <AppointmentsTable appointments={appointments} loading={loading} error={error} />
           <div className="vc-table-footer">
-            <Link to={ROUTES.agend}>Ver todas las citas del mes →</Link>
+            <Link to={ROUTES.agend}>Ver todas las citas en la agenda →</Link>
           </div>
         </Card>
 

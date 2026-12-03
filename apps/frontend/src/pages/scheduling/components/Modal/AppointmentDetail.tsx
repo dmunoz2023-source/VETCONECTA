@@ -1,133 +1,241 @@
-import React from "react";
+import React, { useState } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { CalendarCog, ClipboardPlus, PawPrint } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import Button from "../../../../components/common/Button";
+import DetailList, { type DetailItem } from "../../../../components/common/DetailList";
+import StatusBadge from "../../../../components/common/StatusBadge";
+import Modal from "../../../../components/feedback/Modal";
 import type { CalendarEvent } from "../../../../types/scheduling.types";
+import {
+  petClinicalEventPath,
+  petDetailPath,
+  ROUTES,
+} from "../../../../utils/navigation";
+import { getStatusMeta, isActiveAppointmentStatus } from "../../../../utils/scheduling";
 import styles from "./AppointmentDetail.module.css";
 
 interface AppointmentDetailProps {
   event: CalendarEvent;
+  canChangeStatus: boolean;
+  canCancel: boolean;
+  canRegisterClinicalEvent: boolean;
+  canManageAgenda: boolean;
   onClose: () => void;
-  onStatusChange: (id: string, status: "realizada" | "no_asistio") => void;
-  onCancel: (id: string) => void;
+  onStatusChange: (id: string, status: "realizada" | "no_asistio") => Promise<void>;
+  onCancel: (id: string) => Promise<void>;
 }
 
 export const AppointmentDetail: React.FC<AppointmentDetailProps> = ({
   event,
+  canChangeStatus,
+  canCancel,
+  canRegisterClinicalEvent,
+  canManageAgenda,
   onClose,
   onStatusChange,
   onCancel,
 }) => {
+  const navigate = useNavigate();
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [busy, setBusy] = useState<"realizada" | "no_asistio" | "cancel" | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const isBlocked = event.status === "bloqueado";
-  const isCancelled = event.status === "cancelada";
+  const isActive = isActiveAppointmentStatus(event.status);
+  const meta = getStatusMeta(event.status);
+  const dateLabel = format(event.start, "EEEE d 'de' MMMM, yyyy", { locale: es });
+  const timeLabel = event.isAllDay
+    ? "Día completo"
+    : `${format(event.start, "HH:mm")} - ${format(event.end, "HH:mm")}`;
+
+  const detailItems: DetailItem[] = isBlocked
+    ? [
+        { label: "Fecha", value: dateLabel },
+        { label: "Horario", value: timeLabel },
+        { label: "Veterinario", value: event.vetName || "Sin especificar" },
+        { label: "Motivo", value: event.blockReason || event.title },
+        ...(event.blockNotes ? [{ label: "Notas", value: event.blockNotes }] : []),
+      ]
+    : [
+        { label: "Fecha", value: dateLabel },
+        { label: "Horario", value: timeLabel },
+        { label: "Paciente (Mascota)", value: event.patientName || "Sin información" },
+        { label: "Tutor / Cliente", value: event.clientName || "Sin información" },
+        {
+          label: "Teléfono de contacto",
+          value: event.phone ? (
+            <a className={styles.phoneLink} href={`tel:${event.phone}`}>
+              {event.phone}
+            </a>
+          ) : (
+            "Sin teléfono"
+          ),
+        },
+        { label: "Veterinario asignado", value: event.vetName || "Sin asignar" },
+        { label: "Especialidad", value: event.specialtyName || "Sin especificar" },
+      ];
+
+  const handleStatus = async (nextStatus: "realizada" | "no_asistio") => {
+    setActionError(null);
+    setBusy(nextStatus);
+    try {
+      await onStatusChange(event.id, nextStatus);
+      onClose();
+    } catch (err: unknown) {
+      setActionError(
+        err instanceof Error ? err.message : "No se pudo actualizar el estado de la cita.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleConfirmCancel = async () => {
+    setActionError(null);
+    setBusy("cancel");
+    try {
+      await onCancel(event.id);
+      onClose();
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : "No se pudo cancelar la cita.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const goTo = (path: string) => {
+    onClose();
+    navigate(path);
+  };
+
+  const showQuickLinks =
+    (!isBlocked && Boolean(event.petId)) || (isBlocked && canManageAgenda);
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.header}>
-          <div className={styles.titleGroup}>
-            <span
-              className={styles.dot}
-              style={{
-                backgroundColor:
-                  event.status === "realizada"
-                    ? "#10b981"
-                    : event.status === "cancelada"
-                    ? "#ef4444"
-                    : "#3b82f6",
-              }}
+    <div className={styles.modalWrap}>
+      <Modal title={event.title} onClose={onClose}>
+        <div className={styles.content}>
+          <div className={styles.statusRow}>
+            <StatusBadge
+              label={meta.label}
+              background={meta.badgeBg}
+              color={meta.badgeColor}
             />
-            <h3>{event.title}</h3>
-          </div>
-          <button className={styles.closeBtn} onClick={onClose}>
-            ×
-          </button>
-        </div>
-
-        <div className={styles.body}>
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Fecha:</span>
-            <span className={styles.value}>
-              {format(event.start, "EEEE d 'de' MMMM, yyyy", { locale: es })}
-            </span>
           </div>
 
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Horario:</span>
-            <span className={styles.value}>
-              {format(event.start, "HH:mm")} - {format(event.end, "HH:mm")}
-            </span>
-          </div>
+          <DetailList items={detailItems} />
 
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Paciente (Mascota):</span>
-            <span className={styles.value}>{event.patientName}</span>
-          </div>
+          {showQuickLinks && (
+            <div className={styles.quickLinks}>
+              {!isBlocked && event.petId && (
+                <>
+                  <Button
+                    type="button"
+                    className={styles.inlineBtn}
+                    onClick={() => goTo(petDetailPath(event.petId!))}
+                  >
+                    <PawPrint size={15} aria-hidden="true" /> Ver ficha
+                  </Button>
+                  {canRegisterClinicalEvent && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      className={styles.inlineBtn}
+                      onClick={() => goTo(petClinicalEventPath(event.petId!))}
+                    >
+                      <ClipboardPlus size={15} aria-hidden="true" /> Registrar atención
+                    </Button>
+                  )}
+                </>
+              )}
 
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Tutor / Cliente:</span>
-            <span className={styles.value}>{event.clientName}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Teléfono de Contacto:</span>
-            <span className={styles.value}>{event.phone}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Veterinario Asignado:</span>
-            <span className={styles.value}>{event.vetName}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Especialidad:</span>
-            <span className={styles.value}>{event.specialtyName}</span>
-          </div>
-
-          <div className={styles.detailRow}>
-            <span className={styles.label}>Estado Actual:</span>
-            <span className={styles.value} style={{ textTransform: "capitalize", fontWeight: 700 }}>
-              {event.status.replace("_", " ")}
-            </span>
-          </div>
-        </div>
-
-        <div className={styles.actions}>
-          {!isBlocked && !isCancelled && (
-            <>
-              <button
-                className={styles.actionBtnSuccess}
-                onClick={() => {
-                  onStatusChange(event.id, "realizada");
-                  onClose();
-                }}
-              >
-                Marcar Realizada
-              </button>
-              <button
-                className={styles.actionBtnWarning}
-                onClick={() => {
-                  onStatusChange(event.id, "no_asistio");
-                  onClose();
-                }}
-              >
-                No Asistió
-              </button>
-              <button
-                className={styles.deleteBtn}
-                onClick={() => {
-                  onCancel(event.id);
-                  onClose();
-                }}
-              >
-                Cancelar Cita
-              </button>
-            </>
+              {isBlocked && canManageAgenda && (
+                <Button
+                  type="button"
+                  className={styles.inlineBtn}
+                  onClick={() => goTo(ROUTES.agendaConfig)}
+                >
+                  <CalendarCog size={15} aria-hidden="true" /> Gestionar en Config. de agenda
+                </Button>
+              )}
+            </div>
           )}
-          <button className={styles.closeModalBtn} onClick={onClose}>
-            Cerrar
-          </button>
+
+          {actionError && (
+            <div className="vc-modal-error" role="alert">
+              {actionError}
+            </div>
+          )}
+
+          {isActive && confirmingCancel && (
+            <div className={styles.confirmBox} role="alertdialog" aria-label="Confirmar cancelación">
+              <p className={styles.confirmText}>
+                ¿Cancelar esta cita? El bloque horario quedará libre nuevamente.
+              </p>
+              <div className={styles.confirmActions}>
+                <Button
+                  type="button"
+                  onClick={() => setConfirmingCancel(false)}
+                  disabled={busy !== null}
+                >
+                  Mantener cita
+                </Button>
+                <Button
+                  type="button"
+                  className={styles.dangerSolidBtn}
+                  onClick={handleConfirmCancel}
+                  disabled={busy !== null}
+                >
+                  {busy === "cancel" ? "Cancelando..." : "Confirmar cancelación"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div className={styles.footer}>
+            {isActive && !confirmingCancel && (
+              <div className={styles.primaryActions}>
+                {canChangeStatus && (
+                  <>
+                    <Button
+                      type="button"
+                      className={styles.successBtn}
+                      disabled={busy !== null}
+                      onClick={() => handleStatus("realizada")}
+                    >
+                      {busy === "realizada" ? "Guardando..." : "Marcar Realizada"}
+                    </Button>
+                    <Button
+                      type="button"
+                      className={styles.warningBtn}
+                      disabled={busy !== null}
+                      onClick={() => handleStatus("no_asistio")}
+                    >
+                      {busy === "no_asistio" ? "Guardando..." : "No Asistió"}
+                    </Button>
+                  </>
+                )}
+                {canCancel && (
+                  <Button
+                    type="button"
+                    className={styles.dangerBtn}
+                    disabled={busy !== null}
+                    onClick={() => setConfirmingCancel(true)}
+                  >
+                    Cancelar Cita
+                  </Button>
+                )}
+              </div>
+            )}
+
+            <Button type="button" onClick={onClose} disabled={busy !== null}>
+              Cerrar
+            </Button>
+          </div>
         </div>
-      </div>
+      </Modal>
     </div>
   );
 };

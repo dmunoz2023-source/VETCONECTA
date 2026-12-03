@@ -1,6 +1,11 @@
 import { api } from './http/client';
 import { getErrorBody, getErrorMessage, getErrorStatus } from './http/errors';
-import type { AppointmentStatus, CalendarEvent, NewBookingPayload } from '../types/scheduling.types';
+import type {
+  AppointmentStatus,
+  AvailabilityBlock,
+  CalendarEvent,
+  NewBookingPayload,
+} from '../types/scheduling.types';
 import type {
   BlockFormValues,
   ScheduleFormValues,
@@ -123,11 +128,25 @@ export async function fetchAppointments(filter?: AppointmentsFilter): Promise<Ca
   return data.data.map(fromApiAppointment).map(toCalendarEvent);
 }
 
+/** GET /v1/scheduling/availability: bloques libres de un veterinario para una especialidad. */
+export async function fetchAvailability(params: {
+  vetId: string;
+  specialtyId: string;
+  from: string;
+  to: string;
+}): Promise<AvailabilityBlock[]> {
+  const { data } = await api.get<AvailabilityBlock[]>('/v1/scheduling/availability', { params });
+  return data;
+}
+
+type CreateBookingResponse = ApiAppointmentDto | { data: ApiAppointmentDto };
+
 /** POST /v1/scheduling/appointments: reserva telefónica hecha por recepción. */
 export async function createPhoneBooking(payload: NewBookingPayload): Promise<CalendarEvent> {
   try {
-    const { data } = await api.post<{ data: CalendarEventDto }>('/v1/scheduling/appointments', payload);
-    return toCalendarEvent(data.data);
+    const { data } = await api.post<CreateBookingResponse>('/v1/scheduling/appointments', payload);
+    const dto = 'data' in data && data.data ? data.data : (data as ApiAppointmentDto);
+    return toCalendarEvent(fromApiAppointment(dto));
   } catch (error: unknown) {
     if (isSlotTaken(error)) throw new SlotTakenError(getErrorMessage(error, SLOT_TAKEN_MESSAGE), { cause: error });
     throw new Error(getErrorMessage(error, 'Error al agendar la cita.'), { cause: error });

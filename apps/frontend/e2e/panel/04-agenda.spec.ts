@@ -35,8 +35,7 @@ test.describe('Panel Web — Agenda clínica, filtros, reserva manual, conflicto
     await search.fill('');
 
     // Filtro por veterinario
-    const vetSelect = page.locator('select').filter({ hasText: 'Todos los Veterinarios' });
-    // [FIX-N4] Las opciones llegan del catálogo (GET /v1/catalog/vets del mock).
+    const vetSelect = page.getByLabel('Filtrar por veterinario');
     await expect(vetSelect.locator('option[value="v2"]')).toHaveCount(1);
     await vetSelect.selectOption('v2');
     await expect(simbaCard).toBeVisible();
@@ -44,7 +43,7 @@ test.describe('Panel Web — Agenda clínica, filtros, reserva manual, conflicto
     await vetSelect.selectOption('all');
 
     // Filtro por estado
-    const statusSelect = page.locator('select').filter({ hasText: 'Todos los Estados' });
+    const statusSelect = page.getByLabel('Filtrar por estado');
     await statusSelect.selectOption('confirmada');
     await expect(perlitaCard).toBeVisible();
     await expect(simbaCard).toHaveCount(0);
@@ -56,47 +55,44 @@ test.describe('Panel Web — Agenda clínica, filtros, reserva manual, conflicto
     await expect(perlitaCard).toBeVisible();
   });
 
-  test('permite agendar cita manual y muestra alerta HTTP 409 ante conflicto de horario (BR-5)', async ({
+  test('permite agendar cita manual con bloques reales y muestra alerta HTTP 409 ante conflicto (BR-5)', async ({
     page,
   }) => {
     const today = todayDateInput();
 
-    // 1. Reserva válida en horario libre (12:00 - 12:30 para v1)
-    await page.getByRole('button', { name: '+ Agendar Cita' }).click();
-    await expect(page.getByRole('heading', { name: /Reserva Telefónica/i })).toBeVisible();
+    // 1. Reserva válida en horario libre (12:00 - 12:30 para v1, mascota Polo de Owner One)
+    await page.getByRole('button', { name: /agendar cita/i }).click();
+    const modal = page.locator('.vc-modal');
+    await expect(modal.getByRole('heading', { name: 'Agendar cita' })).toBeVisible();
 
-    await page.getByPlaceholder('Ej. Perlita').fill('Toby');
-    await page.getByPlaceholder('Ej. María González').fill('Owner Three');
-    await page.getByPlaceholder('+56 9 8765 4321').fill('+56933333333');
-    // [FIX-N4] Veterinario y especialidad vienen del catálogo y ya no tienen valor por defecto.
-    await page.getByLabel('Veterinario').selectOption('v1');
-    await page.getByLabel('Especialidad').selectOption('esp1');
-    await page.getByLabel('Fecha').fill(today);
-    await page.getByLabel('Hora Inicio').fill('12:00');
-    await page.getByLabel('Hora Fin').fill('12:30');
-    await page.getByRole('button', { name: 'Guardar Reserva' }).click();
+    await modal.getByRole('button', { name: /Owner One/i }).click();
+    await modal.getByLabel('Paciente (Mascota)').selectOption('33333333-3333-3333-3333-333333333331');
+    await modal.getByLabel('Especialidad').selectOption('esp1');
+    await modal.getByLabel('Veterinario').selectOption('v1');
+    await modal.getByLabel('Fecha').fill(today);
+    await modal.getByRole('button', { name: /12:00/i }).click();
+    await modal.getByRole('button', { name: 'Guardar reserva' }).click();
 
     await expect(
-      page.locator('[class*="eventCard"]').filter({ hasText: /Medicina General - Toby/i }),
+      page.locator('[class*="eventCard"]').filter({ hasText: /Medicina General - Polo/i }),
     ).toBeVisible();
 
     // 2. Intentar reservar sobre bloque ocupado (09:00 - 09:30 para v1) -> 409 BR-5
-    await page.getByRole('button', { name: '+ Agendar Cita' }).click();
-    await page.getByPlaceholder('Ej. Perlita').fill('Duplicado');
-    await page.getByPlaceholder('Ej. María González').fill('Cliente Conflicto');
-    await page.getByPlaceholder('+56 9 8765 4321').fill('+56944444444');
-    await page.getByLabel('Veterinario').selectOption('v1');
-    await page.getByLabel('Especialidad').selectOption('esp1');
-    await page.getByLabel('Fecha').fill(today);
-    await page.getByLabel('Hora Inicio').fill('09:00');
-    await page.getByLabel('Hora Fin').fill('09:30');
-    await page.getByRole('button', { name: 'Guardar Reserva' }).click();
+    await page.getByRole('button', { name: /agendar cita/i }).click();
+    const conflictModal = page.locator('.vc-modal');
+    await conflictModal.getByRole('button', { name: /Owner One/i }).click();
+    await conflictModal.getByLabel('Paciente (Mascota)').selectOption('33333333-3333-3333-3333-333333333331');
+    await conflictModal.getByLabel('Especialidad').selectOption('esp1');
+    await conflictModal.getByLabel('Veterinario').selectOption('v1');
+    await conflictModal.getByLabel('Fecha').fill(today);
+    await conflictModal.getByRole('button', { name: /09:00/i }).click();
+    await conflictModal.getByRole('button', { name: 'Guardar reserva' }).click();
 
-    await expect(page.getByRole('alert')).toContainText(/Conflicto de Horario \(HTTP 409\)/i);
-    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(conflictModal.getByRole('alert')).toContainText(/Conflicto de horario \(HTTP 409\)/i);
+    await conflictModal.getByRole('button', { name: 'Cancelar' }).click();
   });
 
-  test('permite marcar una cita como realizada y cancelar otra desde el modal de detalle', async ({
+  test('permite marcar una cita como realizada y cancelar otra con confirmación desde el detalle', async ({
     page,
   }) => {
     const perlitaCard = page.locator('[class*="eventCard"]').filter({ hasText: /Consulta General - Perlita/i });
@@ -106,12 +102,13 @@ test.describe('Panel Web — Agenda clínica, filtros, reserva manual, conflicto
     await perlitaCard.click();
     await expect(page.getByRole('button', { name: 'Marcar Realizada' })).toBeVisible();
     await page.getByRole('button', { name: 'Marcar Realizada' }).click();
-    await expect(perlitaCard).toContainText(/09:00 - 09:30 \| realizada/i);
+    await expect(perlitaCard).toContainText(/09:00 - 09:30 \| Realizada/i);
 
-    // Cancelar Simba
+    // Cancelar Simba con confirmación inline
     await simbaCard.click();
     await expect(page.getByRole('button', { name: 'Cancelar Cita' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancelar Cita' }).click();
-    await expect(simbaCard).toContainText(/10:30 - 11:00 \| cancelada/i);
+    await page.getByRole('button', { name: 'Confirmar cancelación' }).click();
+    await expect(simbaCard).toContainText(/10:30 - 11:00 \| Cancelada/i);
   });
 });

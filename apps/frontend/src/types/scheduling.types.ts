@@ -10,6 +10,8 @@ export type SlotStatus = "libre" | "reservado" | "bloqueado";
 export interface CalendarEvent {
   id: string;
   slotId?: string;
+  petId?: string;
+  clientId?: string;
   title: string;
   patientName: string;
   clientName: string;
@@ -23,6 +25,13 @@ export interface CalendarEvent {
   status: AppointmentStatus | "bloqueado";
   isAllDay?: boolean;
   color?: string;
+  blockReason?: string;
+  blockNotes?: string | null;
+}
+
+export interface AvailabilityBlock {
+  startTime: string;
+  endTime: string;
 }
 
 export interface VetOption {
@@ -36,13 +45,11 @@ export interface SpecialtyOption {
   name: string;
 }
 
+/** Cuerpo real de POST /v1/scheduling/appointments (CreateCitaDto). */
 export interface NewBookingPayload {
-  patientName: string;
-  clientName: string;
-  phone: string;
-  vetId: string;
+  petId: string;
+  vetUserId: string;
   specialtyId: string;
-  date: string; // YYYY-MM-DD
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
+  /** ISO 8601 con zona horaria, ej. "2026-12-03T09:00:00-03:00". */
+  startTime: string;
 }
