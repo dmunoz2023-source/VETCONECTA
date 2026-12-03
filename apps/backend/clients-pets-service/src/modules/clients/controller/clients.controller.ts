@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -19,6 +20,7 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -82,7 +84,7 @@ export class ClientsController {
     description: 'Solo reception o admin (FR-5, UC-05).',
   })
   @ApiCreatedResponse({ description: 'Cliente creado exitosamente.', schema: { example: CLIENT_EXAMPLE } })
-  @ApiConflictResponse({ description: 'El RUT ya se encuentra registrado.' })
+  @ApiConflictResponse({ description: 'El RUT ya se encuentra registrado, o es de un cliente dado de baja.' })
   @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: cuerpo o parámetros inválidos.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no puede crear clientes (BR-14).', schema: ERROR_RESPONSE_SCHEMA })
@@ -262,5 +264,26 @@ export class ClientsController {
     @Body() updateClientDto: UpdateClientDto,
   ) {
     return this.clientsService.update(clientId, updateClientDto);
+  }
+
+  /** [X5] DELETE /v1/clients/:id: baja lógica, nunca borrado físico. */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Dar de baja un cliente',
+    description:
+      'Solo admin. Baja lógica (active = false), sin borrar la ficha. Se rechaza si tiene mascotas ' +
+      'activas. No modifica citas ni cuenta de usuario. Es idempotente.',
+  })
+  @ApiParam({ name: 'id', description: 'UUID del cliente.' })
+  @ApiNoContentResponse({ description: 'Cliente dado de baja.' })
+  @ApiBadRequestResponse({ description: 'UUID inválido.' })
+  @ApiUnauthorizedResponse({ description: 'Token inválido o ausente.' })
+  @ApiForbiddenResponse({ description: 'Rol sin permisos.' })
+  @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
+  @ApiConflictResponse({ description: 'El cliente tiene mascotas activas.' })
+  async deleteClient(@Param('id', ParseUUIDPipe) clientId: string): Promise<void> {
+    await this.clientsService.deactivate(clientId);
   }
 }

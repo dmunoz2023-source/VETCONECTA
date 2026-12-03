@@ -1,0 +1,15 @@
+.page {
+  text-align: left;
+  color: var(--text);
+}
+
+/* "Mostrar inactivas" filter of the patient list (admin only). */
+.filterToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}

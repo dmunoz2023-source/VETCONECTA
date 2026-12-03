@@ -46,7 +46,7 @@ si se salta la interfaz.
 
 | Paso | Qué se hace | Qué se debe ver |
 | --- | --- | --- |
-| 1 | Clientes → **Nuevo cliente** con un RUT nuevo | **⚠ Hoy responde 500**: `POST /v1/clients` falla porque la columna `user_id` es obligatoria y el panel no la envía. Alternativa: usar un cliente del seed (p. ej. el dueño de Polo y Luna) |
+| 1 | Clientes → **Nuevo cliente** con un RUT nuevo | El cliente se crea y aparece en el directorio. No tiene cuenta para iniciar sesión (su `userId` es un UUID generado, sin usuario asociado). Con un RUT repetido responde 409 |
 | 2 | Volver a crear un cliente con **un RUT que ya existe** (p. ej. `12.345.678-9`) | Error claro: el RUT ya está registrado (409). Sí funciona |
 | 3 | En un cliente del seed, crear una mascota con fecha de nacimiento | La ficha muestra la **edad calculada**, no guardada (BR-2) |
 | 4 | Buscar al cliente por RUT, nombre y teléfono | La búsqueda responde al instante |

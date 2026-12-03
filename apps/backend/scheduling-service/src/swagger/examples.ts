@@ -26,7 +26,7 @@ export const APPOINTMENT_CANCELLED_EXAMPLE = {
 export const APPOINTMENT_COMPLETED_EXAMPLE = { ...APPOINTMENT_EXAMPLE, status: 'completed' };
 
 export const APPOINTMENTS_PAGE_EXAMPLE = {
-  data: [APPOINTMENT_EXAMPLE],
+  data: [{ ...APPOINTMENT_EXAMPLE, rated: false }],
   meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
 };
 

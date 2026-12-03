@@ -23,7 +23,7 @@ servicio comprueba que el recurso pertenezca al usuario del token (BR-8, BR-12):
 | FR-2 | Ver mascotas y carnet digital con edad (UC-02) | clients-pets + clinical | `GET /v1/pets/:id`, `GET /v1/clinical/pets/:petId/carnet` (acepta `?page=&limit=` y devuelve el total en `X-Total-Count`) | `/pets/:id` (ficha de la mascota) y `/pets/:id/clinical-history` (carnet en línea de tiempo con filtro por tipo) | develop (I2) |
 | FR-3 | Reservar hora (UC-03) | scheduling (+ catalog, clients-pets) | `GET /v1/scheduling/availability`, `POST /v1/scheduling/appointments`, `PATCH /v1/scheduling/appointments/:id/cancel`, `GET /v1/scheduling/appointments/me` | `/agend` | develop. El JWT del dueño ya trae `clientId`: puede ver sus citas y reservar una hora que entregue la disponibilidad (probado; una segunda reserva de la misma hora responde 409). **Limitación:** la agenda del panel pide `GET /v1/scheduling/appointments`, que no existe (404) |
 | FR-4 | Recordatorios push 24 h antes (UC-04) | notifications (programa scheduling) | internos `POST` y `DELETE /internal/reminders` (H1); públicos `POST /v1/notifications/devices`, `DELETE /v1/notifications/devices/:token`, `GET /v1/notifications/me`, `PATCH /v1/notifications/:id/read` (H2) | — (la app móvil) | rutas internas: develop (H1). Rutas públicas: rama `feat/H2-notifications-engine` |
-| FR-5 | Gestionar clientes y fichas de mascotas (UC-05) | clients-pets | `GET`/`POST /v1/clients`, `GET`/`PATCH /v1/clients/:id`, `POST /v1/pets`, `PATCH`/`DELETE /v1/pets/:id` | `/clients`, `/pets`, `/pets/nueva`, `/pets/:id/editar` | develop, **con limitación**: `POST /v1/clients` responde 500 si no se envía `userId` (la columna `user_id` es `NOT NULL` y nada la rellena); un RUT repetido sí responde 409. El panel además llama a `DELETE /v1/clients/:id`, que no existe |
+| FR-5 | Gestionar clientes y fichas de mascotas (UC-05) | clients-pets | `GET`/`POST /v1/clients`, `GET`/`PATCH`/`DELETE /v1/clients/:id`, `POST /v1/pets`, `PATCH`/`DELETE /v1/pets/:id` | `/clients`, `/pets`, `/pets/nueva`, `/pets/:id/editar` | develop (X3, X5): un RUT repetido o de un cliente dado de baja responde 409; la baja (`DELETE`, solo admin) se rechaza con 409 si el cliente tiene mascotas activas. Un cliente creado desde el panel recibe un `userId` generado (#80), sin usuario asociado, así que no puede iniciar sesión |
 | FR-6 | Registrar eventos clínicos (UC-06) | clinical | `POST /v1/clinical/events`, `PUT /v1/clinical/events/:id` | `/pets/:id/clinical-event` | develop (I2: formulario por pasos, solo para el veterinario), con una limitación: `petId` debe ser un UUID v4, y las mascotas del seed no lo son (responden 400; se registra sin problema sobre mascotas creadas desde la API) |
 | FR-7 | Gestionar disponibilidad y agenda (UC-07) | scheduling (+ catalog) | `/v1/scheduling/vets/:vetId/schedules` y `/blocks` (GET, POST, PATCH, DELETE), `/v1/catalog/specialties`, `/v1/catalog/vets/:vetId/specialties` | `/agend`; `/config` (L1) | API: develop. La agenda del panel responde 404 (ver FR-3). Pantalla de configuración: rama `feat/L1-configuracion-agenda` |
 | FR-8 | Consultar historial clínico (UC-08) | clinical | `GET /v1/clinical/pets/:petId/history` | `/pets/:id/clinical-history` | API: develop (F3: eventos y citas pasadas, con filtros por tipo y fecha). El panel muestra hoy el carnet; la vista detallada con gráfico de peso queda pendiente (L3) |
@@ -70,6 +70,7 @@ documenta en Swagger sus códigos de error y un ejemplo de respuesta.
 | `POST /v1/clients` | reception, admin | Crea un cliente; 409 si el RUT ya existe. Ver la limitación de FR-5 |
 | `GET /v1/clients/:id` | reception, admin, vet | Ficha del cliente con sus mascotas; con `?includeInactive=true` el admin recibe también las dadas de baja (#102) |
 | `PATCH /v1/clients/:id` | reception, admin | Actualiza un cliente |
+| `DELETE /v1/clients/:id` | admin | Baja lógica (X5): 204; 409 si el cliente tiene mascotas activas; idempotente. No toca citas ni la cuenta de usuario |
 | `PUT /v1/clients/:id` | owner\* | Edita los datos de contacto propios, validando que `:id` sea el cliente del token (403 si es otro) |
 | `GET /v1/clients/me` | owner | Perfil del dueño autenticado |
 | `PUT /v1/clients/me`, `PATCH /v1/clients/me` | owner | Edita correo y teléfono; RUT o nombre responden 403 (BR-15); correo repetido, 409 |
@@ -127,10 +128,8 @@ panel, Mobile y la demo no se sorprendan.
 
 | Problema | Efecto | Dónde se corrige |
 | --- | --- | --- |
-| `POST /v1/clients` no recibe `userId` y la columna `user_id` es `NOT NULL` | Crear un cliente desde el panel responde 500 | `clients-pets-service` (F1/D4.2) |
 | La agenda del panel llama a `GET /v1/scheduling/appointments` | Responde 404 y la agenda queda vacía (DEF-M1-002) | `scheduling-service` y panel |
 | El panel envía `realizada` y `no_asistio` | La API solo acepta `completed` y `no_show`: responde 400 | Panel |
-| El panel llama a `DELETE /v1/clients/:id` | La ruta no existe (404) | Panel o `clients-pets-service` |
 | Los ids del seed no son UUID v4 | `POST /v1/clinical/events` rechaza las mascotas del seed con 400 | DTO de eventos clínicos |
 
 ## 4. Diferencias entre el diseño y lo implementado

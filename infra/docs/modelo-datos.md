@@ -59,7 +59,7 @@ erDiagram
   CLIENTS ||--o{ PETS : "tiene (BR-1)"
   CLIENTS {
     uuid id PK
-    uuid user_id UK "ref. auth_db.users"
+    uuid user_id UK "nullable (X3); ref. auth_db.users"
     citext rut UK
     varchar first_name
     varchar last_name
