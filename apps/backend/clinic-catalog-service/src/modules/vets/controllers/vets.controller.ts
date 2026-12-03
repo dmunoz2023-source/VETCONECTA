@@ -5,6 +5,7 @@ import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
 import { RolesGuard } from '@app/shared/guards/roles.guard';
 import { GetVetsQueryDto } from '../dto/get-vets-query.dto';
 import { VetsService } from '../services/vets.service';
+import { ApiErrors, UNAUTHORIZED } from '../../../swagger/api-errors';
 
 /** [G1] Alimenta el paso de elegir veterinario al reservar (UC-03). */
 @ApiTags('catalog')
@@ -31,6 +32,7 @@ export class VetsController {
       ],
     },
   })
+  @ApiErrors({ 400: 'VALIDATION_ERROR: specialtyId no tiene formato UUID.', 401: UNAUTHORIZED })
   findActive(@Query() query: GetVetsQueryDto) {
     return this.vetsService.findActive(query.specialtyId);
   }
