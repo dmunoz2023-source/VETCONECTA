@@ -66,23 +66,10 @@ export class AuthController {
   @ApiOperation({
     summary: 'Iniciar sesión',
     description:
-      'Público. Valida correo electrónico o RUT y contraseña y devuelve los datos del usuario ' +
-      'junto con un accessToken firmado (15 min) y un refreshToken (7 días) (FR-1, FR-13, BR-14).',
+      'Público. Sirve tanto a dueños como a personal clínico (FR-1, FR-13, BR-14). ' +
+      'Emite accessToken (15m) y refreshToken (7d).',
   })
-  @ApiOkResponse({
-    description: 'Inicio de sesión correcto.',
-    schema: {
-      example: {
-        id: '55555555-5555-5555-5555-555555555551',
-        email: 'veterinario@vetconecta.cl',
-        role: 'vet',
-        status: 'active',
-        accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-        refreshToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-        expiresIn: 900,
-      },
-    },
-  })
+  @ApiOkResponse({ description: 'Sesión iniciada correctamente.' })
   @ApiBadRequestResponse({ description: 'Cuerpo mal formado o campos inválidos.' })
   @ApiUnauthorizedResponse({ description: 'Credenciales inválidas.' })
   @ApiTooManyRequestsResponse({ description: 'Límite de intentos de login excedido.' })

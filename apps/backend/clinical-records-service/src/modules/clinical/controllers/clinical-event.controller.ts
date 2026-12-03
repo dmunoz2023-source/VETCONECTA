@@ -80,7 +80,7 @@ export class ClinicalEventController {
   @ApiOperation({
     summary: 'Editar un evento clínico',
     description:
-      'Un veterinario puede incluir una lista de treatments para reemplazar los existentes; una lista vacía los elimina. Si se omite treatments, se conservan. Un administrador puede editar el evento, pero no definir tratamientos.',
+      'Un veterinario puede incluir una lista de treatments para reemplazar la pauta vigente (los anteriores se marcan con active = false para conservar el histórico y sus dosis); una lista vacía desactiva los vigentes. Si se omite treatments, se conservan. Un administrador puede editar el evento, pero no definir tratamientos.',
   })
   @ApiParam({ name: 'id', description: 'UUID del evento clínico' })
   @ApiOkResponse({ description: 'Evento clínico actualizado.' })
@@ -136,7 +136,7 @@ export class ClinicalEventController {
 
   @Get('pets/:petId/treatments')
   @HttpCode(HttpStatus.OK)
-  @Roles('owner', 'vet', 'reception')
+  @Roles('owner', 'vet', 'reception', 'admin')
   @ApiOperation({
     summary: 'Consultar la pauta de tratamiento de una mascota',
     description:

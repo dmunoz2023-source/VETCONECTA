@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  createProxyMiddleware,
-  fixRequestBody,
-  Options,
-} from 'http-proxy-middleware';
+import { createProxyMiddleware, Options } from 'http-proxy-middleware';
 import { Request, Response } from 'express';
 import { ClientRequest, IncomingMessage } from 'http';
 import { PROXY_ROUTES_CONFIG } from '../config/proxy.config';
@@ -51,9 +47,14 @@ export class ProxyService {
             }
           }
 
-          // 2. Reenviar cuerpos que Express ya consumió antes del proxy
+          // 2. Resolver bloqueo de POST/PATCH: re-escribir req.body si Express lo parseó
           const expressReq = req as Request;
-          fixRequestBody(proxyReq, expressReq);
+          if (expressReq.body && Object.keys(expressReq.body).length > 0) {
+            const bodyData = JSON.stringify(expressReq.body);
+            proxyReq.setHeader('Content-Type', 'application/json');
+            proxyReq.setHeader('Content-Length', Buffer.byteLength(bodyData));
+            proxyReq.write(bodyData);
+          }
         },
         error: (err: any, req: any, res: any) => {
           const expressRes = res as Response;

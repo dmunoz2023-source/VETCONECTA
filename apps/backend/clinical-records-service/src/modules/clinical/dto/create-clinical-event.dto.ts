@@ -26,6 +26,7 @@ export enum ClinicalEventType {
 
 export class CreateClinicalEventDto {
   @ApiProperty({ description: 'UUID de la mascota', format: 'uuid' })
+  // Se valida formato hexadecimal 8-4-4-4-12 en lugar de @IsUUID('4') porque los UUID del seed no son estrictamente v4.
   @Matches(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i, {
     message: 'El ID de la mascota debe tener formato UUID',
   })

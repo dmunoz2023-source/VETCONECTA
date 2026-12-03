@@ -137,8 +137,15 @@ export class ClinicalEventRepository {
       }
 
       if (treatments !== undefined) {
-        if (updatedEvent.treatments?.length) {
-          await manager.remove(TreatmentEntity, updatedEvent.treatments);
+        const hasActiveTreatments = updatedEvent.treatments?.some(
+          (treatment) => treatment.active !== false,
+        );
+        if (hasActiveTreatments) {
+          await manager.update(
+            TreatmentEntity,
+            { clinicalEventId: updatedEvent.id, active: true },
+            { active: false },
+          );
         }
         updatedEvent.treatments = treatments.length
           ? await manager.save(
@@ -182,7 +189,7 @@ export class ClinicalEventRepository {
     };
 
     await manager.query(
-      `INSERT INTO public.audit_log
+      `INSERT INTO clinical.audit_log
         (actor_user_id, action, entity, entity_id, data)
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
       [

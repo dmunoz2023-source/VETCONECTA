@@ -13,6 +13,7 @@ describe('ClinicalEventRepository K1 treatments', () => {
     })),
     findOne: jest.fn(),
     save: jest.fn(),
+    update: jest.fn(),
     remove: jest.fn(),
     query: jest.fn().mockResolvedValue(undefined),
     getRepository: jest.fn(),
@@ -89,16 +90,17 @@ describe('ClinicalEventRepository K1 treatments', () => {
     );
     expect(result.treatments).toHaveLength(1);
     expect(manager.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO public.audit_log'),
+      expect.stringContaining('INSERT INTO clinical.audit_log'),
       expect.any(Array),
     );
   });
 
-  it('replaces treatments atomically during event updates', async () => {
+  it('deactivates active treatments and saves new ones atomically during event updates', async () => {
     const existingTreatment = {
       id: 'treatment-old',
       clinicalEventId: EVENT_ID,
       petId: PET_ID,
+      active: true,
     };
     manager.findOne.mockResolvedValue({
       id: EVENT_ID,
@@ -145,9 +147,12 @@ describe('ClinicalEventRepository K1 treatments', () => {
       [treatment],
     );
 
-    expect(manager.remove).toHaveBeenCalledWith(TreatmentEntity, [
-      existingTreatment,
-    ]);
+    expect(manager.remove).not.toHaveBeenCalled();
+    expect(manager.update).toHaveBeenCalledWith(
+      TreatmentEntity,
+      { clinicalEventId: EVENT_ID, active: true },
+      { active: false },
+    );
     expect(manager.save).toHaveBeenCalledWith(TreatmentEntity, [
       expect.objectContaining({ ...treatment, clinicalEventId: EVENT_ID }),
     ]);
@@ -160,11 +165,12 @@ describe('ClinicalEventRepository K1 treatments', () => {
     ]);
   });
 
-  it('clears treatments atomically when the update sends an empty list', async () => {
+  it('deactivates active treatments atomically without deleting when the update sends an empty list', async () => {
     const existingTreatment = {
       id: 'treatment-old',
       clinicalEventId: EVENT_ID,
       petId: PET_ID,
+      active: true,
     };
     manager.findOne.mockResolvedValue({
       id: EVENT_ID,
@@ -197,11 +203,74 @@ describe('ClinicalEventRepository K1 treatments', () => {
       [],
     );
 
-    expect(manager.remove).toHaveBeenCalledWith(TreatmentEntity, [
-      existingTreatment,
-    ]);
+    expect(manager.remove).not.toHaveBeenCalled();
+    expect(manager.update).toHaveBeenCalledWith(
+      TreatmentEntity,
+      { clinicalEventId: EVENT_ID, active: true },
+      { active: false },
+    );
     expect(result?.treatments).toEqual([]);
     expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips deactivation when existing treatments are already inactive during event updates', async () => {
+    const inactiveTreatment = {
+      id: 'treatment-inactive',
+      clinicalEventId: EVENT_ID,
+      petId: PET_ID,
+      active: false,
+    };
+    manager.findOne.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      treatments: [inactiveTreatment],
+      vaccinationDetails: null,
+    });
+    manager.save.mockImplementation(async (entity: unknown, value: unknown) => {
+      if (entity === ClinicalEventEntity) {
+        return value;
+      }
+      return (value as Record<string, unknown>[]).map((treatment) => ({
+        ...treatment,
+        id: 'treatment-new',
+      }));
+    });
+    const treatment: NewTreatment = {
+      petId: PET_ID,
+      medication: 'Medication C',
+      dose: '2 ml',
+      route: 'oral',
+      frequencyHours: 24,
+      durationDays: 7,
+      startDate: new Date('2026-11-30T12:00:00.000Z'),
+      instructions: null,
+      active: true,
+    };
+
+    const result = await clinicalEventRepository.update(
+      EVENT_ID,
+      {
+        petId: PET_ID,
+        type: 'consultation',
+        date: new Date('2026-11-30T12:00:00.000Z'),
+        weightKg: 4.5,
+        temperatureC: null,
+        reason: null,
+        diagnosis: 'Diagnosis',
+        notes: 'Clinical notes',
+        nextCheckup: null,
+      },
+      'vet-1',
+      undefined,
+      [treatment],
+    );
+
+    expect(manager.remove).not.toHaveBeenCalled();
+    expect(manager.update).not.toHaveBeenCalled();
+    expect(manager.save).toHaveBeenCalledWith(TreatmentEntity, [
+      expect.objectContaining({ ...treatment, clinicalEventId: EVENT_ID }),
+    ]);
+    expect(result?.treatments).toHaveLength(1);
   });
 
   it('filters treatments outside their active date window unless history was requested', async () => {
