@@ -137,3 +137,39 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Detalles de interfaz comunes a todo el panel. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+table,
+.vc-stat-value,
+.vc-pagination,
+.vc-calendar-grid {
+  font-variant-numeric: tabular-nums;
+}
+::selection {
+  background: var(--accent-bg-light);
+  color: var(--text-h);
+}
+/* Foco visible con teclado en enlaces y botones; los campos marcan su contenedor. */
+:where(a, button, summary):focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+button:not(:disabled):active {
+  scale: 0.96;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
