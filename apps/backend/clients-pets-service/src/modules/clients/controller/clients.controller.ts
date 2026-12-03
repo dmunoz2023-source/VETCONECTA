@@ -75,7 +75,7 @@ export class ClientsController {
     description: 'Solo reception o admin (FR-5, UC-05).',
   })
   @ApiCreatedResponse({ description: 'Cliente creado exitosamente.' })
-  @ApiConflictResponse({ description: 'El RUT ya se encuentra registrado.' })
+  @ApiConflictResponse({ description: 'El RUT ya se encuentra registrado, o es de un cliente dado de baja.' })
   async createClient(@Body() createClientDto: CreateClientDto) {
     return this.clientsService.create(createClientDto);
   }
@@ -254,8 +254,8 @@ export class ClientsController {
   @ApiOperation({
     summary: 'Dar de baja un cliente',
     description:
-      'Solo admin. Baja lógica (active = false), sin borrar la ficha. No modifica sus mascotas, ' +
-      'citas ni cuenta de usuario. Es idempotente.',
+      'Solo admin. Baja lógica (active = false), sin borrar la ficha. Se rechaza si tiene mascotas ' +
+      'activas. No modifica citas ni cuenta de usuario. Es idempotente.',
   })
   @ApiParam({ name: 'id', description: 'UUID del cliente.' })
   @ApiNoContentResponse({ description: 'Cliente dado de baja.' })
@@ -263,6 +263,7 @@ export class ClientsController {
   @ApiUnauthorizedResponse({ description: 'Token inválido o ausente.' })
   @ApiForbiddenResponse({ description: 'Rol sin permisos.' })
   @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
+  @ApiConflictResponse({ description: 'El cliente tiene mascotas activas.' })
   async deleteClient(@Param('id', ParseUUIDPipe) clientId: string): Promise<void> {
     await this.clientsService.deactivate(clientId);
   }

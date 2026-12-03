@@ -41,16 +41,19 @@ export class ClientsRepository {
       .getOne();
   }
 
-  async findByRut(rut: string): Promise<ClientEntity | null> {
+  /** Busca clientes activos; [X5] `includeInactive` suma los dados de baja. */
+  async findByRut(rut: string, { includeInactive = false } = {}): Promise<ClientEntity | null> {
     const cleanRut = rut.trim().replace(/[\.\-\s]/g, '').toUpperCase();
     if (!cleanRut) {
       return null;
     }
-    return this.repo
+    const query = this.repo
       .createQueryBuilder('client')
-      .where("UPPER(REPLACE(REPLACE(TRIM(client.rut), '.', ''), '-', '')) = :cleanRut", { cleanRut })
-      .andWhere('client.active = true')
-      .getOne();
+      .where("UPPER(REPLACE(REPLACE(TRIM(client.rut), '.', ''), '-', '')) = :cleanRut", { cleanRut });
+    if (!includeInactive) {
+      query.andWhere('client.active = true');
+    }
+    return query.getOne();
   }
 
   async findAll(options: { search?: string; page: number; limit: number }) {
