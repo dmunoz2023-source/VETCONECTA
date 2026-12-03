@@ -27,7 +27,7 @@ describe('VetsService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    repo.findById.mockResolvedValue({ userId: VET, active: true });
+    repo.findById.mockResolvedValue({ userId: VET, firstName: 'Ana', lastName: 'Soto', active: true });
     repo.findSpecialties.mockResolvedValue([specialty]);
     repo.hasSpecialty.mockResolvedValue(false);
     specialties.findById.mockResolvedValue(specialty);
@@ -67,6 +67,9 @@ describe('VetsService', () => {
 
     await expect(service.getSummary(VET)).resolves.toEqual({
       userId: VET,
+      // [F3] El historial clínico muestra el nombre del veterinario.
+      firstName: 'Ana',
+      lastName: 'Soto',
       active: true,
       specialties: [{ id: 'e1', name: 'Vacunación', durationMinutes: 15 }],
     });
