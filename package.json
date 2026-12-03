@@ -14,6 +14,8 @@
     "dev:gateway": "npm run start --prefix apps/backend/api-gateway",
     "dev:microservices": "concurrently \"npm run start --prefix apps/backend/auth-service\" \"npm run start --prefix apps/backend/clients-pets-service\" \"npm run start --prefix apps/backend/clinic-catalog-service\" \"npm run start --prefix apps/backend/clinical-records-service\" \"npm run start --prefix apps/backend/notifications-service\" \"npm run start --prefix apps/backend/scheduling-service\"",
     "test": "npm test --workspaces --passWithNoTests",
+    "test:cov": "npm run test:cov --workspaces --if-present",
+    "test:report": "node scripts/test-report.js",
     "test:e2e": "npm run test:e2e --workspace=frontend",
     "test:e2e:deployed": "npm run test:e2e:deployed --workspace=frontend"
   },

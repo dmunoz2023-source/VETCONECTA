@@ -8,7 +8,8 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/apps/backend/api-gateway/src/main.js",
-    "test": "jest --config test/jest-unit.json"
+    "test": "jest --config test/jest-unit.json",
+    "test:cov": "jest --config test/jest-unit.json --coverage --json --outputFile=coverage/test-results.json"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",

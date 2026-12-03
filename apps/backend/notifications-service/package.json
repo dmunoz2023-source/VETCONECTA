@@ -9,6 +9,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/apps/backend/notifications-service/src/main.js",
     "test": "jest",
+    "test:cov": "jest --coverage --json --outputFile=coverage/test-results.json",
     "test:integration": "jest --runInBand --testRegex=.*[.]e2e-spec[.]ts$"
   },
   "dependencies": {
