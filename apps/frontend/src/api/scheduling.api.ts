@@ -81,15 +81,31 @@ type ApiAppointmentDto = Partial<CalendarEventDto> & {
   vetUserId?: string;
 };
 
-/** [FIX-M1] Pasa los nombres de campo de la API a los que usa el calendario. */
+/** Título de la tarjeta cuando la API todavía no envía nombres (DEF-M1-002, punto 2). */
+const DEFAULT_TITLE = 'Cita';
+
+/**
+ * [FIX-M1] Pasa los nombres de campo de la API a los que usa el calendario.
+ * La API aún no envía title, patientName, clientName, vetName ni phone: quedan como
+ * texto vacío (no undefined) para que el buscador y el detalle no fallen.
+ */
 function fromApiAppointment(dto: ApiAppointmentDto): CalendarEventDto {
   const { startTime, endTime, vetUserId, ...rest } = dto;
   return {
     ...rest,
-    start: startTime ?? dto.start,
-    end: endTime ?? dto.end,
-    vetId: vetUserId ?? dto.vetId,
-  } as CalendarEventDto;
+    id: dto.id ?? '',
+    title: dto.title || DEFAULT_TITLE,
+    patientName: dto.patientName ?? '',
+    clientName: dto.clientName ?? '',
+    phone: dto.phone ?? '',
+    vetName: dto.vetName ?? '',
+    specialtyId: dto.specialtyId ?? '',
+    specialtyName: dto.specialtyName ?? '',
+    vetId: vetUserId ?? dto.vetId ?? '',
+    start: startTime ?? dto.start ?? '',
+    end: endTime ?? dto.end ?? '',
+    status: dto.status ?? '',
+  };
 }
 
 /** GET /v1/scheduling/appointments: citas de la agenda del panel (FR-9). */
