@@ -26,6 +26,7 @@ import { RolesGuard } from '@app/shared/guards/roles.guard';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { AppointmentsService } from '../services/appointments.service';
 import { GetCitasQueryDto } from '../dto/get-citas-query.dto';
+import { ListAppointmentsQueryDto } from '../dto/list-appointments-query.dto';
 import { CreateCitaDto } from '../dto/create-cita.dto';
 import { UpdateEstadoDto } from '../dto/update-estado.dto';
 
@@ -44,12 +45,18 @@ export class AppointmentsController {
   @UseGuards(JwtHeadersGuard, RolesGuard)
   @Roles('vet', 'reception', 'admin')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Listar todas las citas', description: 'Solo vet, reception y admin. Devuelve todas las citas de la base.' })
-  @ApiOkResponse({ description: 'Listado de todas las citas.' })
+  @ApiOperation({
+    summary: 'Listar citas de la agenda',
+    description:
+      'Solo vet, reception y admin. Filtros opcionales por veterinario, especialidad, estado y rango [from, to). ' +
+      'Devuelve como máximo 500 citas, de la más reciente a la más antigua.',
+  })
+  @ApiOkResponse({ description: 'Listado de citas en { data }.' })
+  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: filtro con formato inválido.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no es vet, reception ni admin.', schema: ERROR_RESPONSE_SCHEMA })
-  async findAll() {
-    return this.appointmentsService.findAll();
+  async findAll(@Query() query: ListAppointmentsQueryDto) {
+    return this.appointmentsService.findAll(query);
   }
 
   @Get('me')

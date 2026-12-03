@@ -18,6 +18,7 @@ import { GetCitasQueryDto } from '../dto/get-citas-query.dto';
 import { CreateCitaDto } from '../dto/create-cita.dto';
 import { FinalStatus } from '../dto/update-estado.dto';
 import { PastAppointmentsQueryDto } from '../dto/past-appointments-query.dto';
+import { ListAppointmentsQueryDto } from '../dto/list-appointments-query.dto';
 
 /** Estados en los que una cita ocupa el horario del veterinario. */
 export const ACTIVE_STATUSES = ['booked', 'confirmed'] as const;
@@ -47,9 +48,21 @@ export class AppointmentsService {
     private readonly availability: AvailabilityPort,
   ) {}
 
-  /** [FIX-M1] GET /v1/scheduling/appointments: todas las citas de la base, con sus IDs de veterinario, cliente y mascota. */
-  async findAll() {
-    return { data: await this.appointmentsRepository.findAll() };
+  /**
+   * [FIX-M1] GET /v1/scheduling/appointments: citas de la agenda del panel, con sus IDs de
+   * veterinario, cliente y mascota. Filtros opcionales por veterinario, especialidad,
+   * estado y rango [from, to) sobre el inicio de la cita.
+   */
+  async findAll(query: ListAppointmentsQueryDto = {}) {
+    const { vetId, specialtyId, status, from, to } = query;
+    const data = await this.appointmentsRepository.findAll({
+      vetUserId: vetId,
+      specialtyId,
+      status,
+      from: from ? new Date(from) : undefined,
+      toExclusive: to ? new Date(to) : undefined,
+    });
+    return { data };
   }
 
   async findMyCitas(clientId: string | undefined, query: GetCitasQueryDto) {
