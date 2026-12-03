@@ -104,4 +104,32 @@ describe('ClientsPetsClient [F2]', () => {
       await expect(client.assertPetOwnership(PET_ID, USER_ID)).rejects.toThrow(ServiceUnavailableException);
     });
   });
+
+  describe('getPetOwnerId', () => {
+    it('devuelve el userId del dueño cuando existe', async () => {
+      http.get.mockReturnValue(of({ status: 200, data: { userId: USER_ID } }));
+
+      await expect(client.getPetOwnerId(PET_ID)).resolves.toBe(USER_ID);
+      expect(http.get).toHaveBeenCalledWith(
+        `http://clients:3002/internal/pets/${PET_ID}/owner`,
+        expect.any(Object),
+      );
+    });
+
+    it('devuelve null cuando el cliente no tiene cuenta móvil asociada (user_id NULL)', async () => {
+      http.get.mockReturnValue(of({ status: 200, data: { userId: null } }));
+
+      await expect(client.getPetOwnerId(PET_ID)).resolves.toBeNull();
+    });
+
+    it('mascota inexistente (404) -> NotFoundException', async () => {
+      respondWith(404);
+      await expect(client.getPetOwnerId(PET_ID)).rejects.toThrow(NotFoundException);
+    });
+
+    it('respuesta sin campo userId -> 503', async () => {
+      http.get.mockReturnValue(of({ status: 200, data: {} }));
+      await expect(client.getPetOwnerId(PET_ID)).rejects.toThrow(ServiceUnavailableException);
+    });
+  });
 });

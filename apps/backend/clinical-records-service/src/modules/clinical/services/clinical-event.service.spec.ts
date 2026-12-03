@@ -4,9 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
-import { ClinicalEventType, CreateClinicalEventDto, UpdateClinicalEventDto } from '../dto/create-clinical-event.dto';
-import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
+import { NotificationsClient } from '../clients/notifications.client';
+import {
+  ClinicalEventType,
+  CreateClinicalEventDto,
+  UpdateClinicalEventDto,
+} from '../dto/create-clinical-event.dto';
+import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
 import { ClinicalEventService } from './clinical-event.service';
 
 describe('ClinicalEventService K1 treatment regimens', () => {
@@ -62,15 +67,43 @@ describe('ClinicalEventService K1 treatment regimens', () => {
   const clientsPetsClient = {
     assertPetExists: jest.fn(),
     assertPetOwnership: jest.fn(),
+    getPetOwnerId: jest.fn(),
   };
+  const notificationsClient = { create: jest.fn() };
   let service: ClinicalEventService;
 
   beforeEach(() => {
     jest.resetAllMocks();
+    notificationsClient.create.mockResolvedValue(undefined);
     service = new ClinicalEventService(
       repository as unknown as ClinicalEventRepository,
       clientsPetsClient as unknown as ClientsPetsClient,
+      notificationsClient as unknown as NotificationsClient,
     );
+  });
+
+  it('creates a vaccine reminder for the pet owner', async () => {
+    repository.save.mockResolvedValue({ id: EVENT_ID });
+    clientsPetsClient.getPetOwnerId.mockResolvedValue(owner.sub);
+
+    await service.create(
+      clinicalEventDto({
+        type: ClinicalEventType.VACCINE,
+        vaccineName: 'Rabies',
+        batch: 'R-1',
+        boosterDate: '2027-11-30',
+        diagnosis: undefined,
+        nextCheckup: undefined,
+      }),
+      vet.sub,
+    );
+
+    expect(notificationsClient.create).toHaveBeenCalledWith({
+      userId: owner.sub,
+      petId: PET_ID,
+      title: 'Próxima dosis de Rabies',
+      body: 'La próxima dosis de Rabies está programada para el 2027-11-30.',
+    });
   });
 
   it('saves multiple treatments with the event and English API field names', async () => {
@@ -322,7 +355,9 @@ describe('ClinicalEventService [F2]', () => {
   const petsClient = {
     assertPetExists: jest.fn(),
     assertPetOwnership: jest.fn(),
+    getPetOwnerId: jest.fn(),
   };
+  const notificationsClient = { create: jest.fn() };
   let service: ClinicalEventService;
 
   beforeEach(() => {
@@ -330,10 +365,13 @@ describe('ClinicalEventService [F2]', () => {
     jest.useFakeTimers({ now: new Date('2026-11-09T12:00:00Z'), doNotFake: ['nextTick'] });
     petsClient.assertPetExists.mockResolvedValue(undefined);
     petsClient.assertPetOwnership.mockResolvedValue(undefined);
+    petsClient.getPetOwnerId.mockResolvedValue('owner-user-1');
+    notificationsClient.create.mockResolvedValue(undefined);
     repo.save.mockImplementation(async (data, actor, vaccination) => ({ id: 'e1', ...data, vaccination }));
     service = new ClinicalEventService(
       repo as unknown as ClinicalEventRepository,
       petsClient as unknown as ClientsPetsClient,
+      notificationsClient as unknown as NotificationsClient,
     );
   });
 
@@ -389,6 +427,15 @@ describe('ClinicalEventService [F2]', () => {
         { vaccine: 'Rabia', batch: 'L-123', boosterDate: '2027-11-01' },
         [],
       );
+    });
+
+    it('vacuna con cliente sin cuenta móvil (userId = null): guarda la vacuna y omite el aviso', async () => {
+      petsClient.getPetOwnerId.mockResolvedValue(null);
+
+      await expect(service.create(vaccine(), VET_ID)).resolves.toBeDefined();
+
+      expect(repo.save).toHaveBeenCalledTimes(1);
+      expect(notificationsClient.create).not.toHaveBeenCalled();
     });
 
     it('mascota inexistente -> 404 y no se guarda nada', async () => {
