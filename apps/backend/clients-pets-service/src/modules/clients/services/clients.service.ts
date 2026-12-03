@@ -19,6 +19,7 @@ import { CreateClientDto } from '../dto/create-client.dto';
 import { UpdateClientDto } from '../dto/update-client.dto';
 import { UpdateClientProfileDto } from '../dto/update-client-profile.dto';
 import { PetsService, PetVisibility } from '../../pets/services/pets.service';
+import { randomUUID } from 'crypto';
 
 const ALLOWED_OWNER_PROFILE_FIELDS = new Set(['email', 'phone']);
 
@@ -53,7 +54,11 @@ export class ClientsService {
         `El RUT ${createClientDto.rut} ya se encuentra registrado (UC-05 A1).`,
       );
     }
-    return this.clientsRepository.create(createClientDto);
+    // `user_id` es NOT NULL y único: si el panel no envía uno, se genera un UUID propio.
+    return this.clientsRepository.create({
+      ...createClientDto,
+      userId: createClientDto.userId ?? randomUUID(),
+    });
   }
 
   /** Cliente con sus mascotas; las dadas de baja solo con `includeInactive`. */

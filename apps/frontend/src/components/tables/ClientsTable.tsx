@@ -10,7 +10,7 @@ interface ClientsTableProps {
   error: string | null;
   pagination: TablePaginationProps;
   onEdit: (client: Client) => void;
-  onDelete: (client: Client) => void;
+  onDelete?: (client: Client) => void;
   onAddPet?: (client: Client) => void;
 }
 

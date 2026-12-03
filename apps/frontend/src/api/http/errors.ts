@@ -29,6 +29,14 @@ export function getErrorBody(error: unknown): Partial<ApiErrorResponse> | null {
   return (error.response?.data as Partial<ApiErrorResponse> | undefined) ?? null;
 }
 
+/** Código de regla de negocio que el backend agrega al final del mensaje, p. ej. " (BR-14)". */
+const BUSINESS_RULE_CODE = /\s*\(BR-\d+\)/g;
+
+/** Quita los códigos "(BR-N)": son referencias internas y no deben verse en pantalla. */
+function stripRuleCodes(text: string): string {
+  return text.replace(BUSINESS_RULE_CODE, '');
+}
+
 function nonEmptyStrings(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((part): part is string => typeof part === 'string' && part.trim() !== '');
@@ -38,14 +46,15 @@ function nonEmptyStrings(value: unknown): string[] {
  * Mensaje legible del formato de error común (`message`), o `fallback` si no viene.
  * Si trae `details` (campos que fallaron, VALIDATION_ERROR) se agregan al mensaje.
  * Los 400 de class-validator traen `message` como lista: se unen en un solo texto.
+ * Se oculta el código de regla de negocio "(BR-N)" que agrega el backend.
  */
 export function getErrorMessage(error: unknown, fallback: string): string {
   const body = getErrorBody(error);
   const message = body?.message;
   if (typeof message === 'string' && message.trim()) {
     const details = nonEmptyStrings(body?.details);
-    return details.length ? `${message} ${details.join('. ')}` : message;
+    return stripRuleCodes(details.length ? `${message} ${details.join('. ')}` : message);
   }
   const parts = nonEmptyStrings(message);
-  return parts.length ? parts.join(' ') : fallback;
+  return parts.length ? stripRuleCodes(parts.join(' ')) : fallback;
 }

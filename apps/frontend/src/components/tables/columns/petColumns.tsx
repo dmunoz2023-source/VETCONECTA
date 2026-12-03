@@ -1,25 +1,30 @@
 import { Eye } from "lucide-react";
 import type { Pet } from "../../../types/pet.types";
+import SpeciesIcon from "../../common/SpeciesIcon";
 import { formatSex, formatSpecies } from "../../../utils/petLabels";
 import IconButton from "../../common/IconButton";
 import StatusBadge from "../../common/StatusBadge";
 import type { TableColumn } from "../DataTable";
+import css from "./petColumns.module.css";
 
 interface PetColumnActions {
   onView: (pet: Pet) => void;
 }
 
-/** Columnas de la tabla de pacientes. La acción "Ver ficha" la entrega la página. */
+/** Columns of the patients table. The "view file" action is provided by the page. */
 export const getPetColumns = ({ onView }: PetColumnActions): TableColumn<Pet>[] => [
   {
     key: "name",
     header: "Paciente",
-    // Con «Mostrar inactivas» (solo admin) la tabla mezcla activas e inactivas: se marcan las dadas de baja.
     render: (p) => (
-      <span className="vc-pet-name-cell">
+      <div className={css.pet}>
+        <span className={css.avatar}>
+          <SpeciesIcon species={p.species} />
+        </span>
         <span className="vc-pet-name">{p.name}</span>
-        {!p.active && <StatusBadge label="Inactivo" className="vc-badge-inactive" />}
-      </span>
+        {/* With "Mostrar inactivas" (admin only) the table mixes active and inactive pets: the deactivated ones are marked. */}
+        {!p.active && <StatusBadge label="Inactivo" className={css.inactive} />}
+      </div>
     ),
   },
   { key: "species", header: "Especie", render: (p) => formatSpecies(p.species) },
@@ -42,11 +47,11 @@ export const getPetColumns = ({ onView }: PetColumnActions): TableColumn<Pet>[] 
       ),
   },
   {
-    key: "acciones",
+    key: "actions",
     header: "",
     render: (p) => (
       <div className="vc-row-actions">
-        <IconButton label={`Ver ficha de ${p.name}`} onClick={() => onView(p)}>
+        <IconButton label={`Ver ficha de ${p.name}`} text="Ver ficha" onClick={() => onView(p)}>
           <Eye size={16} />
         </IconButton>
       </div>
