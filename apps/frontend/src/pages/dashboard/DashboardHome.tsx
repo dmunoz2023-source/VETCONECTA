@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
 import { Calendar, PawPrint, Wallet, SlidersHorizontal, MoreVertical } from "lucide-react";
 import type { ReactNode } from "react";
-import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import PageHeader from "../../components/common/PageHeader/PageHeader";
 import StatCard from "../../components/common/StatCard";
+import StatusText from "../../components/feedback/StatusText";
 import MiniCalendar from "../../components/dashboard/MiniCalendar";
 import WeeklyActivityChart from "../../components/dashboard/WeeklyActivityChart";
 import AppointmentsTable from "../../components/tables/AppointmentsTable";
-import { useAppointments } from "../../hooks/useAppointments";
-import { useDashboardStats } from "../../hooks/useDashboardStats";
+import { useAppointments } from "../../hooks/scheduling/useAppointments";
+import { useDashboardStats } from "../../hooks/dashboard/useDashboardStats";
+import { ROUTES } from "../../utils/navigation";
 import "./DashboardHome.css";
 
 // Icono por tarjeta de métrica (los datos vienen del hook, el icono es visual).
@@ -21,7 +22,7 @@ const STAT_ICONS: Record<string, ReactNode> = {
 
 export default function DashboardHome() {
   const { data: appointments, loading, error } = useAppointments();
-  const { stats, weeklyActivity } = useDashboardStats();
+  const dashboard = useDashboardStats();
   const today = new Date();
 
   return (
@@ -29,19 +30,23 @@ export default function DashboardHome() {
       <PageHeader
         title="Panel de Control"
         description="Resumen de actividad diaria, métricas principales y agenda de consultas."
-        actions={
-          <>
-            <Button>Exportar Reporte</Button>
-            <Button variant="primary">+ Nuevo Registro</Button>
-          </>
-        }
       />
 
-      <div className="vc-stats-row">
-        {stats.map(({ id, label, value, trend, tone }) => (
-          <StatCard key={id} icon={STAT_ICONS[id]} label={label} value={value} trend={trend} tone={tone} />
-        ))}
-      </div>
+      {dashboard.loading ? (
+        <StatusText>Cargando métricas...</StatusText>
+      ) : dashboard.error ? (
+        <p className="vc-modal-error" role="alert">
+          {dashboard.error}
+        </p>
+      ) : dashboard.stats.length === 0 ? (
+        <StatusText>Aún no hay métricas para mostrar.</StatusText>
+      ) : (
+        <div className="vc-stats-row">
+          {dashboard.stats.map(({ id, label, value, trend, tone }) => (
+            <StatCard key={id} icon={STAT_ICONS[id]} label={label} value={value} trend={trend} tone={tone} />
+          ))}
+        </div>
+      )}
 
       <div className="vc-dash-grid">
         <Card
@@ -56,13 +61,15 @@ export default function DashboardHome() {
         >
           <AppointmentsTable appointments={appointments} loading={loading} error={error} />
           <div className="vc-table-footer">
-            <Link to="/agenda">Ver todas las citas del mes →</Link>
+            <Link to={ROUTES.agend}>Ver todas las citas en la agenda →</Link>
           </div>
         </Card>
 
         <div>
           <MiniCalendar date={today} selectedDay={today.getDate()} />
-          <WeeklyActivityChart data={weeklyActivity} subtitle="Pacientes atendidos esta semana" />
+          {dashboard.weeklyActivity.length > 0 && (
+            <WeeklyActivityChart data={dashboard.weeklyActivity} subtitle="Pacientes atendidos esta semana" />
+          )}
         </div>
       </div>
     </div>

@@ -10,6 +10,7 @@
 # =============================================================================
 dist/
 build/
+coverage/
 *.tsbuildinfo
 *.js.map
 *.map
@@ -44,6 +45,14 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
+# Credenciales de Firebase / Google
+*firebase-adminsdk*.json
+firebase-credentials*.json
+serviceAccount*.json
+
 # Archivos de documentación
 /*.md
 !README.md
+
+coverage/
+infra/load-tests/resultados-*.json

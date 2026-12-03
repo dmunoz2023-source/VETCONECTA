@@ -6,11 +6,12 @@ import PageHeader from "../../components/common/PageHeader/PageHeader";
 import SearchInput from "../../components/common/SearchInput";
 import ConfirmDialog from "../../components/feedback/ConfirmDialog";
 import ClientsTable from "../../components/tables/ClientsTable";
-import { useClientDialogs } from "../../hooks/useClientDialogs";
-import { useClients } from "../../hooks/useClients";
-import { usePermissions } from "../../hooks/usePermissions";
-import { useSearchPagination } from "../../hooks/useSearchPagination";
+import { useClientDialogs } from "../../hooks/clients/useClientDialogs";
+import { useClients } from "../../hooks/clients/useClients";
+import { usePermissions } from "../../hooks/auth/usePermissions";
+import { useSearchPagination } from "../../hooks/common/useSearchPagination";
 import type { Client } from "../../types/client.types";
+import { ROUTES } from "../../utils/navigation";
 import ClientFormModal from "./ClientFormModal";
 import "./ClientsPage.css";
 
@@ -28,8 +29,8 @@ export default function ClientsPage() {
   const navigate = useNavigate();
   const can = usePermissions();
 
-  // Abre el alta de mascota con este cliente ya elegido como dueño (UC-05, paso 2).
-  const handleAddPet = (client: Client) => navigate(`/mascotas/nueva?clientId=${client.id}`);
+  // Opens the new pet form with this client already chosen as the owner (UC-05, step 2).
+  const handleAddPet = (client: Client) => navigate(`${ROUTES.petNew}?clientId=${client.id}`);
 
   return (
     <div className="vc-dashboard">
@@ -57,7 +58,7 @@ export default function ClientsPage() {
           loading={loading}
           error={error}
           onEdit={form.openEdit}
-          onDelete={remove.ask}
+          onDelete={can("deactivateClient") ? remove.ask : undefined}
           onAddPet={can("createPet") ? handleAddPet : undefined}
           pagination={{ page, pageSize: PAGE_SIZE, total, itemLabel: "clientes", onPageChange: setPage }}
         />
@@ -70,7 +71,7 @@ export default function ClientsPage() {
       {remove.client && (
         <ConfirmDialog
           title="Eliminar cliente"
-          message={`¿Dar de baja a ${remove.client.firstName} ${remove.client.lastName}? Dejará de aparecer en el directorio.`}
+          message={`¿Dar de baja a ${remove.client.firstName} ${remove.client.lastName}? Dejará de aparecer en el directorio. Si tiene mascotas activas, primero hay que darlas de baja.`}
           error={dialogError}
           onCancel={remove.cancel}
           onConfirm={remove.confirm}

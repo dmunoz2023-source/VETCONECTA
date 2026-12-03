@@ -1,0 +1,15 @@
+/* Complementa los estilos base .vc-modal: alto máximo, texto a la izquierda y botones parejos. */
+.vc-modal {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  text-align: left;
+}
+.vc-modal:focus {
+  outline: none;
+}
+.vc-modal-actions {
+  flex-wrap: wrap;
+}
+.vc-modal-actions .vc-btn {
+  white-space: nowrap;
+}

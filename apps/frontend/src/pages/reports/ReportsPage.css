@@ -1,0 +1,196 @@
+/* [L2] Panel de reportes. Las variables --vc-* llevan respaldo porque el panel no las define. */
+
+.vc-reports section {
+  margin-bottom: 28px;
+}
+.vc-reports section > h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 2px;
+}
+.vc-reports .vc-card {
+  border-color: var(--vc-border, var(--border));
+  margin-bottom: 16px;
+}
+
+.vc-report-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--vc-text-muted, var(--text));
+}
+
+.vc-report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.vc-report-filters .vc-field {
+  min-width: 170px;
+}
+.vc-report-filters .vc-btn {
+  /* Alinea el botón con los controles, que tienen una etiqueta arriba. */
+  margin-top: 23px;
+}
+.vc-report-filters .vc-btn:disabled {
+  cursor: default;
+}
+
+.vc-reports .vc-field > input,
+.vc-reports .vc-field > select {
+  border: 1px solid var(--vc-border, var(--border));
+}
+
+.vc-report-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  column-gap: 16px;
+}
+.vc-report-wide {
+  grid-column: 1 / -1;
+}
+@media (max-width: 900px) {
+  .vc-report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vc-report-hero {
+  margin-top: 12px;
+  font-size: 48px;
+  line-height: 1.15;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.vc-report-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.vc-report-kpi {
+  background: #fff;
+  border: 1px solid var(--vc-border, var(--border));
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.vc-report-kpi dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--vc-text-muted, var(--text));
+}
+.vc-report-kpi dd {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+.vc-report-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.vc-report-legend {
+  color: var(--text-h);
+  font-size: 13px;
+}
+
+.vc-report-details {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.vc-report-details summary {
+  cursor: pointer;
+  color: var(--accent-secondary);
+  font-weight: 600;
+}
+.vc-report-details .vc-table-wrap {
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+/* DashboardHome.css pone en negrita la cuarta columna (la hora); aquí todas son cifras. */
+.vc-reports .vc-table td:nth-child(4) {
+  font-weight: 400;
+}
+
+.vc-report-comments {
+  list-style: none;
+}
+.vc-report-comments li {
+  padding: 10px 0;
+  border-top: 1px solid var(--vc-border, var(--border));
+}
+.vc-report-comments li:first-child {
+  border-top: none;
+}
+.vc-report-comments p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+.vc-report-comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--vc-text-muted, var(--text));
+}
+.vc-report-stars {
+  color: #b45309;
+  letter-spacing: 1px;
+}
+
+.vc-report-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #b91c1c;
+}
+.vc-report-stale {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+/* Filtros agrupados en su propia franja y texto secundario legible. */
+.vc-report-filters {
+  padding: 14px 16px;
+  border: 1px solid var(--vc-border, var(--border));
+  border-radius: 14px;
+  background: #fff;
+}
+/* Limpiar filtros se lee siempre; activo toma el color de la marca. */
+.vc-report-filters .vc-btn {
+  border: 1px solid var(--accent-secondary);
+  background: #fff;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.vc-report-filters .vc-btn:disabled {
+  border-color: #cbd5e1;
+  color: var(--text);
+  opacity: 1;
+}
+.vc-report-note,
+.vc-report-kpi dt,
+.vc-report-comment-head {
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .vc-report-filters .vc-field,
+  .vc-report-filters .vc-btn {
+    width: 100%;
+  }
+  .vc-report-filters .vc-btn {
+    margin-top: 0;
+  }
+}

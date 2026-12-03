@@ -1,5 +1,5 @@
-import { Search, Bell, LogOut } from "lucide-react";
-import { useAuth } from "../../../hooks/useAuth";
+import { LogOut } from "lucide-react";
+import { useAuth } from "../../../hooks/auth/useAuth";
 import { formatRole, getInitials } from "../../../utils/formatters";
 import IconButton from "../IconButton";
 
@@ -11,13 +11,7 @@ export default function Header() {
 
   return (
     <header className="vc-header">
-      <div className="vc-search">
-        <Search size={16} />
-        <input type="text" placeholder="Buscar pacientes, clientes, fichas..." />
-      </div>
-
       <div className="vc-header-actions">
-        <Bell size={20} />
         {user && (
           <>
             <div className="vc-avatar">{getInitials(user.email)}</div>

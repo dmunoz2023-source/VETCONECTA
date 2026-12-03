@@ -13,6 +13,7 @@
   border-radius: 10px;
   padding: 9px 14px;
   width: 260px;
+  max-width: 100%;
   color: var(--vc-text-muted);
 }
 .vc-clients-search input {
@@ -112,4 +113,14 @@
   background: #fef2f2;
   color: #b91c1c;
   font-size: 14px;
+}
+
+.vc-clients-search:focus-within {
+  border-color: var(--accent-secondary);
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 1px;
+}
+.vc-page-btn {
+  min-width: 36px;
+  min-height: 36px;
 }

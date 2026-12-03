@@ -8,6 +8,8 @@
   --other-bg: #F8FAFC;
   --accent: #C3469D;
   --accent-secondary: #8E4EDB;
+  /* Darker shade of the secondary accent: text buttons such as "back" need more contrast than the main purple. */
+  --accent-dark: #5B2A9E;
   --accent-bg: #8E4EDB;
   --accent-bg-light: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
@@ -16,6 +18,16 @@
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
   --transition-05-ease: 0.5s ease;
+
+  /* Alias --vc-*: los usan tablas, tarjetas, paginación y el minicalendario.
+     Se definían en DashboardLayout.css y quedaron sin definir al cambiar el tema,
+     así que apuntan a la paleta actual (sin ellos, p. ej., el día de hoy del minicalendario no se veía). */
+  --vc-primary: var(--accent-secondary);
+  --vc-primary-light: var(--accent-bg-light);
+  --vc-bg: var(--bg);
+  --vc-text: var(--text-h);
+  --vc-text-muted: var(--text);
+  --vc-border: var(--border);
 
   --sans: 'Inter', Roboto, sans-serif, system-ui, 'Segoe UI';
   --heading: 'Inter', Roboto, sans-serif, system-ui, 'Segoe UI';
@@ -124,4 +136,121 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+/* Detalles de interfaz comunes a todo el panel. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+table,
+.vc-stat-value,
+.vc-pagination,
+.vc-calendar-grid {
+  font-variant-numeric: tabular-nums;
+}
+::selection {
+  background: var(--accent-bg-light);
+  color: var(--text-h);
+}
+/* Foco visible con teclado en enlaces y botones; los campos marcan su contenedor. */
+:where(a, button, summary):focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+button:not(:disabled):active {
+  scale: 0.96;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Solo en celular cada fila pasa a ser una tarjeta; en el resto se mantiene la tabla. */
+.vc-table-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 440px) {
+  .vc-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .vc-table,
+  .vc-table tbody {
+    display: block;
+  }
+  /* Tarjeta compacta: tantas columnas como quepan, etiqueta sobre su valor. */
+  .vc-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    align-items: start;
+    gap: 12px 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .vc-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vc-table tbody td:first-child,
+  .vc-table tbody td[colspan],
+  .vc-table tbody td:has(.vc-row-actions) {
+    grid-column: 1 / -1;
+  }
+  .vc-table tbody td[data-label]:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+/* Las acciones de cada fila bajan de línea antes de salirse, y el buscador no excede su espacio. */
+.vc-table .vc-row-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 400px) {
+  .vc-dash-actions,
+  .vc-clients-search {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  [class*="vc_dash_actions"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Anchos intermedios: la tabla se compacta antes de necesitar desplazamiento. */
+@container (min-width: 441px) and (max-width: 860px) {
+  .vc-table-wrap .vc-table th,
+  .vc-table-wrap .vc-table td {
+    padding-inline: 6px;
+  }
+  .vc-table-wrap .vc-table th {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .vc-table-wrap .vc-table .vc-row-actions button {
+    white-space: nowrap;
+  }
 }

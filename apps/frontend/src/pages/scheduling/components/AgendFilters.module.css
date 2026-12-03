@@ -1,40 +1,87 @@
-.container {
+.card {
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.controlsRow {
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   justify-content: space-between;
-  background-color: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 16px;
-  box-shadow: var(--shadow);
 }
 
+/* En tablet el buscador ocupa su propia fila en vez de encogerse hasta desaparecer. */
 .searchBox {
-  flex: 1;
-  max-width: 400px;
+  flex: 1 1 260px;
+  max-width: 380px;
 }
 
-.searchInput,
-.selectInput {
+.searchBox :global(.vc-clients-search) {
   width: 100%;
-  background-color: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  color: var(--text-h);
-  font-family: var(--sans);
-  font-size: 0.875rem;
-  outline: none;
-  transition: border-color 0.2s ease;
-}
-
-.searchInput:focus,
-.selectInput:focus {
-  border-color: var(--accent);
 }
 
 .filterGroup {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.selectInput {
+  background-color: #fff;
+  border: 1px solid var(--vc-border);
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: var(--text-h);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  min-width: 170px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.selectInput:hover {
+  border-color: var(--accent-secondary);
+}
+
+.selectInput:focus {
+  border-color: var(--accent-secondary);
+  box-shadow: 0 0 0 3px var(--accent-bg-light);
+}
+
+.resetBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--vc-border);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--vc-text-muted);
+  font-weight: 500;
+}
+
+.legendDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }

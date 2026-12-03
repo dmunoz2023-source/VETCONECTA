@@ -1,4 +1,4 @@
-import { useLoginForm } from '../../hooks/useLoginForm';
+import { useLoginForm } from '../../hooks/auth/useLoginForm';
 import type { AuthUser } from '../../types/auth.types';
 import LoginField from './LoginField';
 
@@ -19,7 +19,7 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
       )}
 
       <LoginField
-        label="Email"
+        label="Correo electrónico"
         type="email"
         autoComplete="username"
         placeholder="veterinario@clinica.cl"
@@ -33,7 +33,6 @@ export default function LoginForm({ onSuccess }: LoginFormProps) {
         label="Contraseña"
         type="password"
         autoComplete="current-password"
-        placeholder="••••••••"
         value={values.password}
         error={fieldError('password')}
         onChange={(value) => setValue('password', value)}

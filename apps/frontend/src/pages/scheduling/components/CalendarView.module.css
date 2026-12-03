@@ -1,189 +1,191 @@
-.calendarContainer {
-  background-color: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  font-family: var(--sans);
-  color: var(--text);
+.calendarCard {
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: 14px;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
   gap: 12px;
   flex-wrap: wrap;
 }
 
 .headerLeft {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .title {
-  margin: 0;
-  font-size: 1.25rem;
+  margin: 0 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
   font-family: var(--heading);
   color: var(--text-h);
   text-transform: capitalize;
 }
 
-.addBtn {
-  background-color: var(--accent);
-  color: #ffffff;
-  border: none;
-  border-radius: 20px;
-  padding: 8px 16px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-}
-
-.addBtn:hover {
-  opacity: 0.9;
-}
-
-.secondaryBtn,
-.navBtn {
-  background-color: var(--code-bg);
-  color: var(--text-h);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
 .navGroup {
   display: flex;
+  align-items: center;
   gap: 4px;
 }
 
-.navBtn {
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .viewSwitcher {
-  background-color: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 20px;
+  background-color: var(--other-bg);
+  border: 1px solid var(--vc-border);
+  border-radius: 10px;
   padding: 3px;
-  display: flex;
+  display: inline-flex;
   gap: 2px;
 }
 
 .viewSwitcher button {
   background: transparent;
   border: none;
-  color: var(--text);
+  color: var(--vc-text-muted);
   padding: 6px 14px;
-  border-radius: 16px;
-  font-size: 0.85rem;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.viewSwitcher button:hover {
+  color: var(--text-h);
 }
 
 .viewSwitcher .activeView {
   background-color: var(--accent-bg-light);
-  color: var(--accent);
+  color: var(--accent-secondary);
+}
+
+.calendarScroll {
+  overflow-x: auto;
+  border: 1px solid var(--vc-border);
+  border-radius: 12px;
+  background-color: #fff;
+}
+
+.calendarInner {
+  width: 100%;
+}
+
+.weekMinWidth {
+  min-width: 720px;
 }
 
 .daysHeader {
   display: grid;
-  grid-template-columns: 60px repeat(7, 1fr);
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 8px;
+  border-bottom: 1px solid var(--vc-border);
+  padding: 10px 0;
+  background-color: var(--other-bg);
 }
 
 .weekBadge {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--text);
-  background-color: var(--other-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  color: var(--accent-dark);
+  background-color: var(--accent-bg-light);
+  border-radius: 999px;
   margin: auto;
-  padding: 2px 8px;
+  padding: 2px 10px;
 }
 
 .dayColHeader {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+.dayColHeader:hover {
+  background-color: var(--accent-bg-light);
 }
 
 .dayName {
-  font-size: 0.75rem;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--text);
+  color: var(--vc-text-muted);
 }
 
 .dayNumber {
-  font-size: 0.95rem;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-h);
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 50%;
 }
 
 .todayNumber {
-  background-color: var(--accent-bg-light);
-  color: var(--accent);
-  border-radius: 50%;
+  background-color: var(--accent-secondary);
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .allDayRow {
   display: grid;
-  grid-template-columns: 60px 1fr;
-  border-bottom: 1px solid var(--border);
-  min-height: 38px;
+  border-bottom: 1px solid var(--vc-border);
+  min-height: 36px;
+  background-color: #faf5ff;
 }
 
 .allDayLabel {
-  font-size: 0.75rem;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--accent-dark);
   display: flex;
   align-items: center;
-  padding-left: 6px;
-}
-
-.allDayGrid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  justify-content: flex-end;
+  padding-right: 8px;
 }
 
 .allDayCell {
-  border-left: 1px solid var(--border);
-  padding: 2px 4px;
+  border-left: 1px solid var(--vc-border);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .allDayCard {
-  background-color: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  color: var(--accent);
-  font-size: 0.75rem;
-  border-radius: 4px;
-  padding: 2px 6px;
+  width: 100%;
+  text-align: left;
+  background-color: var(--accent-bg-light);
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 8px,
+    rgba(142, 78, 219, 0.08) 8px,
+    rgba(142, 78, 219, 0.08) 16px
+  );
+  border: 1px solid rgba(142, 78, 219, 0.35);
+  color: var(--accent-dark);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 3px 8px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -192,8 +194,8 @@
 
 .gridBody {
   display: grid;
-  grid-template-columns: 60px 1fr;
-  height: 540px;
+  grid-template-columns: 64px 1fr;
+  max-height: 580px;
   overflow-y: auto;
   position: relative;
 }
@@ -201,60 +203,105 @@
 .timeColumn {
   display: flex;
   flex-direction: column;
+  background-color: var(--other-bg);
 }
 
 .timeSlotLabel {
-  height: 60px;
-  font-size: 0.75rem;
-  color: var(--text);
+  height: 64px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--vc-text-muted);
   text-align: right;
-  padding-right: 8px;
-  transform: translateY(-8px);
+  padding: 4px 10px 0 0;
+  border-bottom: 1px solid var(--vc-border);
+  box-sizing: border-box;
 }
 
 .daysGrid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
   position: relative;
 }
 
 .dayColumn {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--vc-border);
   position: relative;
-  height: calc(13 * 60px);
 }
 
 .gridHourSlot {
-  height: 60px;
-  border-bottom: 1px solid var(--border);
+  display: block;
+  width: 100%;
+  height: 64px;
+  border-bottom: 1px solid var(--vc-border);
   box-sizing: border-box;
+}
+
+.gridHourBtn {
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.gridHourBtn:hover {
+  background-color: rgba(142, 78, 219, 0.05);
+}
+
+.nowLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--accent);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.nowDot {
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--accent);
 }
 
 .eventCard {
   position: absolute;
-  left: 3px;
-  right: 3px;
-  border-radius: 6px;
+  border-radius: 8px;
   border-left: 3px solid var(--accent);
-  border-top: 1px solid var(--accent-border);
-  border-right: 1px solid var(--accent-border);
-  border-bottom: 1px solid var(--accent-border);
-  padding: 4px 6px;
-  font-size: 0.75rem;
+  border-top: 1px solid var(--vc-border);
+  border-right: 1px solid var(--vc-border);
+  border-bottom: 1px solid var(--vc-border);
+  padding: 4px 7px;
+  font-size: 12px;
   overflow: hidden;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  gap: 1px;
   z-index: 2;
-  transition: transform 0.1s ease;
+  box-sizing: border-box;
+  transition:
+    box-shadow 0.12s ease,
+    transform 0.12s ease;
 }
 
-.eventCard:hover {
-  transform: scale(1.01);
+.eventCard:hover,
+.eventCard:focus-visible {
+  box-shadow: 0 4px 10px rgba(17, 24, 39, 0.12);
+  transform: translateY(-1px);
+  outline: none;
+  z-index: 4;
 }
 
 .eventTitle {
+  /* [N4] DEF-M1-007: en citas de 30 min el flex lo comprimía hasta height 0. */
+  flex-shrink: 0;
   font-weight: 600;
   color: var(--text-h);
   white-space: nowrap;
@@ -263,6 +310,17 @@
 }
 
 .eventTime {
-  font-size: 0.7rem;
-  color: var(--text);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eventVet {
+  font-size: 11px;
+  color: var(--vc-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

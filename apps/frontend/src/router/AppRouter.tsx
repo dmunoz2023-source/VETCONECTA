@@ -1,17 +1,25 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import DashboardLayout from "../layouts/DashboardLayout";
 import PlaceholderPage from "../components/common/PlaceholderPage";
 import DashboardHome from "../pages/dashboard/DashboardHome";
 import ClientsPage from "../pages/clients/ClientsPage";
+import ClinicalEventPage from "../pages/clinical/ClinicalEventPage";
+import ClinicalHistoryPage from "../pages/clinical/ClinicalHistoryPage";
 import PetDetailPage from "../pages/pets/PetDetailPage";
 import PetFormPage from "../pages/pets/PetFormPage";
 import PetsPage from "../pages/pets/PetsPage";
 import { rolesFor } from "../utils/permissions";
 import Login from "../pages/auth/Login";
-import { useAuth } from "../hooks/useAuth";
+import { useAuth } from "../hooks/auth/useAuth";
 import ProtectedRoute from "./ProtectedRoute";
 import { AgendPage } from "../pages/scheduling/AgendPage";
+import AgendaConfigPage from "../pages/scheduling/config/AgendaConfigPage";
 import { ROUTES } from "../utils/navigation";
+import StatusText from "../components/feedback/StatusText";
+
+// [L2] Se carga aparte: solo admin entra y es la única pantalla que usa Recharts.
+const ReportsPage = lazy(() => import("../pages/reports/ReportsPage"));
 
 /**
  * Pantalla de login: con sesión activa redirige al panel; al iniciar sesión
@@ -55,16 +63,29 @@ export default function AppRouter() {
             
             <Route path={ROUTES.petDetail} element={<PetDetailPage />} />
             
-            {/* TODO (I2): reemplazar por el formulario de evento clínico y el carnet */}
             <Route element={<ProtectedRoute allowedRoles={rolesFor("registerClinicalEvent")} />}>
-              <Route path={ROUTES.petAttention} element={<PlaceholderPage title="Registrar evento clinico" />} />
+              <Route path={ROUTES.petClinicalEvent} element={<ClinicalEventPage />} />
             </Route>
-            
-            <Route path={ROUTES.petHistory} element={<PlaceholderPage title="Historial clinico" />} />
+
+            <Route element={<ProtectedRoute allowedRoles={rolesFor("viewClinicalHistory")} />}>
+              <Route path={ROUTES.petClinicalHistory} element={<ClinicalHistoryPage />} />
+            </Route>
             
             {/* Módulos Principales */}
             <Route path={ROUTES.agend} element={<AgendPage />} />
-            <Route path={ROUTES.reports} element={<PlaceholderPage title="Reportes" />} />
+            <Route element={<ProtectedRoute allowedRoles={rolesFor("manageAgenda")} />}>
+              <Route path={ROUTES.agendaConfig} element={<AgendaConfigPage />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={rolesFor("viewReports")} />}>
+              <Route
+                path={ROUTES.reports}
+                element={
+                  <Suspense fallback={<StatusText>Cargando...</StatusText>}>
+                    <ReportsPage />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route path={ROUTES.history} element={<PlaceholderPage title="Historial Clínico" />} />
             <Route path={ROUTES.config} element={<PlaceholderPage title="Configuración" />} />
           </Route>

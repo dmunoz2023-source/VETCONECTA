@@ -2,14 +2,21 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  /* En pantallas angostas las acciones bajan debajo del título en vez de apretarlo. */
+  flex-wrap: wrap;
+  gap: 12px 16px;
   margin-bottom: 20px;
+}
+
+.vc_dash_header > div:first-child {
+  flex: 1 1 280px;
 }
 
 .vc_dash_header h1 {
   font-size: 1.6rem;
   line-height: 1.2;
   margin: 0 0 4px;
-  color: var(--accent-secondary);
+  color: var(--text-h);
   font-family: var(--heading);
   font-weight: 700;
 }
@@ -21,5 +28,7 @@
 }
 .vc_dash_actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }

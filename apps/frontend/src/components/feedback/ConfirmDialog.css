@@ -3,8 +3,18 @@
   color: var(--vc-text);
   margin: 0 0 4px;
 }
-.vc-btn-danger {
-  background: #8602a4;
-  border-color: #9e03b0;
+/* Confirmar una acción de riesgo: rojo, nunca el color de la marca. */
+.vc-btn.vc-btn-danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
   color: #fff;
+}
+/* La acción de riesgo junto a otras: discreta hasta que se confirma. */
+.vc-btn.vc-btn-danger-quiet {
+  background: transparent;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+.vc-btn.vc-btn-danger-quiet:hover {
+  background: #fef2f2;
 }
