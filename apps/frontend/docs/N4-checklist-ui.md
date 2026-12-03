@@ -46,14 +46,22 @@ Leyenda: ✅ cumple · 🔧 corregido en N4 · ⚠️ pendiente (se indica a qui
 - **Header:** el buscador global y la campana no hacen nada.
 - **Agenda:** los filtros de veterinario y especialidad tienen opciones fijas (`v1`, `v2`, `esp1`…) que no salen de la API. Se pueden cargar con `GET /v1/catalog/vets` y `/v1/catalog/specialties` (G1, #57).
 
-## 5. Pruebas de componentes (punto 1 de N4): pendiente
+## 5. Pruebas de componentes (punto 1 de N4)
 
-No se pueden escribir todavía:
-- El dashboard de reportes (L2) y la vista de historial (L3) aún no existen.
-- El front no tiene Vitest ni React Testing Library en `develop`. Los agregan J4 (#87) e I2 (#41); conviene usar esa configuración y no duplicarla.
+| Vista | Estado | Detalle |
+|---|---|---|
+| Reportes (L2) | ✅ L2 | `src/pages/reports/ReportsPage.test.tsx` (de L2, PR #103) ya cubre lo pedido: estados de vacío, error con reintento y éxito, filtros de fecha y veterinario, agrupación y acceso solo para admin. No se duplicó. |
+| Historial clínico | ✅ FIX-N4 | `src/pages/clinical/ClinicalHistoryPage.test.tsx`: carga, línea de tiempo, filtro por tipo (con su vacío), carnet vacío con y sin permiso de registrar (BR-6) y error con reintento. La vista no tiene filtro por fecha, así que no se prueba. |
+| Agenda | ✅ FIX-N4 | `AgendPage.test.tsx`: filtros y reserva telefónica con las opciones del catálogo. |
 
-Cuando entren, las pruebas de N4 deben cubrir en L2 y L3 los cuatro estados (carga, vacío, error y éxito), los filtros (fecha y veterinario en L2; tipo y fecha en L3) y el acceso solo para admin en L2.
+## 6. Bugs de QA de M1 (punto 3 de N4)
 
-## 6. Bugs de QA (punto 3 de N4): pendiente
+Detalle en `infra/docs/qa/defectos-m1.md`.
 
-Depende de que M1 (pruebas end-to-end) entregue la lista de defectos.
+| Defecto | Estado |
+|---|---|
+| DEF-M1-007 (título oculto en citas de 30 min) | ✅ N4 |
+| DEF-M1-002 punto 3 (estados es ↔ en) | ✅ N4 |
+| DEF-M1-002 punto 1 (`GET /v1/scheduling/appointments`) | ✅ FIX-M1 (#141) |
+| DEF-M1-002 punto 2 (IDs fijos en filtros y reserva) | ✅ FIX-N4 |
+| DEF-M1-002 punto 2 (cuerpo de la reserva telefónica según `CreateCitaDto`) | ⚠️ Pendiente: requiere rediseñar el formulario (elegir mascota y bloque libre) |

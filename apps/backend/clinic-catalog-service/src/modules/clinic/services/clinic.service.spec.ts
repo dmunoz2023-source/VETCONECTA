@@ -1,33 +1,29 @@
 import { NotFoundException } from '@nestjs/common';
-import { Repository } from 'typeorm';
-import { Clinic } from '../entities/clinic.entity';
+import { ClinicRepository } from '../repositories/clinic.repository';
 import { ClinicService } from './clinic.service';
 
-describe('ClinicService (G1)', () => {
-  const build = (found: Partial<Clinic> | null) => {
-    const findOne = jest.fn().mockResolvedValue(found);
-    return { service: new ClinicService({ findOne } as unknown as Repository<Clinic>), findOne };
-  };
+describe('ClinicService [M4]', () => {
+  const repository = { findMain: jest.fn() };
+  const service = new ClinicService(repository as unknown as ClinicRepository);
 
-  it('devuelve solo los teléfonos de contacto de la clínica (BR-11)', async () => {
-    const { service, findOne } = build({
+  it('devuelve solo los datos de contacto (BR-11)', async () => {
+    repository.findMain.mockResolvedValue({
       id: 1,
-      phone: '+56 2 2345 6789',
-      emergencyPhone: '+56 9 8765 4321',
-      whatsapp: '+56 9 1111 2222',
+      name: 'Clínica',
+      phone: '+56452000000',
+      emergencyPhone: '+56912345678',
+      whatsapp: '+56912345678',
     });
 
     await expect(service.getContact()).resolves.toEqual({
-      phone: '+56 2 2345 6789',
-      emergencyPhone: '+56 9 8765 4321',
-      whatsapp: '+56 9 1111 2222',
+      phone: '+56452000000',
+      emergencyPhone: '+56912345678',
+      whatsapp: '+56912345678',
     });
-    expect(findOne).toHaveBeenCalledWith({ where: { id: 1 } });
   });
 
   it('responde 404 si la clínica no está configurada', async () => {
-    const { service } = build(null);
-
-    await expect(service.getContact()).rejects.toBeInstanceOf(NotFoundException);
+    repository.findMain.mockResolvedValue(null);
+    await expect(service.getContact()).rejects.toThrow(NotFoundException);
   });
 });

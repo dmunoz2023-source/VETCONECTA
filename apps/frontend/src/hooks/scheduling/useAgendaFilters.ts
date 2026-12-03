@@ -18,9 +18,15 @@ function matchesOption(selected: string, value: string): boolean {
 function matchesText(event: CalendarEvent, query: string): boolean {
   const text = query.toLowerCase().trim();
   if (!text) return true;
-  return [event.title, event.patientName, event.clientName, event.vetName].some((field) =>
-    (field ?? "").toLowerCase().includes(text),
-  );
+  return [
+    event.title,
+    event.patientName,
+    event.clientName,
+    event.vetName,
+    event.specialtyName,
+    event.phone,
+    event.blockReason,
+  ].some((field) => (field ?? "").toLowerCase().includes(text));
 }
 
 function filterEvents(events: CalendarEvent[], filters: AgendaFilters): CalendarEvent[] {
@@ -47,6 +53,19 @@ export function useAgendaFilters(events: CalendarEvent[]) {
     status: selectedStatus,
   });
 
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    selectedVet !== ALL ||
+    selectedSpecialty !== ALL ||
+    selectedStatus !== ALL;
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setSelectedVet(ALL);
+    setSelectedSpecialty(ALL);
+    setSelectedStatus(ALL);
+  };
+
   return {
     filteredEvents,
     searchQuery,
@@ -57,5 +76,7 @@ export function useAgendaFilters(events: CalendarEvent[]) {
     setSelectedSpecialty,
     selectedStatus,
     setSelectedStatus,
+    hasActiveFilters,
+    resetFilters,
   };
 }

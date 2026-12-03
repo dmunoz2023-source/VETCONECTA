@@ -24,9 +24,11 @@ export async function deactivateSpecialty(id: string): Promise<void> {
   await api.delete(`/v1/catalog/specialties/${id}`);
 }
 
-/** GET /v1/catalog/vets: veterinarios activos (G1). */
-export async function listVets(): Promise<Vet[]> {
-  const { data } = await api.get<Vet[]>("/v1/catalog/vets");
+/** GET /v1/catalog/vets: veterinarios activos, opcionalmente filtrados por especialidad (G1). */
+export async function listVets(specialtyId?: string): Promise<Vet[]> {
+  const { data } = await api.get<Vet[]>("/v1/catalog/vets", {
+    params: specialtyId ? { specialtyId } : undefined,
+  });
   return data;
 }
 

@@ -1,5 +1,31 @@
-.container {
+.page {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  gap: 16px;
+}
+
+.page :global(.vc_dash_header) {
+  margin-bottom: 4px;
+}
+
+.actionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.emptyBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background-color: #fff;
+  border: 1px dashed var(--vc-border);
+}
+
+.emptyBar :global(p) {
+  margin: 0;
 }

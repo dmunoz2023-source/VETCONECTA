@@ -24,6 +24,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { ERROR_RESPONSE_SCHEMA } from '@app/shared/swagger/error-response.schema';
+import { Auditable } from '@app/shared/decorators/auditable.decorator';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
 import { Roles } from '@app/shared/decorators/roles.decorator';
 import { JwtHeadersGuard } from '@app/shared/guards/jwt-headers.guard';
@@ -105,8 +106,12 @@ export class AppointmentsController {
   @ApiNotFoundResponse({ description: 'NOT_FOUND: la mascota no existe o el veterinario no tiene un bloque disponible a esa hora.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiConflictResponse({ description: 'CONFLICT: el horario ya fue reservado por otra persona (BR-5).', schema: ERROR_RESPONSE_SCHEMA })
   @ApiServiceUnavailableResponse({ description: 'SERVICE_UNAVAILABLE: clients-pets no responde y no se puede verificar la mascota.', schema: ERROR_RESPONSE_SCHEMA })
-  async create(@CurrentUser() user: JwtPayload, @Body() dto: CreateCitaDto) {
-    return this.appointmentsService.create(user, dto);
+  async create(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: CreateCitaDto,
+    @Auditable() ip: string | null,
+  ) {
+    return this.appointmentsService.create(user, dto, ip);
   }
 
   /** [G2] PATCH /v1/scheduling/appointments/:id/cancel — cancela y libera el horario. */
@@ -122,8 +127,12 @@ export class AppointmentsController {
   @ApiForbiddenResponse({ description: 'FORBIDDEN: la cita no pertenece al dueño (BR-8).', schema: ERROR_RESPONSE_SCHEMA })
   @ApiNotFoundResponse({ description: 'NOT_FOUND: la cita no existe.', schema: ERROR_RESPONSE_SCHEMA })
   @ApiConflictResponse({ description: 'CONFLICT: la cita ya no se puede cancelar (ya cancelada o realizada).', schema: ERROR_RESPONSE_SCHEMA })
-  async cancel(@CurrentUser() user: JwtPayload, @Param('id', ParseUUIDPipe) id: string) {
-    return this.appointmentsService.cancel(user, id);
+  async cancel(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Auditable() ip: string | null,
+  ) {
+    return this.appointmentsService.cancel(user, id, ip);
   }
 
   /** [G2] PATCH /v1/scheduling/appointments/:id/status — marca la cita como atendida o inasistente. */
@@ -143,7 +152,8 @@ export class AppointmentsController {
     @CurrentUser() user: JwtPayload,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateEstadoDto,
+    @Auditable() ip: string | null,
   ) {
-    return this.appointmentsService.updateStatus(user, id, dto.status);
+    return this.appointmentsService.updateStatus(user, id, dto.status, ip);
   }
 }

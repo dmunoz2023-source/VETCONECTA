@@ -1,5 +1,12 @@
 import { api } from './http/client';
-import type { ClinicalEvent, ClinicalEventFormValues, ClinicalEventType } from '../types/clinical.types';
+import type {
+  ClinicalEvent,
+  ClinicalEventFormValues,
+  ClinicalEventType,
+  ClinicalHistoryQuery,
+  ClinicalHistoryResponse,
+  ClinicalTreatment,
+} from '../types/clinical.types';
 import { parseDateOnly, toDateInputValue } from '../utils/age';
 
 /**
@@ -60,6 +67,29 @@ function toPayload(petId: string, values: ClinicalEventFormValues): ClinicalEven
 /** GET /v1/clinical/pets/{petId}/carnet: the pet's events, newest first (FR-2, BR-6). */
 export async function listClinicalEvents(petId: string): Promise<ClinicalEvent[]> {
   const { data } = await api.get<ClinicalEvent[]>(`/v1/clinical/pets/${petId}/carnet`);
+  return data;
+}
+
+/** GET /v1/clinical/pets/{petId}/history: consolidated clinical history with filters and pagination (F3, L3). */
+export async function getClinicalHistory(
+  petId: string,
+  query: ClinicalHistoryQuery = {},
+): Promise<ClinicalHistoryResponse> {
+  const params: Record<string, string | number> = {};
+  if (query.type) params.type = query.type;
+  if (query.from) params.from = query.from;
+  if (query.to) params.to = query.to;
+  if (query.page !== undefined) params.page = query.page;
+  if (query.limit !== undefined) params.limit = query.limit;
+
+  const { data } = await api.get<ClinicalHistoryResponse>(`/v1/clinical/pets/${petId}/history`, { params });
+  return data;
+}
+
+/** GET /v1/clinical/pets/{petId}/treatments: pet treatment regimens; includes historical ones by default for L3 (K1). */
+export async function listPetTreatments(petId: string, includeAll = true): Promise<ClinicalTreatment[]> {
+  const config = includeAll ? { params: { all: true } } : undefined;
+  const { data } = await api.get<ClinicalTreatment[]>(`/v1/clinical/pets/${petId}/treatments`, config);
   return data;
 }
 
