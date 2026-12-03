@@ -94,11 +94,6 @@ npm run dev:frontend          # panel en http://localhost:5173
 > **El gateway va después.** Arma el Swagger agregado **una sola vez** al arrancar: si los servicios aún no responden, `/docs`
 > queda vacío y hay que reiniciar el gateway. En el despliegue, `scripts/start-gateway.js` espera a los servicios por ti.
 
-> **Problema conocido de `develop` (M3), sin resolver en este PR:** en una instalación limpia con `npm ci`, `auth-service` no arranca
-> y muestra `Nest can't resolve dependencies of the ThrottlerGuard (... Reflector ...)`. `@nestjs/throttler` queda instalado en la raíz
-> y usa `@nestjs/core` 12, mientras que `auth-service` usa la 10, así que el `Reflector` no coincide. Mientras no se alineen las
-> versiones, el login no funciona. Los otros cinco servicios sí arrancan.
-
 **5. Comprobar.** Debe responder 200 con un `accessToken` y un `refreshToken`:
 
 ```bash

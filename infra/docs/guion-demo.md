@@ -19,7 +19,6 @@ demo, repasa [la lista de limitaciones conocidas](trazabilidad.md#1-matriz-fr--s
    el dueño `dueno1@vetconecta.cl`, en el emulador o en el teléfono.
 4. Probar el login de las tres cuentas **antes** de la demo (con el correo o el RUT). Contraseña de todas: `Vetconecta2026!`. El login admite
    **5 intentos por minuto por IP**: no repitas sesiones en cadena durante la demo.
-   **Requisito:** `auth-service` debe arrancar; hoy no lo hace en una instalación limpia (ver [Problemas conocidos](trazabilidad.md#3-problemas-conocidos-de-develop)).
 5. Tener abierto `http://localhost:3000/docs` (Swagger) con el token de cada rol en **Authorize**: varias escenas usan Swagger
    como alternativa.
 
@@ -67,10 +66,10 @@ si se salta la interfaz.
 
 | Paso | Qué se hace | Qué se debe ver |
 | --- | --- | --- |
-| 1 | **⚠ Requiere I2.** Abrir la ficha de Polo → **Registrar atención** | Hoy es una página provisional. **Alternativa:** en Swagger, como **veterinario**, `POST /v1/clinical/events` |
+| 1 | Como **veterinario**, abrir la ficha de una mascota → **Registrar evento** (el botón no aparece para recepción ni admin) | Formulario por pasos: tipo (consulta, vacuna o control), fecha de hoy por defecto, peso, observaciones y próximo control o vacuna. Los errores 400 y 403 de la API se muestran en pantalla (I2) |
 | 2 | Registrar una consulta con peso, diagnóstico, próximo control y observaciones | El evento queda guardado con el veterinario del token (BR-3). **Usa una mascota creada desde la API o el panel**: el `petId` debe ser un UUID v4 y las del seed (Polo, Luna) no lo son, así que responden 400 |
 | 3 | *(Requiere K1)* Agregar en *Tratamiento* un medicamento con dosis y frecuencia | La pauta queda asociada al evento; solo el veterinario puede definirla (BR-10) |
-| 4 | **⚠ Requiere I2/L3.** Abrir el **historial** | Hoy es una página provisional. Alternativa: `GET /v1/clinical/pets/{petId}/history` y `.../carnet` en Swagger (el carnet acepta `?page=&limit=`) |
+| 4 | Abrir el **historial** de la mascota | Carnet en línea de tiempo con filtro por tipo y el evento recién creado (I2); el gráfico de peso queda para L3. En Swagger: `GET /v1/clinical/pets/{petId}/history` y `.../carnet` (el carnet acepta `?page=&limit=`) |
 | 5 | En la app, abrir el carnet de la mascota | **El evento aparece**, de solo lectura para el dueño (BR-6); la pauta genera los recordatorios en el teléfono *(K1)* |
 
 ### 5. Cierre de la cita y calificación (2 min)
