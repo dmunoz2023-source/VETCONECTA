@@ -104,7 +104,7 @@ export default function PetDetailPage() {
               </Button>
             )}
             {can("deactivatePet") && pet.active && (
-              <Button className="vc-btn-danger" onClick={() => setConfirming(true)}>
+              <Button className="vc-btn-danger-quiet" onClick={() => setConfirming(true)}>
                 <PowerOff size={16} /> Desactivar
               </Button>
             )}
