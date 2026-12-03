@@ -247,14 +247,11 @@
   background: var(--accent-secondary);
 }
 
-/* The numbered section badge already says the step; the text stays for screen readers only. */
 .stepLabel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .actions {
