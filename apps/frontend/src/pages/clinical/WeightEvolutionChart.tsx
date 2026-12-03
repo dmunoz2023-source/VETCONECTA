@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { WeightEvolutionSummary } from "../../utils/clinicalHistory";
 import { formatWeight } from "../../utils/clinicalLabels";
 import { formatTimestampDate } from "../../utils/formatters";
@@ -8,17 +8,17 @@ interface WeightEvolutionChartProps {
   summary: WeightEvolutionSummary;
 }
 
-const SVG_WIDTH = 640;
+const DEFAULT_WIDTH = 640;
+/** Ancho mínimo por fecha del eje, para que no se encimen. */
+const X_LABEL_SPACE = 96;
 const SVG_HEIGHT = 220;
 const PAD_LEFT = 62;
 const PAD_RIGHT = 46;
 const X_INSET = 28;
 const PAD_TOP = 24;
 const PAD_BOTTOM = 36;
-const PLOT_WIDTH = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
 const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
 const GRID_STEPS = 4;
-const MAX_X_LABELS = 6;
 
 const formatDelta = (deltaKg: number): string => {
   if (deltaKg === 0) return "0 kg";
@@ -32,13 +32,13 @@ const getTrend = (deltaKg: number): "up" | "down" | "flat" => {
   return "flat";
 };
 
-const selectXLabelIndices = (count: number): Set<number> => {
-  if (count <= MAX_X_LABELS) {
+const selectXLabelIndices = (count: number, max: number): Set<number> => {
+  if (count <= max) {
     return new Set(Array.from({ length: count }, (_, index) => index));
   }
   const indices = new Set<number>([0, count - 1]);
-  const step = (count - 1) / (MAX_X_LABELS - 1);
-  for (let slot = 1; slot < MAX_X_LABELS - 1; slot += 1) {
+  const step = (count - 1) / (max - 1);
+  for (let slot = 1; slot < max - 1; slot += 1) {
     indices.add(Math.round(slot * step));
   }
   return indices;
@@ -47,7 +47,21 @@ const selectXLabelIndices = (count: number): Set<number> => {
 /** Chronological SVG chart showing a pet's weight evolution across clinical events (L3). */
 export default function WeightEvolutionChart({ summary }: WeightEvolutionChartProps) {
   const gradientId = useId();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(DEFAULT_WIDTH);
   const { points, latestKg, deltaKg, minKg, maxKg } = summary;
+  const hasPoints = points.length > 0;
+  const plotWidth = width - PAD_LEFT - PAD_RIGHT;
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [hasPoints]);
 
   if (points.length === 0) {
     return <p className={css.empty}>Aún no hay registros de peso para graficar la evolución.</p>;
@@ -61,11 +75,11 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
   const domainMax = rawMax + padding;
   const domainSpan = Math.max(domainMax - domainMin, 0.1);
 
-  const innerWidth = PLOT_WIDTH - X_INSET * 2;
+  const innerWidth = plotWidth - X_INSET * 2;
   const coordinates = points.map((point, index) => {
     const x =
       points.length === 1
-        ? PAD_LEFT + PLOT_WIDTH / 2
+        ? PAD_LEFT + plotWidth / 2
         : PAD_LEFT + X_INSET + (index / (points.length - 1)) * innerWidth;
     const ratio = (point.weightKg - domainMin) / domainSpan;
     const y = PAD_TOP + PLOT_HEIGHT - ratio * PLOT_HEIGHT;
@@ -91,8 +105,8 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
     };
   });
 
-  const xLabelIndices = selectXLabelIndices(coordinates.length);
-  const showPointLabels = coordinates.length <= 8;
+  const xLabelIndices = selectXLabelIndices(coordinates.length, Math.max(2, Math.floor(plotWidth / X_LABEL_SPACE)));
+  const showPointLabels = coordinates.length <= Math.min(8, Math.floor(plotWidth / 52));
 
   return (
     <div className={css.wrapper}>
@@ -123,10 +137,10 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
         </div>
       </dl>
 
-      <div className={css.chartBox}>
+      <div className={css.chartBox} ref={boxRef}>
         <svg
           className={css.svg}
-          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+          viewBox={`0 0 ${width} ${SVG_HEIGHT}`}
           role="img"
           aria-label="Gráfico de evolución del peso"
         >
@@ -142,7 +156,7 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
               <line
                 x1={PAD_LEFT}
                 y1={tick.y}
-                x2={SVG_WIDTH - PAD_RIGHT}
+                x2={width - PAD_RIGHT}
                 y2={tick.y}
                 className={css.gridLine}
               />
@@ -177,7 +191,7 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
                   <text
                     x={point.x}
                     y={SVG_HEIGHT - 10}
-                    textAnchor="middle"
+                    textAnchor={index === 0 ? "start" : index === coordinates.length - 1 ? "end" : "middle"}
                     className={css.axisText}
                   >
                     {formattedDate}

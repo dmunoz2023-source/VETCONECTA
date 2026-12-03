@@ -54,7 +54,6 @@
 .svg {
   display: block;
   width: 100%;
-  min-width: 320px;
   height: auto;
   overflow: visible;
 }
