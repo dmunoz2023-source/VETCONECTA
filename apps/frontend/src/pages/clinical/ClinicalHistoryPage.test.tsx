@@ -1,148 +1,293 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse, delay } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { server } from "../../mocks/server";
-import type { ClinicalEvent } from "../../types/clinical.types";
-import type { Role } from "../../types/auth.types";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getClinicalHistory, listClinicalEvents, listPetTreatments } from "../../api/clinical.api";
+import type { ClinicalHistoryResponse, ClinicalTreatment } from "../../types/clinical.types";
 import type { Permission } from "../../utils/permissions";
-import { can } from "../../utils/permissions";
 import ClinicalHistoryPage from "./ClinicalHistoryPage";
 
-/**
- * [FIX-N4] Pruebas de la vista de historial clínico (punto 1 de N4): estados de carga,
- * vacío, error y éxito, y el filtro por tipo de evento.
- */
+const { permissionState } = vi.hoisted(() => ({
+  permissionState: { canRegisterClinicalEvent: true },
+}));
 
-let mockRole: Role = "vet";
+vi.mock("../../api/clinical.api", () => ({
+  getClinicalHistory: vi.fn(),
+  listPetTreatments: vi.fn(),
+  listClinicalEvents: vi.fn(),
+}));
 
 vi.mock("../../hooks/pets/usePet", () => ({
-  usePet: () => ({ pet: { id: "pet-1", name: "Firulais", species: "dog" }, error: null, loading: false }),
+  usePet: () => ({
+    pet: {
+      id: "pet-1",
+      clientId: "client-1",
+      name: "Polo",
+      species: "dog",
+      breed: "Mestizo",
+      sex: "M",
+      birthDate: "2022-05-10",
+      color: "Café",
+      microchip: null,
+      photoUrl: null,
+      active: true,
+    },
+    error: null,
+    loading: false,
+  }),
 }));
 
 vi.mock("../../hooks/auth/usePermissions", () => ({
-  usePermissions: () => (permission: Permission) => can(mockRole, permission),
+  usePermissions: () => (permission: Permission) =>
+    permission !== "registerClinicalEvent" || permissionState.canRegisterClinicalEvent,
 }));
 
-const CARNET_URL = "*/v1/clinical/pets/:petId/carnet";
+vi.mock("../../hooks/common/useFlashNotice", () => ({
+  useFlashNotice: () => ({ notice: null, dismiss: vi.fn() }),
+}));
 
-function event(id: string, type: ClinicalEvent["type"], extra: Partial<ClinicalEvent> = {}): ClinicalEvent {
-  return {
-    id,
+const mockedGetHistory = vi.mocked(getClinicalHistory);
+const mockedListTreatments = vi.mocked(listPetTreatments);
+const mockedListEvents = vi.mocked(listClinicalEvents);
+
+const sampleHistory: ClinicalHistoryResponse = {
+  data: [
+    {
+      id: "evt-1",
+      type: "consultation",
+      date: "2026-11-12T15:00:00.000Z",
+      weightKg: 13.4,
+      temperatureC: 38.5,
+      reason: "Control general",
+      diagnosis: "Sano",
+      notes: "Sin hallazgos patológicos.",
+      nextCheckup: "2026-12-12",
+      vaccination: null,
+      vet: { id: "vet-1", name: "Dra. Ana Pérez" },
+    },
+  ],
+  meta: { total: 12, page: 1, limit: 10, totalPages: 2 },
+  appointments: [
+    {
+      id: "appt-1",
+      startTime: "2026-10-05T14:00:00.000Z",
+      endTime: "2026-10-05T14:30:00.000Z",
+      status: "completed",
+      vetUserId: "vet-1",
+      specialtyId: "spec-1",
+    },
+  ],
+  appointmentsAvailable: true,
+};
+
+const sampleTreatments: ClinicalTreatment[] = [
+  {
+    id: "tr-1",
+    clinicalEventId: "evt-1",
     petId: "pet-1",
-    veterinarianId: "vet-1",
-    type,
-    date: "2026-11-20T13:00:00.000Z",
-    weightKg: "8.50",
-    temperatureC: null,
-    reason: null,
-    diagnosis: null,
-    notes: null,
-    nextCheckup: null,
-    vaccinationDetails: null,
-    ...extra,
-  };
-}
-
-const events = [
-  event("e1", "consultation", { diagnosis: "Gastritis leve" }),
-  event("e2", "vaccine", { vaccinationDetails: { vaccine: "Antirrábica", batch: "L-1", laboratory: null, boosterDate: null } }),
-  event("e3", "checkup", { notes: "Paciente estable" }),
+    medication: "Amoxicilina",
+    dose: "250 mg",
+    route: "Oral",
+    frequencyHours: 12,
+    durationDays: 7,
+    startDate: "2026-11-12T15:00:00.000Z",
+    instructions: "Dar junto con alimento",
+    active: true,
+  },
 ];
 
-function renderPage() {
-  return render(
+const renderPage = () =>
+  render(
     <MemoryRouter initialEntries={["/pets/pet-1/clinical-history"]}>
       <Routes>
         <Route path="/pets/:id/clinical-history" element={<ClinicalHistoryPage />} />
       </Routes>
     </MemoryRouter>,
   );
-}
+describe("ClinicalHistoryPage (L3)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    permissionState.canRegisterClinicalEvent = true;
+    mockedGetHistory.mockResolvedValue(sampleHistory);
+    mockedListTreatments.mockResolvedValue(sampleTreatments);
+    mockedListEvents.mockResolvedValue([
+      {
+        id: "evt-0",
+        petId: "pet-1",
+        veterinarianId: "vet-1",
+        type: "vaccine",
+        date: "2026-09-01T12:00:00.000Z",
+        weightKg: "12.10",
+        temperatureC: null,
+        reason: null,
+        diagnosis: null,
+        notes: "Rabia",
+        nextCheckup: null,
+      },
+      {
+        id: "evt-1",
+        petId: "pet-1",
+        veterinarianId: "vet-1",
+        type: "consultation",
+        date: "2026-11-12T15:00:00.000Z",
+        weightKg: "13.40",
+        temperatureC: 38.5,
+        reason: "Control general",
+        diagnosis: "Sano",
+        notes: "Sin hallazgos patológicos.",
+        nextCheckup: "2026-12-12",
+      },
+    ]);
+  });
 
-/** Cada evento de la línea de tiempo es un <article>. */
-const timelineItems = () => screen.getAllByRole("article");
+  it("renders weight evolution chart, full event detail with K1 treatments, and past appointments", async () => {
+    renderPage();
 
-describe("ClinicalHistoryPage [FIX-N4]", () => {
-  it("muestra «Cargando...» mientras llega el carnet", async () => {
-    server.use(
-      http.get(CARNET_URL, async () => {
-        await delay(50);
-        return HttpResponse.json(events);
+    await waitFor(() => expect(screen.getByText("Dra. Ana Pérez")).toBeInTheDocument());
+
+    expect(screen.getByRole("heading", { name: "Historial clínico" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Gráfico de evolución del peso" })).toBeInTheDocument();
+    expect(screen.getByText("Sin hallazgos patológicos.")).toBeInTheDocument();
+    expect(screen.getByText("Amoxicilina")).toBeInTheDocument();
+    expect(screen.getByText("250 mg · Oral · cada 12 h · 7 días")).toBeInTheDocument();
+    expect(screen.getByText("Citas pasadas")).toBeInTheDocument();
+    expect(screen.getByText("Completada")).toBeInTheDocument();
+  });
+
+  it("filters by event type and date range, and resets with Limpiar filtros", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("Dra. Ana Pérez")).toBeInTheDocument());
+
+    const filterGroup = screen.getByRole("group", { name: "Filtrar por tipo de evento" });
+    await user.click(within(filterGroup).getByRole("button", { name: "Vacuna" }));
+
+    await waitFor(() =>
+      expect(mockedGetHistory).toHaveBeenLastCalledWith("pet-1", {
+        type: "vaccine",
+        from: "",
+        to: "",
+        page: 1,
+        limit: 10,
       }),
     );
+
+    const fromInput = screen.getByLabelText("Desde");
+    await user.type(fromInput, "2026-10-01");
+
+    await waitFor(() =>
+      expect(mockedGetHistory).toHaveBeenLastCalledWith("pet-1", {
+        type: "vaccine",
+        from: "2026-10-01",
+        to: "",
+        page: 1,
+        limit: 10,
+      }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+
+    await waitFor(() =>
+      expect(mockedGetHistory).toHaveBeenLastCalledWith("pet-1", {
+        type: "",
+        from: "",
+        to: "",
+        page: 1,
+        limit: 10,
+      }),
+    );
+  });
+
+  it("paginates F3 events and triggers window.print on Imprimir / PDF", async () => {
+    const user = userEvent.setup();
+    const printSpy = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    renderPage();
+
+    await waitFor(() => expect(screen.getByText("Mostrados 1-10 de 12 eventos")).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "2" }));
+
+    await waitFor(() =>
+      expect(mockedGetHistory).toHaveBeenLastCalledWith("pet-1", {
+        type: "",
+        from: "",
+        to: "",
+        page: 2,
+        limit: 10,
+      }),
+    );
+
+    await user.click(screen.getByRole("button", { name: /Imprimir \/ PDF/i }));
+    expect(printSpy).toHaveBeenCalledTimes(1);
+    printSpy.mockRestore();
+  });
+
+  it("shows loading while the clinical history request is pending", () => {
+    mockedGetHistory.mockReturnValue(
+      new Promise<ClinicalHistoryResponse>(() => undefined),
+    );
+
     renderPage();
 
     expect(screen.getByText("Cargando...")).toBeInTheDocument();
-    expect(await screen.findByText("Gastritis leve")).toBeInTheDocument();
-    expect(screen.queryByText("Cargando...")).not.toBeInTheDocument();
   });
 
-  it("muestra la línea de tiempo con todos los eventos y su detalle", async () => {
-    server.use(http.get(CARNET_URL, () => HttpResponse.json(events)));
+  it("shows an empty state and lets a veterinarian register the first event", async () => {
+    mockedGetHistory.mockResolvedValue({
+      ...sampleHistory,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+      appointments: [],
+    });
+    mockedListEvents.mockResolvedValue([]);
+    mockedListTreatments.mockResolvedValue([]);
+
     renderPage();
 
-    expect(await screen.findByText("Gastritis leve")).toBeInTheDocument();
-    expect(timelineItems()).toHaveLength(3);
-    expect(screen.getByText("Paciente estable")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /todos 3/i })).toHaveAttribute("aria-pressed", "true");
+    expect(
+      await screen.findByText("Esta mascota aún no tiene eventos clínicos."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /registrar el primer evento/i }),
+    ).toBeInTheDocument();
   });
 
-  it("filtra por tipo de evento y avisa si no hay de ese tipo", async () => {
-    const user = userEvent.setup();
-    server.use(http.get(CARNET_URL, () => HttpResponse.json([events[0], events[1]])));
-    renderPage();
-    await screen.findByText("Gastritis leve");
+  it("hides the registration action from reception when history is empty", async () => {
+    permissionState.canRegisterClinicalEvent = false;
+    mockedGetHistory.mockResolvedValue({
+      ...sampleHistory,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+      appointments: [],
+    });
+    mockedListEvents.mockResolvedValue([]);
+    mockedListTreatments.mockResolvedValue([]);
 
-    await user.click(screen.getByRole("button", { name: /vacuna 1/i }));
-    expect(timelineItems()).toHaveLength(1);
-    expect(screen.queryByText("Gastritis leve")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /control 0/i }));
-    expect(screen.getByText("No hay eventos de este tipo.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /registrar el primer evento/i })).not.toBeInTheDocument();
-  });
-
-  it("sin eventos lo dice y el veterinario puede registrar el primero", async () => {
-    mockRole = "vet";
-    server.use(http.get(CARNET_URL, () => HttpResponse.json([])));
     renderPage();
 
-    expect(await screen.findByText("Esta mascota aún no tiene eventos clínicos.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /registrar el primer evento/i })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /filtrar por tipo/i })).not.toBeInTheDocument();
-  });
-
-  it("recepción ve el historial vacío pero no puede registrar eventos (BR-6)", async () => {
-    mockRole = "reception";
-    server.use(http.get(CARNET_URL, () => HttpResponse.json([])));
-    renderPage();
-
-    expect(await screen.findByText("Esta mascota aún no tiene eventos clínicos.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Esta mascota aún no tiene eventos clínicos."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /registrar/i })).not.toBeInTheDocument();
-    mockRole = "vet";
   });
 
-  it("si falla muestra el error y «Reintentar» vuelve a pedir el carnet", async () => {
+  it("shows an error and retries the clinical history request", async () => {
     const user = userEvent.setup();
-    let calls = 0;
-    server.use(
-      http.get(CARNET_URL, () => {
-        calls += 1;
-        return calls === 1
-          ? HttpResponse.json({ message: "Error interno" }, { status: 500 })
-          : HttpResponse.json(events);
+    mockedGetHistory
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(sampleHistory);
+    renderPage();
+
+    await user.click(
+      within(await screen.findByRole("alert")).getByRole("button", {
+        name: /reintentar/i,
       }),
     );
-    renderPage();
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toBeInTheDocument();
-
-    await user.click(within(alert).getByRole("button", { name: /reintentar/i }));
-
-    expect(await screen.findByText("Gastritis leve")).toBeInTheDocument();
-    expect(calls).toBe(2);
+    await waitFor(() =>
+      expect(screen.getByText("Dra. Ana Pérez")).toBeInTheDocument(),
+    );
+    expect(mockedGetHistory).toHaveBeenCalledTimes(2);
   });
 });

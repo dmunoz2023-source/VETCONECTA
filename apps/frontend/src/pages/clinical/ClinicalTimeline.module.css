@@ -10,6 +10,8 @@
   --type-color: var(--accent-secondary);
   position: relative;
   padding: 0 0 20px 48px;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .item[data-type="vaccine"] {
@@ -57,6 +59,8 @@
   background: #fff;
   box-shadow: 0 1px 2px rgba(34, 43, 39, 0.04), 0 8px 20px rgba(142, 78, 219, 0.06);
   overflow-wrap: anywhere;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .header {
@@ -140,5 +144,99 @@
   background: var(--other-bg);
   color: var(--text-h);
   font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+
+.metaRow {
+  margin: 12px 0 0;
+  color: var(--text-h);
+  font-size: 0.875rem;
+}
+
+.metaRow span {
+  margin-right: 4px;
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.treatments {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.treatmentsTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: var(--text-h);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.treatmentList {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.treatmentItem {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--other-bg);
+}
+
+.treatmentHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.treatmentHeader strong {
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+.treatmentBadge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.treatmentBadge[data-active="true"] {
+  background: rgba(15, 157, 107, 0.14);
+  color: #0b6e4b;
+}
+
+.treatmentBadge[data-active="false"] {
+  background: rgba(107, 99, 117, 0.14);
+  color: var(--text);
+}
+
+.treatmentSchedule {
+  margin: 6px 0 0;
+  color: var(--text-h);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.treatmentMeta {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.treatmentInstructions {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 0.82rem;
   white-space: pre-wrap;
 }

@@ -1,0 +1,199 @@
+import { useId } from "react";
+import type { WeightEvolutionSummary } from "../../utils/clinicalHistory";
+import { formatWeight } from "../../utils/clinicalLabels";
+import { formatTimestampDate } from "../../utils/formatters";
+import css from "./WeightEvolutionChart.module.css";
+
+interface WeightEvolutionChartProps {
+  summary: WeightEvolutionSummary;
+}
+
+const SVG_WIDTH = 640;
+const SVG_HEIGHT = 220;
+const PAD_LEFT = 62;
+const PAD_RIGHT = 46;
+const X_INSET = 28;
+const PAD_TOP = 24;
+const PAD_BOTTOM = 36;
+const PLOT_WIDTH = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
+const PLOT_HEIGHT = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
+const GRID_STEPS = 4;
+const MAX_X_LABELS = 6;
+
+const formatDelta = (deltaKg: number): string => {
+  if (deltaKg === 0) return "0 kg";
+  const prefix = deltaKg > 0 ? "+" : "-";
+  return `${prefix}${Math.abs(deltaKg).toLocaleString("es-CL")} kg`;
+};
+
+const getTrend = (deltaKg: number): "up" | "down" | "flat" => {
+  if (deltaKg > 0) return "up";
+  if (deltaKg < 0) return "down";
+  return "flat";
+};
+
+const selectXLabelIndices = (count: number): Set<number> => {
+  if (count <= MAX_X_LABELS) {
+    return new Set(Array.from({ length: count }, (_, index) => index));
+  }
+  const indices = new Set<number>([0, count - 1]);
+  const step = (count - 1) / (MAX_X_LABELS - 1);
+  for (let slot = 1; slot < MAX_X_LABELS - 1; slot += 1) {
+    indices.add(Math.round(slot * step));
+  }
+  return indices;
+};
+
+/** Chronological SVG chart showing a pet's weight evolution across clinical events (L3). */
+export default function WeightEvolutionChart({ summary }: WeightEvolutionChartProps) {
+  const gradientId = useId();
+  const { points, latestKg, deltaKg, minKg, maxKg } = summary;
+
+  if (points.length === 0) {
+    return <p className={css.empty}>Aún no hay registros de peso para graficar la evolución.</p>;
+  }
+
+  const rawMin = minKg ?? points[0].weightKg;
+  const rawMax = maxKg ?? points[0].weightKg;
+  const span = rawMax - rawMin;
+  const padding = span > 0 ? span * 0.2 : Math.max(rawMax * 0.15, 0.5);
+  const domainMin = Math.max(0, rawMin - padding);
+  const domainMax = rawMax + padding;
+  const domainSpan = Math.max(domainMax - domainMin, 0.1);
+
+  const innerWidth = PLOT_WIDTH - X_INSET * 2;
+  const coordinates = points.map((point, index) => {
+    const x =
+      points.length === 1
+        ? PAD_LEFT + PLOT_WIDTH / 2
+        : PAD_LEFT + X_INSET + (index / (points.length - 1)) * innerWidth;
+    const ratio = (point.weightKg - domainMin) / domainSpan;
+    const y = PAD_TOP + PLOT_HEIGHT - ratio * PLOT_HEIGHT;
+    return { ...point, x, y };
+  });
+
+  const polylinePoints = coordinates.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  const baselineY = PAD_TOP + PLOT_HEIGHT;
+  const areaPoints =
+    coordinates.length >= 2
+      ? `${coordinates[0].x.toFixed(1)},${baselineY} ${polylinePoints} ${coordinates[
+          coordinates.length - 1
+        ].x.toFixed(1)},${baselineY}`
+      : "";
+
+  const yTicks = Array.from({ length: GRID_STEPS + 1 }, (_, i) => {
+    const value = domainMin + (domainSpan * i) / GRID_STEPS;
+    const y = baselineY - (PLOT_HEIGHT * i) / GRID_STEPS;
+    return {
+      value,
+      y,
+      label: value.toLocaleString("es-CL", { maximumFractionDigits: 1 }),
+    };
+  });
+
+  const xLabelIndices = selectXLabelIndices(coordinates.length);
+  const showPointLabels = coordinates.length <= 8;
+
+  return (
+    <div className={css.wrapper}>
+      <dl className={css.stats}>
+        <div className={css.stat}>
+          <dt>Último peso</dt>
+          <dd>{formatWeight(latestKg)}</dd>
+        </div>
+        {deltaKg !== null && (
+          <div className={css.stat}>
+            <dt>Variación</dt>
+            <dd className={css.delta} data-trend={getTrend(deltaKg)}>
+              {formatDelta(deltaKg)}
+            </dd>
+          </div>
+        )}
+        {points.length >= 2 && (
+          <div className={css.stat}>
+            <dt>Rango</dt>
+            <dd>
+              {formatWeight(minKg)} – {formatWeight(maxKg)}
+            </dd>
+          </div>
+        )}
+        <div className={css.stat}>
+          <dt>Mediciones</dt>
+          <dd>{points.length}</dd>
+        </div>
+      </dl>
+
+      <div className={css.chartBox}>
+        <svg
+          className={css.svg}
+          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+          role="img"
+          aria-label="Gráfico de evolución del peso"
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent-secondary)" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="var(--accent-secondary)" stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+
+          {yTicks.map((tick, index) => (
+            <g key={index}>
+              <line
+                x1={PAD_LEFT}
+                y1={tick.y}
+                x2={SVG_WIDTH - PAD_RIGHT}
+                y2={tick.y}
+                className={css.gridLine}
+              />
+              <text x={PAD_LEFT - 8} y={tick.y + 4} textAnchor="end" className={css.axisText}>
+                {tick.label} kg
+              </text>
+            </g>
+          ))}
+
+          {areaPoints && <polygon points={areaPoints} fill={`url(#${gradientId})`} />}
+
+          {coordinates.length >= 2 && (
+            <polyline fill="none" points={polylinePoints} className={css.line} />
+          )}
+
+          {coordinates.map((point, index) => {
+            const formattedDate = formatTimestampDate(point.date);
+            const formattedWeight = formatWeight(point.weightKg);
+            const showDate = xLabelIndices.has(index);
+
+            return (
+              <g key={point.eventId}>
+                <circle cx={point.x} cy={point.y} r={5} className={css.dot}>
+                  <title>{`${formattedDate}: ${formattedWeight}`}</title>
+                </circle>
+                {showPointLabels && (
+                  <text x={point.x} y={point.y - 10} textAnchor="middle" className={css.pointLabel}>
+                    {point.weightKg.toLocaleString("es-CL")} kg
+                  </text>
+                )}
+                {showDate && (
+                  <text
+                    x={point.x}
+                    y={SVG_HEIGHT - 10}
+                    textAnchor="middle"
+                    className={css.axisText}
+                  >
+                    {formattedDate}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {points.length === 1 && (
+        <p className={css.hint}>
+          Se necesita al menos un segundo registro de peso para trazar la tendencia.
+        </p>
+      )}
+    </div>
+  );
+}
