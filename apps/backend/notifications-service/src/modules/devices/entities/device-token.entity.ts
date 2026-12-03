@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { DevicePlatform } from '../dto/register-device.dto';
 
-@Entity({ name: 'device_tokens', schema: 'public' })
+@Entity({ name: 'device_tokens' })
 export class DeviceTokenEntity {
   @ApiProperty()
   @PrimaryGeneratedColumn('uuid')

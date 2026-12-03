@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DeviceTokenEntity } from '../modules/devices/entities/device-token.entity';
-import { UserNotificationEntity } from '../modules/notifications/entities/user-notification.entity';
 import { NotificationLog } from '../modules/reminders/entities/notification-log.entity';
 import { ScheduledReminder } from '../modules/reminders/entities/scheduled-reminder.entity';
 import { UserNotification } from '../modules/reminders/entities/user-notification.entity';
@@ -19,10 +18,9 @@ import { UserNotification } from '../modules/reminders/entities/user-notificatio
         username: configService.getOrThrow<string>('database.username'),
         password: configService.getOrThrow<string>('database.password'),
         database: configService.getOrThrow<string>('database.name'),
-        schema: configService.get<string>('DB_SCHEMA') ?? 'public',
+        schema: configService.get<string>('dbSchema'),
         entities: [
           DeviceTokenEntity,
-          UserNotificationEntity,
           ScheduledReminder,
           NotificationLog,
           UserNotification,
