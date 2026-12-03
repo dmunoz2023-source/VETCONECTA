@@ -16,7 +16,7 @@
   font-size: 1.6rem;
   line-height: 1.2;
   margin: 0 0 4px;
-  color: var(--accent-secondary);
+  color: var(--text-h);
   font-family: var(--heading);
   font-weight: 700;
 }

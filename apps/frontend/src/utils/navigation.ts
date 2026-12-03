@@ -1,4 +1,4 @@
-import { LucideHome, Users, PawPrint, Calendar, CalendarCog, FileText, History, Settings } from "lucide-react";
+import { LucideHome, Users, PawPrint, Calendar, CalendarCog, FileText } from "lucide-react";
 import { rolesFor } from "./permissions";
 import type { NavItemConfig } from "../types/navigation.types";
 
@@ -32,6 +32,5 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { label: "Agenda", path: ROUTES.agend, icon: Calendar },
   { label: "Config. de agenda", path: ROUTES.agendaConfig, icon: CalendarCog, allowedRoles: rolesFor("manageAgenda") },
   { label: "Reportes", path: ROUTES.reports, icon: FileText, allowedRoles: rolesFor("viewReports") },
-  { label: "Historial Clínico", path: ROUTES.history, icon: History },
-  { label: "Configuración", path: ROUTES.config, icon: Settings },
+  // "Historial Clínico" y "Configuración" quedan fuera del menú hasta que tengan pantalla.
 ];

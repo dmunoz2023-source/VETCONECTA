@@ -137,3 +137,120 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* Detalles de interfaz comunes a todo el panel. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+table,
+.vc-stat-value,
+.vc-pagination,
+.vc-calendar-grid {
+  font-variant-numeric: tabular-nums;
+}
+::selection {
+  background: var(--accent-bg-light);
+  color: var(--text-h);
+}
+/* Foco visible con teclado en enlaces y botones; los campos marcan su contenedor. */
+:where(a, button, summary):focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+button:not(:disabled):active {
+  scale: 0.96;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Solo en celular cada fila pasa a ser una tarjeta; en el resto se mantiene la tabla. */
+.vc-table-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 440px) {
+  .vc-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .vc-table,
+  .vc-table tbody {
+    display: block;
+  }
+  /* Tarjeta compacta: tantas columnas como quepan, etiqueta sobre su valor. */
+  .vc-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    align-items: start;
+    gap: 12px 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .vc-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vc-table tbody td:first-child,
+  .vc-table tbody td[colspan],
+  .vc-table tbody td:has(.vc-row-actions) {
+    grid-column: 1 / -1;
+  }
+  .vc-table tbody td[data-label]:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+/* Las acciones de cada fila bajan de línea antes de salirse, y el buscador no excede su espacio. */
+.vc-table .vc-row-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 400px) {
+  .vc-dash-actions,
+  .vc-clients-search {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  [class*="vc_dash_actions"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Anchos intermedios: la tabla se compacta antes de necesitar desplazamiento. */
+@container (min-width: 441px) and (max-width: 860px) {
+  .vc-table-wrap .vc-table th,
+  .vc-table-wrap .vc-table td {
+    padding-inline: 6px;
+  }
+  .vc-table-wrap .vc-table th {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .vc-table-wrap .vc-table .vc-row-actions button {
+    white-space: nowrap;
+  }
+}

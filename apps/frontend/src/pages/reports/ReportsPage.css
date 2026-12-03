@@ -34,7 +34,6 @@
   margin-top: 23px;
 }
 .vc-report-filters .vc-btn:disabled {
-  opacity: 0.5;
   cursor: default;
 }
 
@@ -160,4 +159,38 @@
 .vc-report-stale {
   opacity: 0.55;
   transition: opacity 0.15s;
+}
+
+/* Filtros agrupados en su propia franja y texto secundario legible. */
+.vc-report-filters {
+  padding: 14px 16px;
+  border: 1px solid var(--vc-border, var(--border));
+  border-radius: 14px;
+  background: #fff;
+}
+/* Limpiar filtros se lee siempre; activo toma el color de la marca. */
+.vc-report-filters .vc-btn {
+  border: 1px solid var(--accent-secondary);
+  background: #fff;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.vc-report-filters .vc-btn:disabled {
+  border-color: #cbd5e1;
+  color: var(--text);
+  opacity: 1;
+}
+.vc-report-note,
+.vc-report-kpi dt,
+.vc-report-comment-head {
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .vc-report-filters .vc-field,
+  .vc-report-filters .vc-btn {
+    width: 100%;
+  }
+  .vc-report-filters .vc-btn {
+    margin-top: 0;
+  }
 }

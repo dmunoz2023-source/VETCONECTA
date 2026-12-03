@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
 import { Calendar, PawPrint, Wallet, SlidersHorizontal, MoreVertical } from "lucide-react";
 import type { ReactNode } from "react";
-import { ROUTES } from "../../utils/navigation";
-import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import PageHeader from "../../components/common/PageHeader/PageHeader";
 import StatCard from "../../components/common/StatCard";
@@ -12,6 +10,7 @@ import WeeklyActivityChart from "../../components/dashboard/WeeklyActivityChart"
 import AppointmentsTable from "../../components/tables/AppointmentsTable";
 import { useAppointments } from "../../hooks/scheduling/useAppointments";
 import { useDashboardStats } from "../../hooks/dashboard/useDashboardStats";
+import { ROUTES } from "../../utils/navigation";
 import "./DashboardHome.css";
 
 // Icono por tarjeta de métrica (los datos vienen del hook, el icono es visual).
@@ -31,13 +30,11 @@ export default function DashboardHome() {
       <PageHeader
         title="Panel de Control"
         description="Resumen de actividad diaria, métricas principales y agenda de consultas."
-        actions={
-          <>
-            <Button>Exportar Reporte</Button>
-            <Button variant="primary">+ Nuevo Registro</Button>
-          </>
-        }
       />
+
+      <p className="vc-demo-note" role="note">
+        Esta pantalla muestra datos de ejemplo. Todavía no está conectada a la clínica.
+      </p>
 
       {dashboard.loading ? (
         <StatusText>Cargando métricas...</StatusText>

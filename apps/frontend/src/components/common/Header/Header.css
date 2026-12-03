@@ -8,26 +8,6 @@
   padding: 0 24px;
   padding-top: 16px;
 }
-
-.vc-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: transparent;
-  border-radius: 10px;
-  width: 100%;
-  height: 100%;
-  color: var(--vc-text-muted);
-}
-.vc-search input {
-  border: none;
-  background: transparent;
-  outline: none;
-  width: 80%;
-  height: 100%;
-  font-size: 14px;
-  color: var(--vc-text);
-}
 .vc-header-actions {
   display: flex;
   align-items: center;
@@ -63,4 +43,23 @@
 .vc-header-actions button:last-child:hover {
   background: var(--accent-bg-light);
   color: var(--accent);
+}
+.vc-header {
+  justify-content: flex-end;
+  gap: 12px;
+}
+.vc-header-actions {
+  flex-shrink: 0;
+}
+/* Celular: sin el correo, para que el encabezado no se desborde. */
+@media (max-width: 640px) {
+  .vc-header {
+    padding-inline: 14px;
+  }
+  .vc-header-actions {
+    gap: 12px;
+  }
+  .vc-user-meta {
+    display: none;
+  }
 }

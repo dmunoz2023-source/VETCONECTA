@@ -44,23 +44,16 @@
   text-decoration: none;
   font-size: 14px;
   white-space: nowrap;
-  transition: var(--transition-05-ease);
-  transition-property: background, color, font-weight;
-
+  transition: background-color 0.15s ease, color 0.15s ease, scale 0.15s ease;
 }
 .vc_nav_item:hover {
-  font-weight: 600;
-  background: var(--accent-bg);
-  color: var(--text-accent);
-  transition: var(--transition-05-ease);
-  transition-property: background, color, font-weight;
+  background: var(--accent-bg-light);
+  color: var(--accent-dark);
 }
 .vc_nav_item.active {
   font-weight: 600;
   background: var(--accent-bg);
   color: var(--text-accent);
-  transition: var(--transition-05-ease);
-  transition-property: background, color, font-weight;
 }
 .vc_collapse_btn {
   border: none;
@@ -71,4 +64,11 @@
   align-items: center;
   gap: 8px;
   padding: 8px;
+}
+/* Celular: el menú colapsado deja más ancho al contenido. */
+@media (max-width: 640px) {
+  .vc_sidebar.collapsed {
+    width: 60px;
+    padding-inline: 8px;
+  }
 }

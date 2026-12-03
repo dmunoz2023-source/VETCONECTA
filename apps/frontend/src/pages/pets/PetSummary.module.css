@@ -93,7 +93,7 @@
 /* The rest of the data: columns split by hairlines, not a box per value. */
 .facts {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.25fr;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   margin: 0;
   padding: 8px 0;
 }
@@ -128,7 +128,7 @@
 
 .fact dd {
   margin: 6px 0 0;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   color: var(--text-h);
   font-size: 0.95rem;
   font-weight: 600;
@@ -187,4 +187,15 @@
 
 .ownerCard .facts {
   grid-template-columns: 1fr;
+}
+
+/* Celular: la banda se apila para que el estado no tape las etiquetas. */
+@media (max-width: 640px) {
+  .banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .chips li {
+    white-space: nowrap;
+  }
 }
