@@ -57,7 +57,7 @@ describe('Notifications HTTP and PostgreSQL integration', () => {
       );
     }
 
-    internalKey = process.env.INTERNAL_API_KEY || process.env.INTERNAL_KEY || '';
+    internalKey = process.env.INTERNAL_KEY || '';
     if (!internalKey) {
       throw new Error('The internal API key is required for integration tests.');
     }

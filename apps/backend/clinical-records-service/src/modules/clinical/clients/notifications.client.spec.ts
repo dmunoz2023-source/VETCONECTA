@@ -11,7 +11,7 @@ describe('NotificationsClient', () => {
     };
     const configService = {
       get: jest.fn((key: string) => {
-        if (key === 'internalApiKey') return 'internal-test-key';
+        if (key === 'INTERNAL_KEY') return 'internal-test-key';
         if (key === 'notificationsServiceUrl') {
           return 'http://localhost:3005/';
         }

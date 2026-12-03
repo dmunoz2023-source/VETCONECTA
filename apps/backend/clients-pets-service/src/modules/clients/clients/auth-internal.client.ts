@@ -50,16 +50,15 @@ export class AuthInternalClient {
       '',
     );
   }
-
+  
   private getInternalKey(): string {
     const internalKey =
       this.config.get('internalKey', { infer: true }) ||
-      process.env.INTERNAL_API_KEY ||
       process.env.INTERNAL_KEY ||
       '';
 
     if (!internalKey) {
-      this.logger.error('Falta INTERNAL_KEY o INTERNAL_API_KEY para comunicarse con auth-service.');
+      this.logger.error('Falta INTERNAL_KEY para comunicarse con auth-service.');
       throw new ServiceUnavailableException(
         'No fue posible comunicarse con el servicio de autenticación: configuración interna incompleta.',
       );

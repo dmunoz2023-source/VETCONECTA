@@ -100,11 +100,11 @@ describe('AuthInternalClient [K3]', () => {
     );
   });
 
+
+
   it('lanza 503 ServiceUnavailableException si falta INTERNAL_KEY', async () => {
     const prevKey = process.env.INTERNAL_KEY;
-    const prevApiKey = process.env.INTERNAL_API_KEY;
     delete process.env.INTERNAL_KEY;
-    delete process.env.INTERNAL_API_KEY;
 
     const client = makeClient('');
     await expect(client.changeUserPassword('u1', 'old123', 'new1234')).rejects.toThrow(
@@ -112,6 +112,5 @@ describe('AuthInternalClient [K3]', () => {
     );
 
     process.env.INTERNAL_KEY = prevKey;
-    process.env.INTERNAL_API_KEY = prevApiKey;
   });
 });

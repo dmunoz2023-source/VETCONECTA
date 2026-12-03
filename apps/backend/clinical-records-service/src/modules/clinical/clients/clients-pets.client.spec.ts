@@ -21,7 +21,7 @@ describe('ClientsPetsClient [F2]', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    config = { internalApiKey: 'k-test', clientsServiceUrl: 'http://clients:3002/' };
+    config = { INTERNAL_KEY: 'k-test', clientsServiceUrl: 'http://clients:3002/' };
     const configService = { get: jest.fn((key: string) => config[key]) };
     respondWith(200);
     client = new ClientsPetsClient(

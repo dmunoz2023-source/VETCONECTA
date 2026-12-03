@@ -58,10 +58,7 @@ export class ClientsPetsClient {
   }
 
   private async get<T = unknown>(path: string): Promise<AxiosResponse<T>> {
-    const internalKey =
-      this.configService.get<string>('internalApiKey') ||
-      this.configService.get<string>('INTERNAL_API_KEY') ||
-      this.configService.get<string>('INTERNAL_KEY');
+    const internalKey = this.configService.get<string>('INTERNAL_KEY');
     if (!internalKey) {
       throw new InternalServerErrorException(
         'La clave de comunicación interna no está configurada.',
