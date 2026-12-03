@@ -30,6 +30,7 @@ import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { ClientsRepository } from '../../clients/repositories/clients.repository';
 import { CreatePetDto } from '../dto/create-pet.dto';
 import { UpdatePetDto } from '../dto/update-pet.dto';
+import { assertCanChangeActive, petVisibilityFor } from '../pet-access.policy';
 import { PetsService } from '../services/pets.service';
 import { PET_DEACTIVATED_EXAMPLE, PET_EXAMPLE } from '../../../swagger/examples';
 
@@ -45,7 +46,9 @@ export class PetsController {
 
   /**
    * GET /v1/pets/:id (FR-2, BR-2, BR-8)
-   * Ficha de la mascota con la edad calculada al vuelo.
+   * Ficha de la mascota con la edad calculada al vuelo. El admin también ve
+   * las mascotas dadas de baja, para poder reactivarlas con PATCH { active: true };
+   * para el resto de los roles una mascota inactiva responde 404.
    */
   @Get(':id')
   @Roles('owner', 'vet', 'reception', 'admin')
@@ -71,7 +74,7 @@ export class PetsController {
       return this.petsService.findByPetId(clientId, petId);
     }
 
-    return this.petsService.findById(petId);
+    return this.petsService.findById(petId, petVisibilityFor(user.role));
   }
 
   /**
@@ -92,7 +95,10 @@ export class PetsController {
 
   /**
    * PATCH /v1/pets/:id (FR-5)
-   * Actualización parcial de la ficha de la mascota.
+   * Actualización parcial de la ficha de la mascota. Cambiar `active` (dar de baja
+   * o reactivar) es exclusivo del admin, igual que DELETE: el resto recibe 403.
+   * Una mascota inactiva solo la puede editar el admin; para vet y reception es 404,
+   * igual que en GET /v1/pets/:id.
    */
   @Patch(':id')
   @Roles('admin', 'vet', 'reception')
@@ -106,8 +112,10 @@ export class PetsController {
   async update(
     @Param('id') id: string,
     @Body() updatePetDto: UpdatePetDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    return this.petsService.update(id, updatePetDto);
+    assertCanChangeActive(user.role, updatePetDto);
+    return this.petsService.update(id, updatePetDto, petVisibilityFor(user.role));
   }
 
   /**

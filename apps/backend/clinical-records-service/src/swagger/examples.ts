@@ -40,8 +40,3 @@ export const VACCINE_EXAMPLE = {
 };
 
 export const CARNET_EXAMPLE = [VACCINE_EXAMPLE, CONSULTATION_EXAMPLE];
-
-export const HISTORY_EXAMPLE = {
-  data: [VACCINE_EXAMPLE, CONSULTATION_EXAMPLE],
-  meta: { total: 2, page: 1, limit: 10, totalPages: 1 },
-};
