@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import DashboardLayout from "../layouts/DashboardLayout";
 import PlaceholderPage from "../components/common/PlaceholderPage";
@@ -15,6 +16,10 @@ import ProtectedRoute from "./ProtectedRoute";
 import { AgendPage } from "../pages/scheduling/AgendPage";
 import AgendaConfigPage from "../pages/scheduling/config/AgendaConfigPage";
 import { ROUTES } from "../utils/navigation";
+import StatusText from "../components/feedback/StatusText";
+
+// [L2] Se carga aparte: solo admin entra y es la única pantalla que usa Recharts.
+const ReportsPage = lazy(() => import("../pages/reports/ReportsPage"));
 
 /**
  * Pantalla de login: con sesión activa redirige al panel; al iniciar sesión
@@ -71,7 +76,16 @@ export default function AppRouter() {
             <Route element={<ProtectedRoute allowedRoles={rolesFor("manageAgenda")} />}>
               <Route path={ROUTES.agendaConfig} element={<AgendaConfigPage />} />
             </Route>
-            <Route path={ROUTES.reports} element={<PlaceholderPage title="Reportes" />} />
+            <Route element={<ProtectedRoute allowedRoles={rolesFor("viewReports")} />}>
+              <Route
+                path={ROUTES.reports}
+                element={
+                  <Suspense fallback={<StatusText>Cargando...</StatusText>}>
+                    <ReportsPage />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route path={ROUTES.history} element={<PlaceholderPage title="Historial Clínico" />} />
             <Route path={ROUTES.config} element={<PlaceholderPage title="Configuración" />} />
           </Route>

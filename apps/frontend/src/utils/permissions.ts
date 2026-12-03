@@ -21,6 +21,8 @@ const PERMISSIONS = {
   registerClinicalEvent: ["vet"],
   /** Configuración de agenda (L1): especialidades, horarios y bloqueos (endpoints de G3). */
   manageAgenda: ["reception", "admin"],
+  /** Panel de reportes y valoraciones (L2): resúmenes de scheduling, solo admin. */
+  viewReports: ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
