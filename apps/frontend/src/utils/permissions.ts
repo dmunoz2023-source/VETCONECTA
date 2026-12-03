@@ -11,6 +11,10 @@ const PERMISSIONS = {
   editPet: ["reception", "admin", "vet"],
   /** DELETE /v1/pets/{id} (baja lógica) */
   deactivatePet: ["admin"],
+  /** GET /v1/clinical/pets/{id}/carnet: allowed to owner, vet, reception and admin (M3). */
+  viewClinicalHistory: ["vet", "reception", "admin"],
+  /** See deactivated pets (?includeInactive=true) and reactivate them with PATCH { active: true } */
+  reactivatePet: ["admin"],
   /** POST /v1/clinical/events (I2) */
   registerClinicalEvent: ["vet"],
   /** Configuración de agenda (L1): especialidades, horarios y bloqueos (endpoints de G3). */

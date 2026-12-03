@@ -18,7 +18,7 @@ import { ChangeClientPasswordDto } from '../dto/change-client-password.dto';
 import { CreateClientDto } from '../dto/create-client.dto';
 import { UpdateClientDto } from '../dto/update-client.dto';
 import { UpdateClientProfileDto } from '../dto/update-client-profile.dto';
-import { PetsService } from '../../pets/services/pets.service';
+import { PetsService, PetVisibility } from '../../pets/services/pets.service';
 
 const ALLOWED_OWNER_PROFILE_FIELDS = new Set(['email', 'phone']);
 
@@ -48,14 +48,15 @@ export class ClientsService {
     return this.clientsRepository.create(createClientDto);
   }
 
-  async findById(clientId: string) {
+  /** Cliente con sus mascotas; las dadas de baja solo con `includeInactive`. */
+  async findById(clientId: string, petVisibility: PetVisibility = {}) {
     const client = await this.clientsRepository.findById(clientId);
     if (!client) {
       throw new NotFoundException(
         `El cliente con ID ${clientId} no fue encontrado.`,
       );
     }
-    const pets = await this.petsService.findByClientId(clientId);
+    const pets = await this.petsService.findByClientId(clientId, petVisibility);
     return { ...client, pets };
   }
 

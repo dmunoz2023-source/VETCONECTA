@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseBoolPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -22,6 +23,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -34,6 +36,7 @@ import { ChangeClientPasswordDto } from '../dto/change-client-password.dto';
 import { CreateClientDto } from '../dto/create-client.dto';
 import { UpdateClientDto } from '../dto/update-client.dto';
 import { UpdateClientProfileDto } from '../dto/update-client-profile.dto';
+import { petVisibilityFor } from '../../pets/pet-access.policy';
 import { ClientsService } from '../services/clients.service';
 
 @ApiTags('clients')
@@ -165,17 +168,38 @@ export class ClientsController {
     return this.clientsService.getMyPets(user);
   }
 
+  /**
+   * GET /v1/clients/:id?includeInactive=true (FR-5)
+   * Cliente con sus mascotas. Por defecto solo las activas; `includeInactive=true`
+   * agrega las dadas de baja y solo se aplica al admin (para poder reactivarlas).
+   */
   @Get(':id')
   @Roles('reception', 'admin', 'vet')
   @ApiOperation({
     summary: 'Obtener ficha de cliente por ID',
-    description: 'Solo personal clínico (reception, admin, vet).',
+    description:
+      'Solo personal clínico (reception, admin, vet). Por defecto incluye solo las mascotas activas; ' +
+      'con includeInactive=true el admin recibe también las dadas de baja (para reactivarlas).',
   })
   @ApiParam({ name: 'id', description: 'UUID del cliente.' })
+  @ApiQuery({
+    name: 'includeInactive',
+    required: false,
+    type: Boolean,
+    description: 'Incluir mascotas dadas de baja. Solo se aplica al admin; para el resto se ignora.',
+  })
   @ApiOkResponse({ description: 'Ficha del cliente con sus mascotas.' })
   @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
-  async getClient(@Param('id') clientId: string) {
-    return this.clientsService.findById(clientId);
+  async getClient(
+    @Param('id') clientId: string,
+    @CurrentUser() user: JwtPayload,
+    @Query('includeInactive', new ParseBoolPipe({ optional: true }))
+    includeInactive = false,
+  ) {
+    return this.clientsService.findById(
+      clientId,
+      petVisibilityFor(user.role, includeInactive),
+    );
   }
 
   @Put(':id')
