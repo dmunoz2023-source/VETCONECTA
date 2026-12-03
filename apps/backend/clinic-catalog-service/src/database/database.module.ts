@@ -8,7 +8,7 @@ import { VetSpecialty } from '../modules/vets/entities/vet-specialty.entity';
 
 /**
  * [G3] Conexión aislada al esquema `catalog`. `synchronize: false`: la única
- * fuente de verdad del esquema es infra/db/01-tables.sql.
+ * fuente de verdad del esquema es infra/db/clinic-catalog-service/00-tables.sql.
  */
 @Module({
   imports: [

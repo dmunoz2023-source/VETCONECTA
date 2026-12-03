@@ -1,20 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { Clinic } from '../entities/clinic.entity';
+import { ClinicRepository } from '../repositories/clinic.repository';
 
 export type ClinicContact = Pick<Clinic, 'phone' | 'emergencyPhone' | 'whatsapp'>;
 
 /** [G1] Contacto oficial de la clínica para el botón de emergencia (BR-11). */
 @Injectable()
 export class ClinicService {
-  constructor(
-    @InjectRepository(Clinic)
-    private readonly clinics: Repository<Clinic>,
-  ) {}
+  constructor(private readonly clinics: ClinicRepository) {}
 
   async getContact(): Promise<ClinicContact> {
-    const clinic = await this.clinics.findOne({ where: { id: 1 } });
+    const clinic = await this.clinics.findMain();
     if (!clinic) {
       throw new NotFoundException('La clínica no está configurada.');
     }

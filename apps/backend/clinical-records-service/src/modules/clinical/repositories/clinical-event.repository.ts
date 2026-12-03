@@ -26,6 +26,12 @@ type NewVaccinationDetails = Pick<
 
 type UpdatedClinicalEvent = Omit<NewClinicalEvent, 'veterinarianId'>;
 
+/** [K4] Datos del actor que acompañan al registro de auditoría. */
+export interface AuditActor {
+  role: string;
+  ip: string | null;
+}
+
 export type NewTreatment = Pick<
   TreatmentEntity,
   | 'petId'
@@ -51,6 +57,7 @@ export class ClinicalEventRepository {
     actorUserId: string,
     vaccinationData?: NewVaccinationDetails,
     treatments: NewTreatment[] = [],
+    audit?: AuditActor,
   ): Promise<ClinicalEventEntity> {
     return this.repository.manager.transaction(async (manager) => {
       const event = await manager.save(
@@ -85,6 +92,7 @@ export class ClinicalEventRepository {
         actorUserId,
         'CREATE',
         event,
+        audit,
       );
 
       return event;
@@ -104,6 +112,7 @@ export class ClinicalEventRepository {
     actorUserId: string,
     vaccinationData?: NewVaccinationDetails,
     treatments?: NewTreatment[],
+    audit?: AuditActor,
   ): Promise<ClinicalEventEntity | null> {
     return this.repository.manager.transaction(async (manager) => {
       const event = await manager.findOne(ClinicalEventEntity, {
@@ -165,6 +174,7 @@ export class ClinicalEventRepository {
         actorUserId,
         'UPDATE',
         updatedEvent,
+        audit,
       );
 
       return updatedEvent;
@@ -176,6 +186,7 @@ export class ClinicalEventRepository {
     actorUserId: string,
     action: 'CREATE' | 'UPDATE',
     event: ClinicalEventEntity,
+    audit?: AuditActor,
   ): Promise<void> {
     const data = {
       ...event,
@@ -190,14 +201,16 @@ export class ClinicalEventRepository {
 
     await manager.query(
       `INSERT INTO clinical.audit_log
-        (actor_user_id, action, entity, entity_id, data)
-       VALUES ($1, $2, $3, $4, $5::jsonb)`,
+        (actor_user_id, action, entity, entity_id, data, actor_role, ip)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)`,
       [
         actorUserId,
         action,
         'clinical_event',
         event.id,
         JSON.stringify(data),
+        audit?.role ?? null,
+        audit?.ip ?? null,
       ],
     );
   }

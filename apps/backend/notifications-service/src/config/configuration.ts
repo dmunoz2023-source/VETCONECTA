@@ -32,8 +32,8 @@ export default (): AppConfig => ({
   database: {
     host: process.env.DB_HOST ?? 'localhost',
     port: parseInt(process.env.DB_PORT ?? '5432', 10),
-    username: process.env.DB_USERNAME ?? 'postgres',
-    password: process.env.DB_PASSWORD ?? 'postgres',
+    username: process.env.DB_USERNAME as string,
+    password: process.env.DB_PASSWORD as string,
     name: process.env.DB_NAME ?? 'vetconecta',
   },
   dbSchema: process.env.DB_SCHEMA ?? 'notifications',
@@ -41,7 +41,7 @@ export default (): AppConfig => ({
   reminderPollSeconds: parseInt(process.env.REMINDER_POLL_SECONDS ?? '300', 10),
   reminderMaxAttempts: parseInt(process.env.REMINDER_MAX_ATTEMPTS ?? '3', 10),
   reminderRetryBaseSeconds: parseInt(process.env.REMINDER_RETRY_BASE_SECONDS ?? '30', 10),
-  internalKey: (process.env.INTERNAL_KEY || process.env.INTERNAL_API_KEY || '') as string,
+  internalKey: process.env.INTERNAL_KEY as string,
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID ?? '',
     clientEmail: process.env.FIREBASE_CLIENT_EMAIL ?? '',

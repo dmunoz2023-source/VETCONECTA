@@ -4,7 +4,12 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getClinicalHistory, listClinicalEvents, listPetTreatments } from "../../api/clinical.api";
 import type { ClinicalHistoryResponse, ClinicalTreatment } from "../../types/clinical.types";
+import type { Permission } from "../../utils/permissions";
 import ClinicalHistoryPage from "./ClinicalHistoryPage";
+
+const { permissionState } = vi.hoisted(() => ({
+  permissionState: { canRegisterClinicalEvent: true },
+}));
 
 vi.mock("../../api/clinical.api", () => ({
   getClinicalHistory: vi.fn(),
@@ -33,7 +38,8 @@ vi.mock("../../hooks/pets/usePet", () => ({
 }));
 
 vi.mock("../../hooks/auth/usePermissions", () => ({
-  usePermissions: () => () => true,
+  usePermissions: () => (permission: Permission) =>
+    permission !== "registerClinicalEvent" || permissionState.canRegisterClinicalEvent,
 }));
 
 vi.mock("../../hooks/common/useFlashNotice", () => ({
@@ -98,10 +104,10 @@ const renderPage = () =>
       </Routes>
     </MemoryRouter>,
   );
-
 describe("ClinicalHistoryPage (L3)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permissionState.canRegisterClinicalEvent = true;
     mockedGetHistory.mockResolvedValue(sampleHistory);
     mockedListTreatments.mockResolvedValue(sampleTreatments);
     mockedListEvents.mockResolvedValue([
@@ -215,5 +221,73 @@ describe("ClinicalHistoryPage (L3)", () => {
     await user.click(screen.getByRole("button", { name: /Imprimir \/ PDF/i }));
     expect(printSpy).toHaveBeenCalledTimes(1);
     printSpy.mockRestore();
+  });
+
+  it("shows loading while the clinical history request is pending", () => {
+    mockedGetHistory.mockReturnValue(
+      new Promise<ClinicalHistoryResponse>(() => undefined),
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Cargando...")).toBeInTheDocument();
+  });
+
+  it("shows an empty state and lets a veterinarian register the first event", async () => {
+    mockedGetHistory.mockResolvedValue({
+      ...sampleHistory,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+      appointments: [],
+    });
+    mockedListEvents.mockResolvedValue([]);
+    mockedListTreatments.mockResolvedValue([]);
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Esta mascota aún no tiene eventos clínicos."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /registrar el primer evento/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the registration action from reception when history is empty", async () => {
+    permissionState.canRegisterClinicalEvent = false;
+    mockedGetHistory.mockResolvedValue({
+      ...sampleHistory,
+      data: [],
+      meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+      appointments: [],
+    });
+    mockedListEvents.mockResolvedValue([]);
+    mockedListTreatments.mockResolvedValue([]);
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Esta mascota aún no tiene eventos clínicos."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /registrar/i })).not.toBeInTheDocument();
+  });
+
+  it("shows an error and retries the clinical history request", async () => {
+    const user = userEvent.setup();
+    mockedGetHistory
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(sampleHistory);
+    renderPage();
+
+    await user.click(
+      within(await screen.findByRole("alert")).getByRole("button", {
+        name: /reintentar/i,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByText("Dra. Ana Pérez")).toBeInTheDocument(),
+    );
+    expect(mockedGetHistory).toHaveBeenCalledTimes(2);
   });
 });

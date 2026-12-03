@@ -1,4 +1,5 @@
 import * as Joi from 'joi';
+import { internalKeySchema } from '@app/shared/config/env-fragments';
 
 /**
  * Valida las variables de entorno al arrancar el servicio. Si falta la conexión
@@ -18,6 +19,5 @@ export const validationSchema = Joi.object({
     .default('http://localhost:3005'),
   SCHEDULING_SERVICE_URL: Joi.string().uri().default('http://localhost:3004'),
   CATALOG_SERVICE_URL: Joi.string().uri().default('http://localhost:3006'),
-  INTERNAL_API_KEY: Joi.string().optional(),
-  INTERNAL_KEY: Joi.string().optional(),
-}).or('INTERNAL_API_KEY', 'INTERNAL_KEY');
+  INTERNAL_KEY: internalKeySchema,
+});

@@ -1,18 +1,23 @@
 import React, { useState } from "react";
 import type { NewBookingPayload } from "../../../../types/scheduling.types";
+import type { Specialty, Vet } from "../../../../types/agenda.types";
+import { formatVetName } from "../../../../utils/agenda";
 import styles from "./NewPhoneBooking.module.css";
 
 interface NewPhoneBookingProps {
   onClose: () => void;
   onSave: (payload: NewBookingPayload) => Promise<void>;
+  /** [FIX-N4] Veterinarios y especialidades del catálogo (DEF-M1-002, punto 2). */
+  vets: Vet[];
+  specialties: Specialty[];
 }
 
-export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSave }) => {
+export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSave, vets, specialties }) => {
   const [patientName, setPatientName] = useState("");
   const [clientName, setClientName] = useState("");
   const [phone, setPhone] = useState("");
-  const [vetId, setVetId] = useState("v1");
-  const [specialtyId, setSpecialtyId] = useState("esp1");
+  const [vetId, setVetId] = useState("");
+  const [specialtyId, setSpecialtyId] = useState("");
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("09:30");
@@ -103,17 +108,24 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
           <div className={styles.row}>
             <label className={styles.field}>
               <span>Veterinario</span>
-              <select value={vetId} onChange={(e) => setVetId(e.target.value)}>
-                <option value="v1">Dr. Ricardo Silva</option>
-                <option value="v2">Dra. Elena Rostova</option>
+              <select required value={vetId} onChange={(e) => setVetId(e.target.value)}>
+                <option value="">Selecciona...</option>
+                {vets.map((vet) => (
+                  <option key={vet.userId} value={vet.userId}>
+                    {formatVetName(vet)}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={styles.field}>
               <span>Especialidad</span>
-              <select value={specialtyId} onChange={(e) => setSpecialtyId(e.target.value)}>
-                <option value="esp1">Medicina General</option>
-                <option value="esp2">Inmunología</option>
-                <option value="esp3">Cirugía</option>
+              <select required value={specialtyId} onChange={(e) => setSpecialtyId(e.target.value)}>
+                <option value="">Selecciona...</option>
+                {specialties.map((specialty) => (
+                  <option key={specialty.id} value={specialty.id}>
+                    {specialty.name}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

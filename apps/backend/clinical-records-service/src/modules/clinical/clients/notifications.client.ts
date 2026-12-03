@@ -23,10 +23,7 @@ export class NotificationsClient {
   ) {}
 
   async create(notification: CreateUserNotificationPayload): Promise<void> {
-    const internalKey =
-      this.configService.get<string>('internalApiKey') ||
-      this.configService.get<string>('INTERNAL_API_KEY') ||
-      this.configService.get<string>('INTERNAL_KEY');
+    const internalKey = this.configService.get<string>('INTERNAL_KEY');
     if (!internalKey) {
       throw new InternalServerErrorException(
         'El evento clínico se guardó, pero falta la clave interna para crear el aviso.',

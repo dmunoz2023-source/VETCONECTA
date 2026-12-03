@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { HttpExceptionFilter } from '@app/shared/filters/http-exception.filter';
 import { AppModule } from './app.module';
 import { setupNotificationsSwagger } from './swagger/setup-swagger';
@@ -21,7 +22,7 @@ async function bootstrap() {
 
   setupNotificationsSwagger(app);
 
-  const port = process.env.PORT || 3005;
+  const port = app.get(ConfigService).getOrThrow<number>('PORT');
   await app.listen(port);
   console.log(`Microservicio ejecutándose en el puerto: ${port}`);
 }
