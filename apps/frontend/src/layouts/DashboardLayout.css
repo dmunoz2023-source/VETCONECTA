@@ -23,6 +23,12 @@
   
 }
 
+@media (max-width: 640px) {
+  .vc-main {
+    padding: 16px 14px;
+  }
+}
+
 @media print {
   html,
   body,

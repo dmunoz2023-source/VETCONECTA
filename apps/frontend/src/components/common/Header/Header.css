@@ -19,6 +19,13 @@
   height: 100%;
   color: var(--vc-text-muted);
 }
+.vc-search {
+  min-width: 0;
+}
+.vc-search:focus-within {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: -2px;
+}
 .vc-search input {
   border: none;
   background: transparent;
@@ -63,4 +70,26 @@
 .vc-header-actions button:last-child:hover {
   background: var(--accent-bg-light);
   color: var(--accent);
+}
+.vc-header {
+  gap: 12px;
+}
+.vc-header-actions {
+  flex-shrink: 0;
+}
+/* Celular: sin el correo, para que el encabezado no se desborde. */
+@media (max-width: 640px) {
+  .vc-header {
+    padding-inline: 14px;
+  }
+  .vc-header-actions {
+    gap: 12px;
+  }
+  .vc-user-meta {
+    display: none;
+  }
+  .vc-search input {
+    width: 100%;
+    text-overflow: ellipsis;
+  }
 }
