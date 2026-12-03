@@ -10,8 +10,9 @@ interface WeightEvolutionChartProps {
 
 const SVG_WIDTH = 640;
 const SVG_HEIGHT = 220;
-const PAD_LEFT = 54;
-const PAD_RIGHT = 24;
+const PAD_LEFT = 62;
+const PAD_RIGHT = 46;
+const X_INSET = 28;
 const PAD_TOP = 24;
 const PAD_BOTTOM = 36;
 const PLOT_WIDTH = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
@@ -60,11 +61,12 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
   const domainMax = rawMax + padding;
   const domainSpan = Math.max(domainMax - domainMin, 0.1);
 
+  const innerWidth = PLOT_WIDTH - X_INSET * 2;
   const coordinates = points.map((point, index) => {
     const x =
       points.length === 1
         ? PAD_LEFT + PLOT_WIDTH / 2
-        : PAD_LEFT + (index / (points.length - 1)) * PLOT_WIDTH;
+        : PAD_LEFT + X_INSET + (index / (points.length - 1)) * innerWidth;
     const ratio = (point.weightKg - domainMin) / domainSpan;
     const y = PAD_TOP + PLOT_HEIGHT - ratio * PLOT_HEIGHT;
     return { ...point, x, y };
