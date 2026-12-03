@@ -41,7 +41,7 @@ export default (): AppConfig => ({
   reminderPollSeconds: parseInt(process.env.REMINDER_POLL_SECONDS ?? '300', 10),
   reminderMaxAttempts: parseInt(process.env.REMINDER_MAX_ATTEMPTS ?? '3', 10),
   reminderRetryBaseSeconds: parseInt(process.env.REMINDER_RETRY_BASE_SECONDS ?? '30', 10),
-  internalKey: process.env.INTERNAL_KEY as string,
+  internalKey: (process.env.INTERNAL_KEY || process.env.INTERNAL_API_KEY || '') as string,
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID ?? '',
     clientEmail: process.env.FIREBASE_CLIENT_EMAIL ?? '',

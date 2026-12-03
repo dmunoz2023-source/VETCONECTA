@@ -14,6 +14,7 @@ import Login from "../pages/auth/Login";
 import { useAuth } from "../hooks/auth/useAuth";
 import ProtectedRoute from "./ProtectedRoute";
 import { AgendPage } from "../pages/scheduling/AgendPage";
+import AgendaConfigPage from "../pages/scheduling/config/AgendaConfigPage";
 import { ROUTES } from "../utils/navigation";
 import StatusText from "../components/feedback/StatusText";
 
@@ -72,6 +73,9 @@ export default function AppRouter() {
             
             {/* Módulos Principales */}
             <Route path={ROUTES.agend} element={<AgendPage />} />
+            <Route element={<ProtectedRoute allowedRoles={rolesFor("manageAgenda")} />}>
+              <Route path={ROUTES.agendaConfig} element={<AgendaConfigPage />} />
+            </Route>
             <Route element={<ProtectedRoute allowedRoles={rolesFor("viewReports")} />}>
               <Route
                 path={ROUTES.reports}

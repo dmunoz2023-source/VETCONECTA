@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
+import { NotificationsClient } from '../clients/notifications.client';
 import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
 import { ClinicalEventService } from './clinical-event.service';
 
@@ -11,6 +12,7 @@ const vet: JwtPayload = { sub: 'vet-1', email: 'v@vet.cl', role: 'vet' };
 describe('ClinicalEventService.findCarnetPage [M2]', () => {
   const repo = { findHistoryByPetId: jest.fn() };
   const petsClient = { assertPetOwnership: jest.fn() };
+  const notificationsClient = { create: jest.fn() };
   let service: ClinicalEventService;
 
   beforeEach(() => {
@@ -19,6 +21,7 @@ describe('ClinicalEventService.findCarnetPage [M2]', () => {
     service = new ClinicalEventService(
       repo as unknown as ClinicalEventRepository,
       petsClient as unknown as ClientsPetsClient,
+      notificationsClient as unknown as NotificationsClient,
     );
   });
 
