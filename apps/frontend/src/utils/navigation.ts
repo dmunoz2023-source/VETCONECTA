@@ -9,13 +9,18 @@ export const ROUTES = {
   petNew: '/pets/nueva',
   petEdit: '/pets/:id/editar',
   petDetail: '/pets/:id',
-  petAttention: '/pets/:id/atencion',
-  petHistory: '/pets/:id/historial',
+  petClinicalEvent: '/pets/:id/clinical-event',
+  petClinicalHistory: '/pets/:id/clinical-history',
   agend: '/agend',
   reports: '/reports',
   history: '/history',
   config: '/config',
 } as const;
+
+/** Concrete paths for the patient screens (the ROUTES entries above are router patterns). */
+export const petDetailPath = (petId: string) => `${ROUTES.pets}/${petId}`;
+export const petClinicalEventPath = (petId: string) => `${ROUTES.pets}/${petId}/clinical-event`;
+export const petClinicalHistoryPath = (petId: string) => `${ROUTES.pets}/${petId}/clinical-history`;
 
 // Ítems del menú lateral. `allowedRoles` oculta el ítem a los demás roles (el Sidebar filtra con useAuth()).
 export const NAV_ITEMS: NavItemConfig[] = [
