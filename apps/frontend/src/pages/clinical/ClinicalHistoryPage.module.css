@@ -1,4 +1,4 @@
-/* Fills the content area like the patient file, so the carnet is aligned with the header and does not float in a narrow column. */
+/* Fills the content area like the patient file, so the history aligns with the header. */
 .page {
   width: 100%;
   min-width: 0;
@@ -6,11 +6,30 @@
   color: var(--text);
 }
 
+.stack {
+  display: grid;
+  gap: 20px;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 14px 0 20px;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 14px 0 20px;
 }
 
 .filter {
@@ -52,17 +71,35 @@
   outline-offset: 2px;
 }
 
-.count {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--accent-bg-light);
-  font-size: 0.75rem;
-  text-align: center;
+.dateFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
 }
 
-.filter[aria-pressed="true"] .count {
-  background: rgba(255, 255, 255, 0.25);
+.dateField {
+  display: grid;
+  gap: 4px;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.dateInput {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-h);
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+
+.dateInput:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
 }
 
 .empty {
@@ -80,4 +117,145 @@
   background: #fef2f2;
   color: #b91c1c;
   font-size: 0.875rem;
+}
+
+.warning {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.875rem;
+}
+
+.orphanList,
+.appointmentsList {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.orphanItem {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--other-bg);
+}
+
+.orphanHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.orphanHeader strong {
+  color: var(--text-h);
+  font-size: 0.92rem;
+}
+
+.statusPill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.statusPill[data-active="true"] {
+  background: rgba(15, 157, 107, 0.14);
+  color: #0b6e4b;
+}
+
+.statusPill[data-active="false"] {
+  background: rgba(107, 99, 117, 0.14);
+  color: var(--text);
+}
+
+.orphanSchedule {
+  margin: 6px 0 0;
+  color: var(--text-h);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.orphanMeta {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 0.78rem;
+}
+
+.orphanInstructions {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 0.84rem;
+  white-space: pre-wrap;
+}
+
+.appointmentItem {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--other-bg);
+}
+
+.appointmentDate {
+  color: var(--text-h);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.appointmentStatus {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-bg-light);
+  color: var(--accent-dark);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.appointmentStatus[data-status="completed"] {
+  background: rgba(15, 157, 107, 0.14);
+  color: #0b6e4b;
+}
+
+.appointmentStatus[data-status="cancelled"],
+.appointmentStatus[data-status="no_show"] {
+  background: rgba(185, 28, 28, 0.1);
+  color: #991b1b;
+}
+
+.printHeader {
+  display: none;
+}
+
+@media print {
+  .noPrint {
+    display: none !important;
+  }
+
+  .printHeader {
+    display: block;
+    margin: 0 0 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .printHeader h2 {
+    margin: 0 0 4px;
+    font-size: 1.15rem;
+  }
+
+  .printHeader p {
+    margin: 2px 0;
+    color: var(--text);
+    font-size: 0.85rem;
+  }
 }

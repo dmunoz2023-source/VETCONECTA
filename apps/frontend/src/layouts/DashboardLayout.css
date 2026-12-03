@@ -22,3 +22,29 @@
   padding: 24px;
   
 }
+
+@media print {
+  html,
+  body,
+  #root,
+  .vc-layout,
+  .vc-content,
+  .vc-main {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  .vc-layout {
+    display: block !important;
+  }
+
+  .vc-layout > aside,
+  .vc-header {
+    display: none !important;
+  }
+
+  .vc-main {
+    padding: 0 !important;
+  }
+}
