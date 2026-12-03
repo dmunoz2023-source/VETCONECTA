@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Calendar, PawPrint, Wallet, SlidersHorizontal, MoreVertical } from "lucide-react";
 import type { ReactNode } from "react";
+import { ROUTES } from "../../utils/navigation";
 import Button from "../../components/common/Button";
 import Card from "../../components/common/Card";
 import PageHeader from "../../components/common/PageHeader/PageHeader";
@@ -67,7 +68,7 @@ export default function DashboardHome() {
         >
           <AppointmentsTable appointments={appointments} loading={loading} error={error} />
           <div className="vc-table-footer">
-            <Link to="/agenda">Ver todas las citas del mes →</Link>
+            <Link to={ROUTES.agend}>Ver todas las citas en la agenda →</Link>
           </div>
         </Card>
 

@@ -426,26 +426,36 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
       return json(200, { data: filtered });
     }
 
+    if (pathname === '/v1/scheduling/availability' && method === 'GET') {
+      const from = url.searchParams.get('from') || new Date().toISOString().slice(0, 10);
+      return json(200, [
+        { startTime: `${from}T09:00:00-03:00`, endTime: `${from}T09:30:00-03:00` },
+        { startTime: `${from}T12:00:00-03:00`, endTime: `${from}T12:30:00-03:00` },
+      ]);
+    }
+
+    if (/^\/v1\/scheduling\/vets\/[^/]+\/blocks$/.test(pathname) && method === 'GET') {
+      return json(200, []);
+    }
+
     if (pathname === '/v1/scheduling/appointments' && method === 'POST') {
       const body = request.postDataJSON() as {
-        patientName: string;
-        clientName: string;
-        phone: string;
-        vetId: string;
+        petId: string;
+        vetUserId: string;
         specialtyId: string;
-        date: string;
         startTime: string;
-        endTime: string;
       };
-      const startIso = new Date(`${body.date}T${body.startTime}:00`).toISOString();
-      const endIso = new Date(`${body.date}T${body.endTime}:00`).toISOString();
+      const startDate = new Date(body.startTime);
+      const endDate = new Date(startDate.getTime() + 30 * 60_000);
+      const startIso = startDate.toISOString();
+      const endIso = endDate.toISOString();
 
       const conflict = state.appointments.some(
         (a) =>
-          a.vetId === body.vetId &&
+          a.vetId === body.vetUserId &&
           a.status !== 'cancelled' &&
-          new Date(a.start).getTime() < new Date(endIso).getTime() &&
-          new Date(a.end).getTime() > new Date(startIso).getTime(),
+          new Date(a.start).getTime() < endDate.getTime() &&
+          new Date(a.end).getTime() > startDate.getTime(),
       );
       if (conflict) {
         return json(409, {
@@ -455,23 +465,36 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
         });
       }
 
+      const pet = state.pets.find((p) => p.id === body.petId);
+      const client = pet ? state.clients.find((c) => c.id === pet.clientId) : undefined;
       const specialtyName = SPECIALTY_NAMES[body.specialtyId] || 'Consulta';
       const created: MockAppointment = {
         id: `apt-${Date.now()}`,
-        title: `${specialtyName} - ${body.patientName}`,
-        patientName: body.patientName,
-        clientName: body.clientName,
-        phone: body.phone,
-        vetId: body.vetId,
-        vetName: VET_NAMES[body.vetId] || 'Veterinario',
+        petId: body.petId,
+        title: `${specialtyName} - ${pet?.name || 'Mascota'}`,
+        patientName: pet?.name || '',
+        clientName: client ? `${client.firstName} ${client.lastName}` : '',
+        phone: client?.phone || '',
+        vetId: body.vetUserId,
+        vetName: VET_NAMES[body.vetUserId] || 'Veterinario',
         specialtyId: body.specialtyId,
         specialtyName,
         start: startIso,
         end: endIso,
-        status: 'confirmed',
+        status: 'booked',
       };
       state.appointments.push(created);
-      return json(201, { data: created });
+      return json(201, {
+        id: created.id,
+        slotId: null,
+        petId: body.petId,
+        clientId: client?.id || '',
+        vetUserId: body.vetUserId,
+        specialtyId: body.specialtyId,
+        startTime: startIso,
+        endTime: endIso,
+        status: 'booked',
+      });
     }
 
     const statusMatch = /^\/v1\/scheduling\/appointments\/([^/]+)\/status$/.exec(pathname);
