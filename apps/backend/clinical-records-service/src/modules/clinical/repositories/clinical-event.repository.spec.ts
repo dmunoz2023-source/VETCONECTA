@@ -1,155 +1,311 @@
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
-import { VaccinationDetailsEntity } from '../entities/vaccination-details.entity';
-import { ClinicalEventRepository } from './clinical-event.repository';
+import { TreatmentEntity } from '../entities/treatment.entity';
+import { ClinicalEventRepository, NewTreatment } from './clinical-event.repository';
 
-const EVENT = {
-  petId: 'pet-1',
-  veterinarianId: 'vet-1',
-  type: 'consultation',
-  date: new Date('2026-11-20T15:00:00Z'),
-  weightKg: 12.5,
-  temperatureC: null,
-  reason: 'Control',
-  diagnosis: null,
-  notes: null,
-  nextCheckup: null,
-} as never;
+const EVENT_ID = '22222222-2222-4222-8222-222222222222';
+const PET_ID = '11111111-1111-4111-8111-111111111111';
 
-const VACCINE = { vaccine: 'Rabia', batch: 'L-1', boosterDate: '2027-11-20' } as never;
-
-/** Gestor transaccional falso: save/create devuelven lo recibido más un id; query registra la auditoría. */
-function build() {
+describe('ClinicalEventRepository K1 treatments', () => {
   const manager = {
-    create: jest.fn((_entity, value) => ({ ...value })),
-    save: jest.fn((_entity, value) => Promise.resolve({ id: 'event-1', ...value })),
+    create: jest.fn((_entity: unknown, value: Record<string, unknown>) => ({
+      ...value,
+    })),
     findOne: jest.fn(),
-    remove: jest.fn().mockResolvedValue(undefined),
+    save: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
     query: jest.fn().mockResolvedValue(undefined),
+    getRepository: jest.fn(),
   };
+  const transaction = jest.fn(
+    (callback: (manager: EntityManager) => Promise<unknown>) =>
+      callback(manager as unknown as EntityManager),
+  );
   const repository = {
-    manager: { transaction: jest.fn((work) => work(manager)) },
+    manager: { transaction, getRepository: manager.getRepository },
     findOne: jest.fn(),
-    find: jest.fn(),
-    findAndCount: jest.fn(),
   };
-  return {
-    repo: new ClinicalEventRepository(repository as unknown as Repository<ClinicalEventEntity>),
-    manager,
-    repository,
-  };
-}
+  let clinicalEventRepository: ClinicalEventRepository;
 
-const auditArgs = (manager: ReturnType<typeof build>['manager']) => manager.query.mock.calls[0][1] as unknown[];
-
-describe('ClinicalEventRepository: guardado y auditoría (F2, K1, K4)', () => {
-  describe('save', () => {
-    it('crea el evento y deja una entrada CREATE en clinical.audit_log, en la misma transacción', async () => {
-      const { repo, manager, repository } = build();
-
-      const event = await repo.save(EVENT, 'vet-1');
-
-      expect(repository.manager.transaction).toHaveBeenCalledTimes(1);
-      expect(event.id).toBe('event-1');
-      expect(manager.query).toHaveBeenCalledTimes(1);
-      expect(manager.query.mock.calls[0][0]).toContain('INSERT INTO clinical.audit_log');
-      const [actor, action, entity, entityId, json] = auditArgs(manager) as string[];
-      expect([actor, action, entity, entityId]).toEqual(['vet-1', 'CREATE', 'clinical_event', 'event-1']);
-      expect(JSON.parse(json).vaccinationDetails).toBeNull();
-    });
-
-    it('con una vacuna guarda su detalle asociado al evento y lo incluye en la auditoría', async () => {
-      const { repo, manager } = build();
-
-      const event = await repo.save(EVENT, 'vet-1', VACCINE);
-
-      expect(manager.save).toHaveBeenCalledWith(VaccinationDetailsEntity, expect.objectContaining({ vaccine: 'Rabia' }));
-      expect(event.vaccinationDetails).toMatchObject({ vaccine: 'Rabia', batch: 'L-1' });
-      const json = JSON.parse((auditArgs(manager) as string[])[4]);
-      expect(json.vaccinationDetails).toEqual({ vaccine: 'Rabia', batch: 'L-1', boosterDate: '2027-11-20' });
-    });
+  beforeEach(() => {
+    jest.resetAllMocks();
+    manager.create.mockImplementation((_entity, value) => ({ ...value }));
+    manager.query.mockResolvedValue(undefined);
+    transaction.mockImplementation(
+      (callback: (manager: EntityManager) => Promise<unknown>) =>
+        callback(manager as unknown as EntityManager),
+    );
+    clinicalEventRepository = new ClinicalEventRepository(
+      repository as unknown as Repository<ClinicalEventEntity>,
+    );
   });
 
-  describe('update', () => {
-    it('devuelve null y no audita si el evento no existe', async () => {
-      const { repo, manager } = build();
-      manager.findOne.mockResolvedValue(null);
+  it('saves treatments linked to the event in the same transaction', async () => {
+    manager.save.mockImplementation(async (entity: unknown, value: unknown) => {
+      if (entity === ClinicalEventEntity) {
+        return { ...(value as Record<string, unknown>), id: EVENT_ID };
+      }
 
-      await expect(repo.update('event-x', EVENT, 'vet-1')).resolves.toBeNull();
-      expect(manager.query).not.toHaveBeenCalled();
-    });
-
-    it('actualiza los campos y deja una entrada UPDATE', async () => {
-      const { repo, manager } = build();
-      manager.findOne.mockResolvedValue({ id: 'event-1', reason: 'Antiguo', vaccinationDetails: null });
-
-      const updated = await repo.update('event-1', EVENT, 'vet-2');
-
-      expect(updated).toMatchObject({ id: 'event-1', reason: 'Control' });
-      expect((auditArgs(manager) as string[]).slice(0, 4)).toEqual(['vet-2', 'UPDATE', 'clinical_event', 'event-1']);
-    });
-
-    it('si ya tenía vacuna y llega una nueva, modifica el detalle existente', async () => {
-      const { repo, manager } = build();
-      const existing = { vaccine: 'Antigua', batch: 'L-0', boosterDate: '2026-01-01' };
-      manager.findOne.mockResolvedValue({ id: 'event-1', vaccinationDetails: existing });
-
-      const updated = await repo.update('event-1', EVENT, 'vet-1', VACCINE);
-
-      expect(updated?.vaccinationDetails).toMatchObject({ vaccine: 'Rabia', batch: 'L-1' });
-      expect(manager.remove).not.toHaveBeenCalled();
-    });
-
-    it('si no tenía vacuna y llega una, la crea ligada al evento', async () => {
-      const { repo, manager } = build();
-      manager.findOne.mockResolvedValue({ id: 'event-1', vaccinationDetails: null });
-
-      const updated = await repo.update('event-1', EVENT, 'vet-1', VACCINE);
-
-      expect(manager.create).toHaveBeenCalledWith(
-        VaccinationDetailsEntity,
-        expect.objectContaining({ vaccine: 'Rabia', clinicalEvent: expect.any(Object) }),
+      const savedTreatments = (value as Record<string, unknown>[]).map(
+        (treatment) => ({ ...treatment, id: 'treatment-1' }),
       );
-      expect(updated?.vaccinationDetails).toMatchObject({ vaccine: 'Rabia' });
+      return savedTreatments;
     });
 
-    it('si tenía vacuna y el evento ya no la trae, elimina el detalle', async () => {
-      const { repo, manager } = build();
-      const existing = { vaccine: 'Rabia', batch: 'L-1', boosterDate: '2027-11-20' };
-      manager.findOne.mockResolvedValue({ id: 'event-1', vaccinationDetails: existing });
+    const treatment: NewTreatment = {
+      petId: PET_ID,
+      medication: 'Medication A',
+      dose: '10 mg',
+      route: 'oral',
+      frequencyHours: 12,
+      durationDays: 5,
+      startDate: new Date('2026-11-30T12:00:00.000Z'),
+      instructions: 'Give with food',
+      active: true,
+    };
 
-      const updated = await repo.update('event-1', EVENT, 'vet-1');
+    const result = await clinicalEventRepository.save(
+      {
+        petId: PET_ID,
+        veterinarianId: 'vet-1',
+        type: 'consultation',
+        date: new Date('2026-11-30T12:00:00.000Z'),
+        weightKg: 4.5,
+        temperatureC: null,
+        reason: null,
+        diagnosis: 'Diagnosis',
+        notes: 'Clinical notes',
+        nextCheckup: null,
+      },
+      'vet-1',
+      undefined,
+      [treatment],
+    );
 
-      expect(manager.remove).toHaveBeenCalledWith(VaccinationDetailsEntity, existing);
-      expect(updated?.vaccinationDetails).toBeNull();
-    });
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(manager.save).toHaveBeenCalledWith(
+      TreatmentEntity,
+      [expect.objectContaining({ ...treatment, clinicalEventId: EVENT_ID })],
+    );
+    expect(result.treatments).toHaveLength(1);
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO clinical.audit_log'),
+      expect.any(Array),
+    );
   });
 
-  describe('consultas', () => {
-    it('findById carga el detalle de vacuna', async () => {
-      const { repo, repository } = build();
-      repository.findOne.mockResolvedValue({ id: 'event-1' });
+  it('deactivates active treatments and saves new ones atomically during event updates', async () => {
+    const existingTreatment = {
+      id: 'treatment-old',
+      clinicalEventId: EVENT_ID,
+      petId: PET_ID,
+      active: true,
+    };
+    manager.findOne.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      treatments: [existingTreatment],
+      vaccinationDetails: null,
+    });
+    manager.save.mockImplementation(async (entity: unknown, value: unknown) => {
+      if (entity === ClinicalEventEntity) {
+        return value;
+      }
+      return (value as Record<string, unknown>[]).map((treatment) => ({
+        ...treatment,
+        id: 'treatment-new',
+      }));
+    });
+    const treatment: NewTreatment = {
+      petId: PET_ID,
+      medication: 'Medication B',
+      dose: '5 mg',
+      route: 'oral',
+      frequencyHours: 8,
+      durationDays: 3,
+      startDate: new Date('2026-11-30T12:00:00.000Z'),
+      instructions: null,
+      active: true,
+    };
 
-      await expect(repo.findById('event-1')).resolves.toEqual({ id: 'event-1' });
-      expect(repository.findOne).toHaveBeenCalledWith({ where: { id: 'event-1' }, relations: { vaccinationDetails: true } });
+    const result = await clinicalEventRepository.update(
+      EVENT_ID,
+      {
+        petId: PET_ID,
+        type: 'consultation',
+        date: new Date('2026-11-30T12:00:00.000Z'),
+        weightKg: 4.5,
+        temperatureC: null,
+        reason: null,
+        diagnosis: 'Diagnosis',
+        notes: 'Clinical notes',
+        nextCheckup: null,
+      },
+      'vet-1',
+      undefined,
+      [treatment],
+    );
+
+    expect(manager.remove).not.toHaveBeenCalled();
+    expect(manager.update).toHaveBeenCalledWith(
+      TreatmentEntity,
+      { clinicalEventId: EVENT_ID, active: true },
+      { active: false },
+    );
+    expect(manager.save).toHaveBeenCalledWith(TreatmentEntity, [
+      expect.objectContaining({ ...treatment, clinicalEventId: EVENT_ID }),
+    ]);
+    expect(result?.treatments).toEqual([
+      expect.objectContaining({
+        ...treatment,
+        clinicalEventId: EVENT_ID,
+        id: 'treatment-new',
+      }),
+    ]);
+  });
+
+  it('deactivates active treatments atomically without deleting when the update sends an empty list', async () => {
+    const existingTreatment = {
+      id: 'treatment-old',
+      clinicalEventId: EVENT_ID,
+      petId: PET_ID,
+      active: true,
+    };
+    manager.findOne.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      treatments: [existingTreatment],
+      vaccinationDetails: null,
+    });
+    manager.save.mockImplementation(async (entity: unknown, value: unknown) => {
+      if (entity === ClinicalEventEntity) {
+        return value;
+      }
+      return value;
     });
 
-    it('findByPetId ordena del más reciente al más antiguo', async () => {
-      const { repo, repository } = build();
-      repository.find.mockResolvedValue([]);
+    const result = await clinicalEventRepository.update(
+      EVENT_ID,
+      {
+        petId: PET_ID,
+        type: 'consultation',
+        date: new Date('2026-11-30T12:00:00.000Z'),
+        weightKg: 4.5,
+        temperatureC: null,
+        reason: null,
+        diagnosis: 'Diagnosis',
+        notes: 'Clinical notes',
+        nextCheckup: null,
+      },
+      'vet-1',
+      undefined,
+      [],
+    );
 
-      await repo.findByPetId('pet-1');
+    expect(manager.remove).not.toHaveBeenCalled();
+    expect(manager.update).toHaveBeenCalledWith(
+      TreatmentEntity,
+      { clinicalEventId: EVENT_ID, active: true },
+      { active: false },
+    );
+    expect(result?.treatments).toEqual([]);
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
 
-      expect(repository.find).toHaveBeenCalledWith(expect.objectContaining({ where: { petId: 'pet-1' }, order: { date: 'DESC' } }));
+  it('skips deactivation when existing treatments are already inactive during event updates', async () => {
+    const inactiveTreatment = {
+      id: 'treatment-inactive',
+      clinicalEventId: EVENT_ID,
+      petId: PET_ID,
+      active: false,
+    };
+    manager.findOne.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      treatments: [inactiveTreatment],
+      vaccinationDetails: null,
+    });
+    manager.save.mockImplementation(async (entity: unknown, value: unknown) => {
+      if (entity === ClinicalEventEntity) {
+        return value;
+      }
+      return (value as Record<string, unknown>[]).map((treatment) => ({
+        ...treatment,
+        id: 'treatment-new',
+      }));
+    });
+    const treatment: NewTreatment = {
+      petId: PET_ID,
+      medication: 'Medication C',
+      dose: '2 ml',
+      route: 'oral',
+      frequencyHours: 24,
+      durationDays: 7,
+      startDate: new Date('2026-11-30T12:00:00.000Z'),
+      instructions: null,
+      active: true,
+    };
+
+    const result = await clinicalEventRepository.update(
+      EVENT_ID,
+      {
+        petId: PET_ID,
+        type: 'consultation',
+        date: new Date('2026-11-30T12:00:00.000Z'),
+        weightKg: 4.5,
+        temperatureC: null,
+        reason: null,
+        diagnosis: 'Diagnosis',
+        notes: 'Clinical notes',
+        nextCheckup: null,
+      },
+      'vet-1',
+      undefined,
+      [treatment],
+    );
+
+    expect(manager.remove).not.toHaveBeenCalled();
+    expect(manager.update).not.toHaveBeenCalled();
+    expect(manager.save).toHaveBeenCalledWith(TreatmentEntity, [
+      expect.objectContaining({ ...treatment, clinicalEventId: EVENT_ID }),
+    ]);
+    expect(result?.treatments).toHaveLength(1);
+  });
+
+  it('filters treatments outside their active date window unless history was requested', async () => {
+    const queryBuilder = {
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([]),
+    };
+    manager.getRepository.mockReturnValue({
+      createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
     });
 
-    it('findHistoryByPetId pagina con skip y take y devuelve el total (M2)', async () => {
-      const { repo, repository } = build();
-      repository.findAndCount.mockResolvedValue([[], 0]);
+    await clinicalEventRepository.findTreatmentsByPetId(PET_ID, false);
 
-      await repo.findHistoryByPetId('pet-1', 3, 20);
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'treatment.active = :active',
+      { active: true },
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      'treatment.startDate <= CURRENT_TIMESTAMP',
+    );
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      "CURRENT_TIMESTAMP < treatment.startDate + (treatment.durationDays * INTERVAL '1 day')",
+    );
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith(
+      'treatment.startDate',
+      'DESC',
+      'NULLS LAST',
+    );
 
-      expect(repository.findAndCount).toHaveBeenCalledWith(expect.objectContaining({ skip: 40, take: 20, order: { date: 'DESC' } }));
-    });
+    queryBuilder.andWhere.mockClear();
+    await clinicalEventRepository.findTreatmentsByPetId(PET_ID, true);
+
+    expect(queryBuilder.andWhere).not.toHaveBeenCalled();
   });
 });

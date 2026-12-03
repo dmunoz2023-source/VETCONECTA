@@ -11,8 +11,13 @@ import {
   ClinicalEventType,
   UpdateClinicalEventDto,
 } from '../dto/create-clinical-event.dto';
-import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
+import { CreateTreatmentDto } from '../dto/create-treatment.dto';
+import {
+  ClinicalEventRepository,
+  NewTreatment,
+} from '../repositories/clinical-event.repository';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
+import { TreatmentEntity } from '../entities/treatment.entity';
 
 @Injectable()
 export class ClinicalEventService {
@@ -21,7 +26,10 @@ export class ClinicalEventService {
     private readonly clientsPetsClient: ClientsPetsClient,
   ) {}
 
-  async create(createDto: CreateClinicalEventDto, veterinarianId: string): Promise<ClinicalEventEntity> {
+  async create(
+    createDto: CreateClinicalEventDto,
+    veterinarianId: string,
+  ): Promise<ClinicalEventEntity> {
     await this.clientsPetsClient.assertPetExists(createDto.petId);
     const { eventData, vaccinationData } = this.prepareEventData(createDto);
 
@@ -32,6 +40,7 @@ export class ClinicalEventService {
       },
       veterinarianId,
       vaccinationData,
+      this.mapTreatments(createDto.petId, createDto.treatments),
     );
   }
 
@@ -40,6 +49,12 @@ export class ClinicalEventService {
     updateDto: UpdateClinicalEventDto,
     user: JwtPayload,
   ): Promise<ClinicalEventEntity> {
+    if (updateDto.treatments !== undefined && user.role !== 'vet') {
+      throw new ForbiddenException(
+        'Solo un veterinario puede definir tratamientos.',
+      );
+    }
+
     const existingEvent = await this.clinicalEventRepository.findById(id);
     if (!existingEvent) {
       throw new NotFoundException('No se encontró el evento clínico.');
@@ -63,6 +78,9 @@ export class ClinicalEventService {
       eventData,
       user.sub,
       vaccinationData,
+      updateDto.treatments === undefined
+        ? undefined
+        : this.mapTreatments(existingEvent.petId, updateDto.treatments),
     );
     if (!updatedEvent) {
       throw new NotFoundException('No se encontró el evento clínico.');
@@ -176,5 +194,33 @@ export class ClinicalEventService {
     if (user.role === 'owner') {
       await this.clientsPetsClient.assertPetOwnership(petId, user.sub);
     }
+  }
+  async findTreatmentsByPetId(
+    petId: string,
+    user: JwtPayload,
+    includeInactive: boolean,
+  ): Promise<TreatmentEntity[]> {
+    await this.assertCanReadPet(petId, user);
+    return this.clinicalEventRepository.findTreatmentsByPetId(
+      petId,
+      includeInactive,
+    );
+  }
+
+  private mapTreatments(
+    petId: string,
+    treatments: CreateTreatmentDto[] = [],
+  ): NewTreatment[] {
+    return treatments.map((treatment) => ({
+      petId,
+      medication: treatment.medication,
+      dose: treatment.dose,
+      route: treatment.route,
+      frequencyHours: treatment.frequencyHours,
+      durationDays: treatment.durationDays,
+      startDate: new Date(treatment.startDate),
+      instructions: treatment.instructions ?? null,
+      active: true,
+    }));
   }
 }
