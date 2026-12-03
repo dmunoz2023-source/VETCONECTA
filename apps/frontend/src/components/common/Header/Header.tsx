@@ -13,7 +13,7 @@ export default function Header() {
     <header className="vc-header">
       <div className="vc-search">
         <Search size={16} />
-        <input type="text" placeholder="Buscar pacientes, clientes, fichas..." />
+        <input type="text" aria-label="Buscar" placeholder="Buscar pacientes, clientes, fichas..." />
       </div>
 
       <div className="vc-header-actions">
