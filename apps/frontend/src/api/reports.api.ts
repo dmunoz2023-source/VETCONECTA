@@ -28,12 +28,25 @@ function ratingParams({ from, to, vetUserId }: ReportFilters) {
   };
 }
 
-/** GET /v1/scheduling/ratings/summary: promedio y distribución (solo admin). */
-export async function fetchRatingSummary(filters: ReportFilters): Promise<RatingSummary> {
-  const { data } = await api.get<RatingSummary>('/v1/scheduling/ratings/summary', {
-    params: ratingParams(filters),
-  });
-  return data;
+const pendingSummaries = new Map<string, Promise<RatingSummary>>();
+
+/**
+ * GET /v1/scheduling/ratings/summary: promedio y distribución (solo admin).
+ * Al filtrar por veterinario, el resumen general y el promedio por veterinario piden lo
+ * mismo a la vez: comparten la petición en curso.
+ */
+export function fetchRatingSummary(filters: ReportFilters): Promise<RatingSummary> {
+  const params = ratingParams(filters);
+  const key = JSON.stringify(params);
+  const pending = pendingSummaries.get(key);
+  if (pending) return pending;
+
+  const request = api
+    .get<RatingSummary>('/v1/scheduling/ratings/summary', { params })
+    .then(({ data }) => data)
+    .finally(() => pendingSummaries.delete(key));
+  pendingSummaries.set(key, request);
+  return request;
 }
 
 /** GET /v1/scheduling/ratings: las últimas calificaciones que traen comentario. */
