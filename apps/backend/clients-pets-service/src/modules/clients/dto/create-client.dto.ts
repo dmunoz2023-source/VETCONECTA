@@ -7,6 +7,7 @@ import {
   IsUUID,
   Matches,
 } from 'class-validator';
+import { PHONE_MESSAGE, PHONE_REGEX } from './phone.rule';
 
 export class CreateClientDto {
   @ApiProperty({ example: '12.345.678-9', description: 'RUT del cliente.' })
@@ -34,6 +35,7 @@ export class CreateClientDto {
 
   @ApiPropertyOptional({ example: '+56911111111', description: 'Teléfono de contacto.' })
   @IsString({ message: 'El teléfono debe ser una cadena de texto' })
+  @Matches(PHONE_REGEX, { message: PHONE_MESSAGE })
   @IsOptional()
   phone?: string;
 

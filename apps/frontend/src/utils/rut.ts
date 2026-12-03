@@ -18,3 +18,13 @@ export function isValidRut(value: string): boolean {
   const expected = remainder === 11 ? "0" : remainder === 10 ? "K" : String(remainder);
   return match[2].toUpperCase() === expected;
 }
+
+/**
+ * Orders what is typed as 12.345.678-K: only digits are kept, plus a K as the final check digit.
+ */
+export function formatRut(value: string): string {
+  const clean = value.toUpperCase().replace(/[^0-9K]/g, "").replace(/K(?=.)/g, "").slice(0, 9);
+  if (clean.length < 2) return clean;
+  const body = clean.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${body}-${clean.slice(-1)}`;
+}
