@@ -39,6 +39,11 @@ export class AppointmentsRepository {
     return this.repo.findOne({ where: { id }, relations: ['slot'] });
   }
 
+  /** [FIX-M1] Todas las citas guardadas, de la más reciente a la más antigua. */
+  findAll(): Promise<Appointment[]> {
+    return this.repo.find({ order: { startTime: 'DESC' } });
+  }
+
   /** [G3] Citas vigentes del veterinario que se cruzan con el rango [from, to). */
   findActiveByVetBetween(vetUserId: string, from: Date, to: Date): Promise<Appointment[]> {
     return this.repo.find({

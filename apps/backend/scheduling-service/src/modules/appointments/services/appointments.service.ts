@@ -47,6 +47,11 @@ export class AppointmentsService {
     private readonly availability: AvailabilityPort,
   ) {}
 
+  /** [FIX-M1] GET /v1/scheduling/appointments: todas las citas de la base, con sus IDs de veterinario, cliente y mascota. */
+  async findAll() {
+    return { data: await this.appointmentsRepository.findAll() };
+  }
+
   async findMyCitas(clientId: string | undefined, query: GetCitasQueryDto) {
     if (!clientId) {
       throw new ForbiddenException('El usuario no tiene un client_id asociado (BR-8).');

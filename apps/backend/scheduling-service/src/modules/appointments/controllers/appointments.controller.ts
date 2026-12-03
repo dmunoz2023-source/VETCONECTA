@@ -39,6 +39,19 @@ import { UpdateEstadoDto } from '../dto/update-estado.dto';
 export class AppointmentsController {
   constructor(private readonly appointmentsService: AppointmentsService) {}
 
+  /** [FIX-M1] GET /v1/scheduling/appointments: todas las citas registradas, para la agenda del panel (FR-9). */
+  @Get()
+  @UseGuards(JwtHeadersGuard, RolesGuard)
+  @Roles('vet', 'reception', 'admin')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Listar todas las citas', description: 'Solo vet, reception y admin. Devuelve todas las citas de la base.' })
+  @ApiOkResponse({ description: 'Listado de todas las citas.' })
+  @ApiUnauthorizedResponse({ description: 'UNAUTHORIZED: falta el token o expiró.', schema: ERROR_RESPONSE_SCHEMA })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN: el rol no es vet, reception ni admin.', schema: ERROR_RESPONSE_SCHEMA })
+  async findAll() {
+    return this.appointmentsService.findAll();
+  }
+
   @Get('me')
   @UseGuards(JwtHeadersGuard, RolesGuard)
   @Roles('owner')
