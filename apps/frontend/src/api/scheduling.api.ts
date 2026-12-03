@@ -37,12 +37,34 @@ function isSlotTaken(error: unknown): boolean {
   return getErrorStatus(error) === 409 || getErrorBody(error)?.error === SLOT_TAKEN_CODE;
 }
 
+/**
+ * [FIX-M1] Cita tal como la envía GET /v1/scheduling/appointments: la entidad de
+ * scheduling-service usa startTime, endTime y vetUserId. Los mocks del panel siguen
+ * usando start, end y vetId, por eso se aceptan ambas formas.
+ */
+type ApiAppointmentDto = Partial<CalendarEventDto> & {
+  startTime?: string;
+  endTime?: string;
+  vetUserId?: string;
+};
+
+/** [FIX-M1] Pasa los nombres de campo de la API a los que usa el calendario. */
+function fromApiAppointment(dto: ApiAppointmentDto): CalendarEventDto {
+  const { startTime, endTime, vetUserId, ...rest } = dto;
+  return {
+    ...rest,
+    start: startTime ?? dto.start,
+    end: endTime ?? dto.end,
+    vetId: vetUserId ?? dto.vetId,
+  } as CalendarEventDto;
+}
+
 /** GET /v1/scheduling/appointments: citas de la agenda del panel (FR-9). */
 export async function fetchAppointments(filter?: AppointmentsFilter): Promise<CalendarEvent[]> {
-  const { data } = await api.get<{ data: CalendarEventDto[] }>('/v1/scheduling/appointments', {
+  const { data } = await api.get<{ data: ApiAppointmentDto[] }>('/v1/scheduling/appointments', {
     params: filter,
   });
-  return data.data.map(toCalendarEvent);
+  return data.data.map(fromApiAppointment).map(toCalendarEvent);
 }
 
 /** POST /v1/scheduling/appointments: reserva telefónica hecha por recepción. */
