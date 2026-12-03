@@ -4,6 +4,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { HttpModule } from '@nestjs/axios';
+import { InternalKeyGuard } from '@app/shared/guards/internal-key.guard';
+import { InternalAuthController } from '../../internal/internal-auth.controller';
 import { AuthController } from './controllers/auth.controller';
 import { AuthService } from './services/auth.service';
 import { UserRepository } from './repositories/user.repository';
@@ -39,8 +41,8 @@ import { RefreshToken } from './entities/refresh-token.entity';
       },
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, UserRepository],
+  controllers: [AuthController, InternalAuthController],
+  providers: [AuthService, UserRepository, InternalKeyGuard],
   exports: [AuthService, UserRepository],
 })
 export class AuthModule {}

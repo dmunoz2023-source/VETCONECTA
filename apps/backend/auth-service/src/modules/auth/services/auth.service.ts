@@ -206,6 +206,38 @@ export class AuthService {
   }
 
   /**
+   * Actualiza el correo electrónico de un usuario desde un servicio interno (K3)
+   */
+  async updateUserEmail(
+    userId: string,
+    newEmail: string,
+  ): Promise<{ id: string; email: string }> {
+    const normalizedEmail = newEmail.trim().toLowerCase();
+
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (user.email.trim().toLowerCase() === normalizedEmail) {
+      return { id: user.id, email: user.email };
+    }
+
+    const existing = await this.userRepository.findOne({
+      where: { email: normalizedEmail },
+    });
+    if (existing && existing.id !== userId) {
+      throw new ConflictException(
+        'El correo electrónico ya se encuentra registrado',
+      );
+    }
+
+    user.email = normalizedEmail;
+    const saved = await this.userRepository.save(user);
+    return { id: saved.id, email: saved.email };
+  }
+
+  /**
    * Cambia la contraseña con bcrypt (coste 12) y revoca todas las sesiones activas
    */
   async changePassword(

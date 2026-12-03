@@ -278,4 +278,55 @@ describe('AuthService (Pruebas Unitarias [E1])', () => {
       expect(usersRepository.suspendById).not.toHaveBeenCalled();
     });
   });
+
+  describe('updateUserEmail [K3]', () => {
+    it('actualiza y normaliza el correo electrónico cuando no existe colisión', async () => {
+      userRepository.findOne
+        .mockResolvedValueOnce({ ...mockUser })
+        .mockResolvedValueOnce(null);
+      userRepository.save.mockResolvedValue({
+        ...mockUser,
+        email: 'nuevo@vetconecta.cl',
+      });
+
+      const result = await service.updateUserEmail('uuid-1234', '  NUEVO@VetConecta.cl  ');
+
+      expect(userRepository.findOne).toHaveBeenNthCalledWith(1, { where: { id: 'uuid-1234' } });
+      expect(userRepository.findOne).toHaveBeenNthCalledWith(2, {
+        where: { email: 'nuevo@vetconecta.cl' },
+      });
+      expect(userRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'uuid-1234', email: 'nuevo@vetconecta.cl' }),
+      );
+      expect(result).toEqual({ id: 'uuid-1234', email: 'nuevo@vetconecta.cl' });
+    });
+
+    it('es idempotente si el correo coincide con el actual del usuario', async () => {
+      userRepository.findOne.mockResolvedValueOnce({ ...mockUser });
+
+      const result = await service.updateUserEmail('uuid-1234', ' TEST@VETCONECTA.CL ');
+
+      expect(result).toEqual({ id: 'uuid-1234', email: 'test@vetconecta.cl' });
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('lanza ConflictException (409) si el correo pertenece a otro usuario', async () => {
+      userRepository.findOne
+        .mockResolvedValueOnce({ ...mockUser })
+        .mockResolvedValueOnce({ ...mockUser, id: 'otro-usuario', email: 'ocupado@vetconecta.cl' });
+
+      await expect(
+        service.updateUserEmail('uuid-1234', 'ocupado@vetconecta.cl'),
+      ).rejects.toThrow(ConflictException);
+      expect(userRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('lanza NotFoundException si el usuario no existe', async () => {
+      userRepository.findOne.mockResolvedValueOnce(null);
+
+      await expect(
+        service.updateUserEmail('uuid-inexistente', 'nuevo@vetconecta.cl'),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
 });

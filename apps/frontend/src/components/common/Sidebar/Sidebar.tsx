@@ -1,4 +1,5 @@
-import { Heart, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import logo from "../../../assets/logo.png";
 import { NAV_ITEMS } from "../../../utils/navigation";
 import SidebarItem from "./SidebarItem";
 
@@ -13,7 +14,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
     <aside className={css.vc_sidebar + ` ${collapsed ? css.collapsed : ""}`}>
       <div className={css.vc_sidebar_brand}>
-        <Heart size={22} className={css.vc_brand_icon} fill="currentColor" />
+        <img src={logo} alt={collapsed ? "VetConecta" : ""} className={css.vc_brand_icon} />
         {!collapsed && <span>VetConecta</span>}
       </div>
 

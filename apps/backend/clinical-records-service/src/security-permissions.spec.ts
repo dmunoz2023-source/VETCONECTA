@@ -10,6 +10,7 @@ import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { ClientsPetsClient } from './modules/clinical/clients/clients-pets.client';
 import { ClinicalEventController } from './modules/clinical/controllers/clinical-event.controller';
 import { ClinicalEventService } from './modules/clinical/services/clinical-event.service';
+import { HistoryController } from './modules/history/controllers/history.controller';
 
 const ALL_ROLES: JwtPayload['role'][] = ['owner', 'vet', 'reception', 'admin'];
 
@@ -25,7 +26,7 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
     ['create', ['vet']],
     ['update', ['vet', 'admin']],
     ['getCarnet', ['owner', 'vet', 'reception', 'admin']],
-    ['getHistory', ['vet', 'reception', 'admin']],
+    ['getTreatments', ['owner', 'vet', 'reception', 'admin']],
   ])('ClinicalEventController.%s permite exactamente %j (BR-14)', (methodName, allowed) => {
     const handler = (ClinicalEventController.prototype as any)[methodName];
     const roles = Reflect.getMetadata(ROLES_KEY, handler);
@@ -46,6 +47,20 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
     }
   });
 
+  // [F3] El historial vive en su propio controlador; el dueño entra, pero solo a sus mascotas (BR-8).
+  it('HistoryController.getHistory exige los guards y admite los cuatro roles (BR-14)', () => {
+    expect(Reflect.getMetadata(GUARDS_METADATA, HistoryController)).toEqual([
+      JwtHeadersGuard,
+      RolesGuard,
+    ]);
+    expect(Reflect.getMetadata(ROLES_KEY, HistoryController.prototype.getHistory)).toEqual([
+      'owner',
+      'vet',
+      'reception',
+      'admin',
+    ]);
+  });
+
   it('impide a un dueño consultar el carnet de una mascota ajena cambiando :petId en la URL (BR-8)', async () => {
     const httpService = {
       get: jest.fn().mockReturnValue(of({ status: 403, data: {} })),
@@ -58,7 +73,11 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
       }),
     };
     const clientsPetsClient = new ClientsPetsClient(httpService as any, configService as any);
-    const repo = { findByPetId: jest.fn(), findHistoryByPetId: jest.fn() };
+    const repo = {
+      findByPetId: jest.fn(),
+      findHistoryByPetId: jest.fn(),
+      findTreatmentsByPetId: jest.fn(),
+    };
     const service = new ClinicalEventService(repo as any, clientsPetsClient);
 
     const ownerA: JwtPayload = {
@@ -72,6 +91,10 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
     await expect(service.findCarnetPage('pet-de-otro', ownerA, 1, 10)).rejects.toThrow(
       ForbiddenException,
     );
+    await expect(service.findTreatmentsByPetId('pet-de-otro', ownerA, false)).rejects.toThrow(
+      ForbiddenException,
+    );
     expect(repo.findByPetId).not.toHaveBeenCalled();
+    expect(repo.findTreatmentsByPetId).not.toHaveBeenCalled();
   });
 });

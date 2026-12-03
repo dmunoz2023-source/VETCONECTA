@@ -54,3 +54,4 @@ serviceAccount*.json
 !README.md
 
 coverage/
+infra/load-tests/resultados-*.json

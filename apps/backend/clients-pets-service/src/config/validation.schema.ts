@@ -3,6 +3,7 @@ import { internalKeySchema } from '@app/shared/config/env-fragments';
 
 export const validationSchema = Joi.object({
   PORT: Joi.number().default(3002),
+  AUTH_SERVICE_URL: Joi.string().uri().default('http://localhost:3001'),
   DB_HOST: Joi.string().required(),
   DB_PORT: Joi.number().default(5432),
   DB_USERNAME: Joi.string().required(),
