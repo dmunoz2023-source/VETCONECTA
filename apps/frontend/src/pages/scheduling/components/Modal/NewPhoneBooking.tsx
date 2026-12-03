@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import type { NewBookingPayload } from "../../../../types/scheduling.types";
 import type { Specialty, Vet } from "../../../../types/agenda.types";
 import { formatVetName } from "../../../../utils/agenda";
-import Button from "../../../../components/common/Button";
-import Modal from "../../../../components/feedback/Modal";
 import styles from "./NewPhoneBooking.module.css";
 
 interface NewPhoneBookingProps {
@@ -47,7 +45,7 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
     } catch (err: unknown) {
       const errorObj = err as { isSlotTaken?: boolean; message?: string };
       if (errorObj.isSlotTaken || errorObj.message?.includes("reservado")) {
-        setConflictError("Ese horario ya está reservado. Elige otra hora u otro veterinario.");
+        setConflictError("⚠️ Conflicto de Horario (HTTP 409): El bloque de tiempo seleccionado ya colisiona con otra reserva. Por favor, selecciona otro horario o profesional.");
       } else {
         setConflictError(errorObj.message || "No se pudo registrar la cita.");
       }
@@ -57,113 +55,122 @@ export const NewPhoneBooking: React.FC<NewPhoneBookingProps> = ({ onClose, onSav
   };
 
   return (
-    <Modal title="Reserva telefónica" onClose={onClose}>
-      <form onSubmit={handleSubmit} className={styles.form}>
-        {conflictError && (
-          <div className={styles.conflictBanner} role="alert">
-            {conflictError}
+    <div className={styles.overlay} onClick={onClose}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.header}>
+          <h3>Reserva Telefónica / Agendamiento Manual</h3>
+          <button className={styles.closeBtn} onClick={onClose}>
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className={styles.form}>
+          {conflictError && (
+            <div className={styles.conflictBanner} role="alert">
+              {conflictError}
+            </div>
+          )}
+
+          <div className={styles.row}>
+            <label className={styles.field}>
+              <span>Paciente (Mascota)</span>
+              <input
+                type="text"
+                required
+                placeholder="Ej. Perlita"
+                value={patientName}
+                onChange={(e) => setPatientName(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Tutor / Cliente</span>
+              <input
+                type="text"
+                required
+                placeholder="Ej. María González"
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+              />
+            </label>
           </div>
-        )}
 
-        <div className={styles.row}>
           <label className={styles.field}>
-            <span>Mascota</span>
+            <span>Teléfono de Contacto</span>
             <input
-              type="text"
+              type="tel"
               required
-              placeholder="Ej. Perlita"
-              value={patientName}
-              onChange={(e) => setPatientName(e.target.value)}
+              placeholder="+56 9 8765 4321"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
             />
           </label>
+
+          <div className={styles.row}>
+            <label className={styles.field}>
+              <span>Veterinario</span>
+              <select required value={vetId} onChange={(e) => setVetId(e.target.value)}>
+                <option value="">Selecciona...</option>
+                {vets.map((vet) => (
+                  <option key={vet.userId} value={vet.userId}>
+                    {formatVetName(vet)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>Especialidad</span>
+              <select required value={specialtyId} onChange={(e) => setSpecialtyId(e.target.value)}>
+                <option value="">Selecciona...</option>
+                {specialties.map((specialty) => (
+                  <option key={specialty.id} value={specialty.id}>
+                    {specialty.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
           <label className={styles.field}>
-            <span>Tutor</span>
+            <span>Fecha</span>
             <input
-              type="text"
+              type="date"
               required
-              placeholder="Ej. María González"
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
             />
           </label>
-        </div>
 
-        <label className={styles.field}>
-          <span>Teléfono de contacto</span>
-          <input
-            type="tel"
-            required
-            placeholder="+56 9 8765 4321"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-        </label>
+          <div className={styles.row}>
+            <label className={styles.field}>
+              <span>Hora Inicio</span>
+              <input
+                type="time"
+                required
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+              />
+            </label>
+            <label className={styles.field}>
+              <span>Hora Fin</span>
+              <input
+                type="time"
+                required
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+              />
+            </label>
+          </div>
 
-        <div className={styles.row}>
-          <label className={styles.field}>
-            <span>Veterinario</span>
-            <select required value={vetId} onChange={(e) => setVetId(e.target.value)}>
-              <option value="">Selecciona...</option>
-              {vets.map((vet) => (
-                <option key={vet.userId} value={vet.userId}>
-                  {formatVetName(vet)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.field}>
-            <span>Especialidad</span>
-            <select required value={specialtyId} onChange={(e) => setSpecialtyId(e.target.value)}>
-              <option value="">Selecciona...</option>
-              {specialties.map((specialty) => (
-                <option key={specialty.id} value={specialty.id}>
-                  {specialty.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label className={styles.field}>
-          <span>Fecha</span>
-          <input
-            type="date"
-            required
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
-        </label>
-
-        <div className={styles.row}>
-          <label className={styles.field}>
-            <span>Hora de inicio</span>
-            <input
-              type="time"
-              required
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Hora de término</span>
-            <input
-              type="time"
-              required
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-            />
-          </label>
-        </div>
-
-        <div className="vc-modal-actions">
-          <Button type="button" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting ? "Guardando..." : "Guardar reserva"}
-          </Button>
-        </div>
-      </form>
-    </Modal>
+          <div className={styles.actions}>
+            <button type="button" className={styles.cancelBtn} onClick={onClose}>
+              Cancelar
+            </button>
+            <button type="submit" className={styles.saveBtn} disabled={submitting}>
+              {submitting ? "Guardando..." : "Guardar Reserva"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 };

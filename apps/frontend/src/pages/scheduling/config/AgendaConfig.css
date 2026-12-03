@@ -191,11 +191,3 @@
   color: inherit;
   font-weight: 600;
 }
-
-/* El botón del encabezado baja de línea en vez de salirse de la tarjeta. */
-.vc-agenda-config .vc-card-header-row {
-  flex-wrap: wrap;
-}
-.vc-agenda-config .vc-card-header-row button {
-  white-space: nowrap;
-}

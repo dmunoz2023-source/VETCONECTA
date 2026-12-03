@@ -31,10 +31,7 @@
   font-size: 1.25rem;
   font-family: var(--heading);
   color: var(--text-h);
-}
-
-.title::first-letter {
-  text-transform: uppercase;
+  text-transform: capitalize;
 }
 
 .addBtn {
@@ -208,7 +205,7 @@
 }
 
 .timeSlotLabel {
-  height: 72px;
+  height: 60px;
   font-size: 0.75rem;
   color: var(--text);
   text-align: right;
@@ -225,11 +222,11 @@
 .dayColumn {
   border-left: 1px solid var(--border);
   position: relative;
-  height: calc(13 * 72px);
+  height: calc(13 * 60px);
 }
 
 .gridHourSlot {
-  height: 72px;
+  height: 60px;
   border-bottom: 1px solid var(--border);
   box-sizing: border-box;
 }
@@ -275,46 +272,4 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-/* Los bloques son botones; las dos líneas deben caber en una cita de 30 minutos. */
-.eventCard {
-  font-family: inherit;
-  text-align: left;
-  line-height: 1.15;
-  padding-block: 0;
-  justify-content: center;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8rem;
-}
-
-.legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend span {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-
-/* Cabecera alineada con la grilla (60px de horas + columnas iguales). */
-.daysHeader > *,
-.daysGrid > * {
-  min-width: 0;
-}
-
-@media (max-width: 640px) {
-  .calendarContainer {
-    padding: 10px;
-  }
 }

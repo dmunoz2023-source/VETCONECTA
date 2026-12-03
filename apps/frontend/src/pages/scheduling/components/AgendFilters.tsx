@@ -33,8 +33,7 @@ export const AgendFilters: React.FC<AgendFiltersProps> = ({
     <div className={styles.container}>
       <div className={styles.searchBox}>
         <input
-          type="search"
-          aria-label="Buscar en la agenda"
+          type="text"
           value={searchQuery}
           placeholder="Buscar paciente, tutor o profesional..."
           onChange={(e) => onSearchChange(e.target.value)}
@@ -44,7 +43,6 @@ export const AgendFilters: React.FC<AgendFiltersProps> = ({
       <div className={styles.filterGroup}>
         <select
           value={selectedVet}
-          aria-label="Veterinario"
           onChange={(e) => onVetChange(e.target.value)}
           className={styles.selectInput}
         >
@@ -58,7 +56,6 @@ export const AgendFilters: React.FC<AgendFiltersProps> = ({
 
         <select
           value={selectedSpecialty}
-          aria-label="Especialidad"
           onChange={(e) => onSpecialtyChange(e.target.value)}
           className={styles.selectInput}
         >
@@ -72,7 +69,6 @@ export const AgendFilters: React.FC<AgendFiltersProps> = ({
 
         <select
           value={selectedStatus}
-          aria-label="Estado"
           onChange={(e) => onStatusChange(e.target.value)}
           className={styles.selectInput}
         >

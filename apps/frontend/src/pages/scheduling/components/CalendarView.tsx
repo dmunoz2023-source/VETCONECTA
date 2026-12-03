@@ -25,20 +25,7 @@ interface CalendarViewProps {
 }
 
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 7); // 07:00 AM a 19:00 PM
-const HOUR_HEIGHT = 72;
-
-const STATUS_LABELS: Record<string, string> = {
-  reservada: "Reservada",
-  confirmada: "Confirmada",
-  realizada: "Realizada",
-  cancelada: "Cancelada",
-  no_asistio: "No asistió",
-  bloqueado: "Bloqueado",
-};
-
-/** En celular la semana no cabe: se abre por día. */
-const initialView = (): "week" | "day" =>
-  window.matchMedia?.("(max-width: 640px)").matches ? "day" : "week";
+const HOUR_HEIGHT = 60;
 
 // Paleta de colores oficial por estado
 const STATUS_COLORS: Record<string, { bg: string; border: string; text: string }> = {
@@ -56,7 +43,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onSelectEvent,
 }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [activeView, setActiveView] = useState<"week" | "day">(initialView);
+  const [activeView, setActiveView] = useState<"week" | "day">("week");
 
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
   const weekEnd = endOfWeek(currentDate, { weekStartsOn: 1 });
@@ -82,7 +69,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
     return {
       top: `${Math.max(0, top)}px`,
-      height: `${Math.max(30, height - 2)}px`,
+      height: `${Math.max(28, height)}px`,
       backgroundColor: styleConfig.bg,
       borderColor: styleConfig.border,
       borderLeftColor: styleConfig.border,
@@ -135,15 +122,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
       </div>
 
-      <ul className={styles.legend} aria-label="Colores por estado">
-        {Object.entries(STATUS_LABELS).map(([key, label]) => (
-          <li key={key}>
-            <span style={{ background: STATUS_COLORS[key].border }} />
-            {label}
-          </li>
-        ))}
-      </ul>
-
       {/* Cabecera de Días */}
       <div className={styles.daysHeader} style={{ gridTemplateColumns: `60px repeat(${days.length}, 1fr)` }}>
         <div className={styles.weekBadge}>S {weekNumber}</div>
@@ -179,26 +157,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <div key={hour} className={styles.gridHourSlot} />
                 ))}
 
-                {dayEvents.map((event) => {
-                  const name = event.patientName || event.title;
-                  const status = STATUS_LABELS[event.status] ?? event.status;
-                  const range = `${format(event.start, "HH:mm")} - ${format(event.end, "HH:mm")}`;
-                  return (
-                    <button
-                      type="button"
-                      key={event.id}
-                      className={styles.eventCard}
-                      style={getEventStyle(event)}
-                      title={`${name}, ${range}, ${status}`}
-                      onClick={() => onSelectEvent?.(event)}
-                    >
-                      <span className={styles.eventTitle}>
-                        {format(event.start, "HH:mm")} {name}
-                      </span>
-                      <span className={styles.eventTime}>{status}</span>
-                    </button>
-                  );
-                })}
+                {dayEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className={styles.eventCard}
+                    style={getEventStyle(event)}
+                    onClick={() => onSelectEvent?.(event)}
+                  >
+                    <div className={styles.eventTitle}>{event.title}</div>
+                    <div className={styles.eventTime}>
+                      {format(event.start, "HH:mm")} - {format(event.end, "HH:mm")} | {event.status}
+                    </div>
+                  </div>
+                ))}
               </div>
             );
           })}
