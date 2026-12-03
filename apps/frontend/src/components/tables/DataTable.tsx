@@ -63,7 +63,7 @@ export default function DataTable<T>({
               rows.map((row) => (
                 <tr key={getRowKey(row)}>
                   {columns.map((col) => (
-                    <td key={col.key}>{col.render(row)}</td>
+                    <td key={col.key} data-label={col.header}>{col.render(row)}</td>
                   ))}
                 </tr>
               ))
