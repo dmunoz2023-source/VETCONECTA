@@ -16,6 +16,16 @@ export class ClientsRepository {
     return this.repo.findOne({ where: { id, active: true } });
   }
 
+  /** [X5] Incluye los dados de baja. */
+  async findByIdIncludingInactive(id: string): Promise<ClientEntity | null> {
+    return this.repo.findOne({ where: { id } });
+  }
+
+  /** [X5] Baja lógica: la fila se conserva. */
+  async deactivate(id: string): Promise<void> {
+    await this.repo.update(id, { active: false });
+  }
+
   async findByUserId(userId: string): Promise<ClientEntity | null> {
     return this.repo.findOne({ where: { userId, active: true } });
   }

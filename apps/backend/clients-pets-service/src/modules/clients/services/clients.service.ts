@@ -70,6 +70,22 @@ export class ClientsService {
     return this.clientsRepository.update(clientId, updateClientDto);
   }
 
+  /**
+   * [X5] Baja lógica del cliente (`active = false`). Es idempotente y no modifica
+   * sus mascotas, citas ni cuenta de usuario.
+   */
+  async deactivate(clientId: string): Promise<void> {
+    const client = await this.clientsRepository.findByIdIncludingInactive(clientId);
+    if (!client) {
+      throw new NotFoundException(
+        `El cliente con ID ${clientId} no fue encontrado.`,
+      );
+    }
+    if (client.active) {
+      await this.clientsRepository.deactivate(clientId);
+    }
+  }
+
   async getMyProfile(user: JwtPayload) {
     const clientId = await this.resolveClientId(user);
     const client = await this.clientsRepository.findById(clientId);
