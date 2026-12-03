@@ -80,8 +80,8 @@
   gap: 16px;
   align-items: start;
 }
-/* Tablet: la tabla de citas necesita todo el ancho; el calendario baja. */
-@media (max-width: 1100px) {
+/* La tabla de citas necesita todo el ancho; el calendario baja. */
+@media (max-width: 1500px) {
   .vc-dash-grid {
     grid-template-columns: minmax(0, 1fr);
   }

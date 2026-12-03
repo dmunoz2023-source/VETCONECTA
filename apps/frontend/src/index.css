@@ -174,11 +174,11 @@ button:not(:disabled):active {
   }
 }
 
-/* Si la tabla no cabe, cada fila pasa a ser una tarjeta con sus etiquetas. */
+/* Solo en celular cada fila pasa a ser una tarjeta; en el resto se mantiene la tabla. */
 .vc-table-wrap {
   container-type: inline-size;
 }
-@container (max-width: 740px) {
+@container (max-width: 440px) {
   .vc-table thead {
     position: absolute;
     width: 1px;
@@ -240,8 +240,23 @@ button:not(:disabled):active {
 }
 
 /* En modo tarjeta, las acciones de la fila ocupan su propia línea. */
-@container (max-width: 740px) {
+@container (max-width: 440px) {
   .vc-table tbody td:has(.vc-row-actions) {
     grid-column: 1 / -1;
+  }
+}
+
+/* Anchos intermedios: la tabla se compacta antes de necesitar desplazamiento. */
+@container (min-width: 441px) and (max-width: 860px) {
+  .vc-table-wrap .vc-table th,
+  .vc-table-wrap .vc-table td {
+    padding-inline: 6px;
+  }
+  .vc-table-wrap .vc-table th {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .vc-table-wrap .vc-table .vc-row-actions button {
+    white-space: nowrap;
   }
 }
