@@ -89,7 +89,7 @@ describe('ClinicalEventRepository K1 treatments', () => {
     );
     expect(result.treatments).toHaveLength(1);
     expect(manager.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO public.audit_log'),
+      expect.stringContaining('INSERT INTO clinical.audit_log'),
       expect.any(Array),
     );
   });
