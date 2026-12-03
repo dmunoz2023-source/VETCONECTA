@@ -182,7 +182,7 @@ export class ClinicalEventRepository {
     };
 
     await manager.query(
-      `INSERT INTO clinical.audit_log
+      `INSERT INTO public.audit_log
         (actor_user_id, action, entity, entity_id, data)
        VALUES ($1, $2, $3, $4, $5::jsonb)`,
       [

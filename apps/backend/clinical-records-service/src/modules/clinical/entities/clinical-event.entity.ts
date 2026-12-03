@@ -8,7 +8,7 @@ import {
 import { TreatmentEntity } from './treatment.entity';
 import { VaccinationDetailsEntity } from './vaccination-details.entity';
 
-@Entity({ schema: 'clinical', name: 'clinical_events' })
+@Entity({ name: 'clinical_events' })
 export class ClinicalEventEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

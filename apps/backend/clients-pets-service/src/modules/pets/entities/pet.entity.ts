@@ -3,13 +3,13 @@ from 'typeorm';
 import { Client } from '../../clients/entities/client.entity';
 
 /**
- * [A3] Mapea 1:1 la tabla clients_pets.pets. La FK a `clients` sí existe
- * físicamente porque ambas tablas viven en el mismo esquema (clients_pets);
+ * [A3] Mapea 1:1 la tabla public.pets. La FK a `clients` sí existe
+ * físicamente porque ambas tablas viven en el mismo esquema (public);
  * esto es lo único permitido por las reglas de persistencia del proyecto.
  * 
  * MODIFICADO SOLO class Pet -> PetEntity para que coindian los imports
  */
-@Entity({ schema: 'clients_pets', name: 'pets' })
+@Entity({ name: 'pets' })
 export class PetEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

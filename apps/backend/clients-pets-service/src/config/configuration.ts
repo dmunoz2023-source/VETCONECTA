@@ -24,5 +24,5 @@ export default (): AppConfig => ({
     password: process.env.DB_PASSWORD || 'postgres',
     name: process.env.DB_NAME || 'clients_pets_db',
   },
-  dbSchema: 'clients_pets',
+  dbSchema: 'public',
 });

@@ -7,7 +7,7 @@ import {
 } from 'typeorm';
 import { ClinicalEventEntity } from './clinical-event.entity';
 
-@Entity({ schema: 'clinical', name: 'vaccination_details' })
+@Entity({ name: 'vaccination_details' })
 export class VaccinationDetailsEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
