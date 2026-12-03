@@ -34,7 +34,6 @@
   margin-top: 23px;
 }
 .vc-report-filters .vc-btn:disabled {
-  opacity: 0.5;
   cursor: default;
 }
 
@@ -169,8 +168,17 @@
   border-radius: 14px;
   background: #fff;
 }
+/* Limpiar filtros se lee siempre; activo toma el color de la marca. */
+.vc-report-filters .vc-btn {
+  border: 1px solid var(--accent-secondary);
+  background: #fff;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
 .vc-report-filters .vc-btn:disabled {
-  opacity: 0.65;
+  border-color: #cbd5e1;
+  color: var(--text);
+  opacity: 1;
 }
 .vc-report-note,
 .vc-report-kpi dt,
