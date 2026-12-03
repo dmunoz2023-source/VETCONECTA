@@ -32,10 +32,6 @@ export default function DashboardHome() {
         description="Resumen de actividad diaria, métricas principales y agenda de consultas."
       />
 
-      <p className="vc-demo-note" role="note">
-        Esta pantalla muestra datos de ejemplo. Todavía no está conectada a la clínica.
-      </p>
-
       {dashboard.loading ? (
         <StatusText>Cargando métricas...</StatusText>
       ) : dashboard.error ? (
