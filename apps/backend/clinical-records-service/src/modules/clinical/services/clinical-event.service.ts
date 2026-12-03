@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
@@ -11,14 +12,23 @@ import {
   ClinicalEventType,
   UpdateClinicalEventDto,
 } from '../dto/create-clinical-event.dto';
-import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
+import { CreateTreatmentDto } from '../dto/create-treatment.dto';
+import {
+  ClinicalEventRepository,
+  NewTreatment,
+} from '../repositories/clinical-event.repository';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
+import { NotificationsClient } from '../clients/notifications.client';
+import { TreatmentEntity } from '../entities/treatment.entity';
 
 @Injectable()
 export class ClinicalEventService {
+  private readonly logger = new Logger(ClinicalEventService.name);
+
   constructor(
     private readonly clinicalEventRepository: ClinicalEventRepository,
     private readonly clientsPetsClient: ClientsPetsClient,
+    private readonly notificationsClient: NotificationsClient,
   ) {}
 
   async create(
@@ -26,18 +36,42 @@ export class ClinicalEventService {
     veterinarianId: string,
     ip: string | null = null,
   ): Promise<ClinicalEventEntity> {
-    await this.clientsPetsClient.assertPetExists(createDto.petId);
+    let ownerUserId: string | null | undefined;
+    if (createDto.type === ClinicalEventType.VACCINE) {
+      ownerUserId = await this.clientsPetsClient.getPetOwnerId(createDto.petId);
+    } else {
+      await this.clientsPetsClient.assertPetExists(createDto.petId);
+    }
     const { eventData, vaccinationData } = this.prepareEventData(createDto);
 
-    return this.clinicalEventRepository.save(
+    const event = await this.clinicalEventRepository.save(
       {
         ...eventData,
         veterinarianId,
       },
       veterinarianId,
       vaccinationData,
+      this.mapTreatments(createDto.petId, createDto.treatments),
       { role: 'vet', ip },
     );
+
+    if (vaccinationData && ownerUserId) {
+      void this.notificationsClient
+        .create({
+          userId: ownerUserId,
+          petId: createDto.petId,
+          title: `Próxima dosis de ${vaccinationData.vaccine}`,
+          body: `La próxima dosis de ${vaccinationData.vaccine} está programada para el ${vaccinationData.boosterDate}.`,
+        })
+        .catch((error: unknown) => {
+          this.logger.error(
+            'No se pudo crear el aviso de próxima dosis.',
+            error instanceof Error ? error.stack : String(error),
+          );
+        });
+    }
+
+    return event;
   }
 
   async update(
@@ -46,6 +80,12 @@ export class ClinicalEventService {
     user: JwtPayload,
     ip: string | null = null,
   ): Promise<ClinicalEventEntity> {
+    if (updateDto.treatments !== undefined && user.role !== 'vet') {
+      throw new ForbiddenException(
+        'Solo un veterinario puede definir tratamientos.',
+      );
+    }
+
     const existingEvent = await this.clinicalEventRepository.findById(id);
     if (!existingEvent) {
       throw new NotFoundException('No se encontró el evento clínico.');
@@ -69,6 +109,9 @@ export class ClinicalEventService {
       eventData,
       user.sub,
       vaccinationData,
+      updateDto.treatments === undefined
+        ? undefined
+        : this.mapTreatments(existingEvent.petId, updateDto.treatments),
       { role: user.role, ip },
     );
     if (!updatedEvent) {
@@ -183,5 +226,33 @@ export class ClinicalEventService {
     if (user.role === 'owner') {
       await this.clientsPetsClient.assertPetOwnership(petId, user.sub);
     }
+  }
+  async findTreatmentsByPetId(
+    petId: string,
+    user: JwtPayload,
+    includeInactive: boolean,
+  ): Promise<TreatmentEntity[]> {
+    await this.assertCanReadPet(petId, user);
+    return this.clinicalEventRepository.findTreatmentsByPetId(
+      petId,
+      includeInactive,
+    );
+  }
+
+  private mapTreatments(
+    petId: string,
+    treatments: CreateTreatmentDto[] = [],
+  ): NewTreatment[] {
+    return treatments.map((treatment) => ({
+      petId,
+      medication: treatment.medication,
+      dose: treatment.dose,
+      route: treatment.route,
+      frequencyHours: treatment.frequencyHours,
+      durationDays: treatment.durationDays,
+      startDate: new Date(treatment.startDate),
+      instructions: treatment.instructions ?? null,
+      active: true,
+    }));
   }
 }

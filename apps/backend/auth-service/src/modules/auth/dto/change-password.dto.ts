@@ -5,6 +5,7 @@ export class ChangePasswordDto {
   @ApiProperty({
     type: String,
     description: 'Contraseña actual del usuario.',
+    example: 'Vetconecta2026!',
   })
   @IsString({ message: 'La contraseña actual debe ser texto' })
   @IsNotEmpty({ message: 'Debe ingresar la contraseña actual' })
@@ -15,6 +16,7 @@ export class ChangePasswordDto {
     type: String,
     description: 'Nueva contraseña (mínimo 6 caracteres, máximo 72 por límite de bcrypt).',
     minLength: 6,
+    example: 'NuevaClave2026!',
   })
   @IsString({ message: 'La nueva contraseña debe ser texto' })
   @MinLength(6, { message: 'La nueva contraseña debe tener al menos 6 caracteres' })

@@ -5,26 +5,324 @@ import {
 } from '@nestjs/common';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
+import { NotificationsClient } from '../clients/notifications.client';
 import {
   ClinicalEventType,
   CreateClinicalEventDto,
+  UpdateClinicalEventDto,
 } from '../dto/create-clinical-event.dto';
 import { ClinicalEventRepository } from '../repositories/clinical-event.repository';
 import { ClinicalEventService } from './clinical-event.service';
+
+describe('ClinicalEventService K1 treatment regimens', () => {
+  const PET_ID = '11111111-1111-4111-8111-111111111111';
+  const EVENT_ID = '22222222-2222-4222-8222-222222222222';
+  const vet: JwtPayload = {
+    sub: 'vet-1',
+    email: 'vet@vet.cl',
+    role: 'vet',
+  };
+  const owner: JwtPayload = {
+    sub: 'owner-1',
+    email: 'owner@vet.cl',
+    role: 'owner',
+  };
+  const admin: JwtPayload = {
+    sub: 'admin-1',
+    email: 'admin@vet.cl',
+    role: 'admin',
+  };
+
+  const treatment = {
+    medication: 'Medication A',
+    dose: '10 mg',
+    route: 'oral',
+    frequencyHours: 12,
+    startDate: '2026-11-30T12:00:00.000Z',
+    durationDays: 5,
+    instructions: 'Give with food',
+  };
+
+  function clinicalEventDto(
+    overrides: Partial<CreateClinicalEventDto> = {},
+  ): CreateClinicalEventDto {
+    return {
+      petId: PET_ID,
+      type: ClinicalEventType.CONSULTATION,
+      date: '2026-11-30T12:00:00.000Z',
+      weightKg: 4.5,
+      notes: 'Clinical notes',
+      diagnosis: 'Diagnosis',
+      nextCheckup: '2026-12-10',
+      ...overrides,
+    };
+  }
+
+  const repository = {
+    findById: jest.fn(),
+    save: jest.fn(),
+    update: jest.fn(),
+    findTreatmentsByPetId: jest.fn(),
+  };
+  const clientsPetsClient = {
+    assertPetExists: jest.fn(),
+    assertPetOwnership: jest.fn(),
+    getPetOwnerId: jest.fn(),
+  };
+  const notificationsClient = { create: jest.fn() };
+  let service: ClinicalEventService;
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    notificationsClient.create.mockResolvedValue(undefined);
+    service = new ClinicalEventService(
+      repository as unknown as ClinicalEventRepository,
+      clientsPetsClient as unknown as ClientsPetsClient,
+      notificationsClient as unknown as NotificationsClient,
+    );
+  });
+
+  it('creates a vaccine reminder for the pet owner', async () => {
+    repository.save.mockResolvedValue({ id: EVENT_ID });
+    clientsPetsClient.getPetOwnerId.mockResolvedValue(owner.sub);
+
+    await service.create(
+      clinicalEventDto({
+        type: ClinicalEventType.VACCINE,
+        vaccineName: 'Rabies',
+        batch: 'R-1',
+        boosterDate: '2027-11-30',
+        diagnosis: undefined,
+        nextCheckup: undefined,
+      }),
+      vet.sub,
+    );
+
+    expect(notificationsClient.create).toHaveBeenCalledWith({
+      userId: owner.sub,
+      petId: PET_ID,
+      title: 'Próxima dosis de Rabies',
+      body: 'La próxima dosis de Rabies está programada para el 2027-11-30.',
+    });
+  });
+
+  it('saves multiple treatments with the event and English API field names', async () => {
+    repository.save.mockResolvedValue({ id: EVENT_ID });
+    const secondTreatment = { ...treatment, medication: 'Medication B' };
+
+    await service.create(
+      clinicalEventDto({ treatments: [treatment, secondTreatment] }),
+      vet.sub,
+    );
+
+    expect(clientsPetsClient.assertPetExists).toHaveBeenCalledWith(PET_ID);
+    expect(repository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ petId: PET_ID, veterinarianId: vet.sub }),
+      vet.sub,
+      undefined,
+      [
+        expect.objectContaining({
+          petId: PET_ID,
+          medication: treatment.medication,
+          dose: treatment.dose,
+          route: treatment.route,
+          frequencyHours: 12,
+          durationDays: 5,
+          startDate: new Date(treatment.startDate),
+          instructions: treatment.instructions,
+          active: true,
+        }),
+        expect.objectContaining({
+          petId: PET_ID,
+          medication: secondTreatment.medication,
+          dose: secondTreatment.dose,
+          route: secondTreatment.route,
+          frequencyHours: secondTreatment.frequencyHours,
+          durationDays: secondTreatment.durationDays,
+          startDate: new Date(secondTreatment.startDate),
+          instructions: secondTreatment.instructions,
+          active: true,
+        }),
+      ],
+      { role: 'vet', ip: null },
+    );
+  });
+
+  it('creates an event without treatments when none are provided', async () => {
+    repository.save.mockResolvedValue({ id: EVENT_ID });
+
+    await service.create(clinicalEventDto(), vet.sub);
+
+    expect(repository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ petId: PET_ID, veterinarianId: vet.sub }),
+      vet.sub,
+      undefined,
+      [],
+      { role: 'vet', ip: null },
+    );
+  });
+
+  it('lets a veterinarian clear the event treatment list with an empty list', async () => {
+    repository.findById.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      veterinarianId: vet.sub,
+    });
+    repository.update.mockResolvedValue({ id: EVENT_ID, treatments: [] });
+
+    await service.update(
+      EVENT_ID,
+      clinicalEventDto({ treatments: [] }) as UpdateClinicalEventDto,
+      vet,
+    );
+
+    expect(repository.update).toHaveBeenCalledWith(
+      EVENT_ID,
+      expect.objectContaining({ petId: PET_ID }),
+      vet.sub,
+      undefined,
+      [],
+      { role: 'vet', ip: null },
+    );
+  });
+
+  it('lets a veterinarian replace the event treatment list with multiple treatments', async () => {
+    repository.findById.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      veterinarianId: vet.sub,
+    });
+    repository.update.mockResolvedValue({ id: EVENT_ID });
+    const secondTreatment = { ...treatment, medication: 'Medication B' };
+
+    await service.update(
+      EVENT_ID,
+      clinicalEventDto({
+        treatments: [treatment, secondTreatment],
+      }) as UpdateClinicalEventDto,
+      vet,
+    );
+
+    expect(repository.update).toHaveBeenCalledWith(
+      EVENT_ID,
+      expect.objectContaining({ petId: PET_ID }),
+      vet.sub,
+      undefined,
+      expect.arrayContaining([
+        expect.objectContaining({ medication: treatment.medication }),
+        expect.objectContaining({ medication: secondTreatment.medication }),
+      ]),
+      { role: 'vet', ip: null },
+    );
+  });
+
+  it('does not let an administrator define treatments while editing an event', async () => {
+    await expect(
+      service.update(
+        EVENT_ID,
+        clinicalEventDto({ treatments: [treatment] }) as UpdateClinicalEventDto,
+        admin,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.findById).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('does not let an owner define treatments while editing an event', async () => {
+    await expect(
+      service.update(
+        EVENT_ID,
+        clinicalEventDto({ treatments: [treatment] }) as UpdateClinicalEventDto,
+        owner,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.findById).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('checks ownership for owners and selects active or historical treatments', async () => {
+    repository.findTreatmentsByPetId.mockResolvedValue([]);
+
+    await service.findTreatmentsByPetId(PET_ID, owner, false);
+    await service.findTreatmentsByPetId(PET_ID, owner, true);
+
+    expect(clientsPetsClient.assertPetOwnership).toHaveBeenCalledTimes(2);
+    expect(clientsPetsClient.assertPetOwnership).toHaveBeenNthCalledWith(
+      1,
+      PET_ID,
+      owner.sub,
+    );
+    expect(repository.findTreatmentsByPetId).toHaveBeenNthCalledWith(
+      1,
+      PET_ID,
+      false,
+    );
+    expect(repository.findTreatmentsByPetId).toHaveBeenNthCalledWith(
+      2,
+      PET_ID,
+      true,
+    );
+  });
+
+  it("blocks an owner from querying another owner's treatments", async () => {
+    clientsPetsClient.assertPetOwnership.mockRejectedValue(
+      new ForbiddenException(),
+    );
+
+    await expect(
+      service.findTreatmentsByPetId(PET_ID, owner, false),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repository.findTreatmentsByPetId).not.toHaveBeenCalled();
+  });
+
+  it('preserves existing treatments when an event update omits treatments', async () => {
+    repository.findById.mockResolvedValue({
+      id: EVENT_ID,
+      petId: PET_ID,
+      veterinarianId: vet.sub,
+    });
+    repository.update.mockResolvedValue({ id: EVENT_ID });
+
+    await service.update(
+      EVENT_ID,
+      clinicalEventDto() as UpdateClinicalEventDto,
+      vet,
+    );
+
+    expect(repository.update).toHaveBeenCalledWith(
+      EVENT_ID,
+      expect.any(Object),
+      vet.sub,
+      undefined,
+      undefined,
+      { role: 'vet', ip: null },
+    );
+  });
+});
 
 const PET_ID = '11111111-1111-4111-8111-111111111111';
 const VET_ID = '55555555-5555-4555-8555-555555555551';
 const OTHER_VET_ID = '55555555-5555-4555-8555-555555555552';
 const OWNER_ID = '33333333-3333-4333-8333-333333333331';
 
-const owner: JwtPayload = { sub: OWNER_ID, email: 'o@vet.cl', role: 'owner', clientId: 'c1' };
+const owner: JwtPayload = {
+  sub: OWNER_ID,
+  email: 'o@vet.cl',
+  role: 'owner',
+  clientId: 'c1',
+};
 const vet: JwtPayload = { sub: VET_ID, email: 'v@vet.cl', role: 'vet' };
-const otherVet: JwtPayload = { sub: OTHER_VET_ID, email: 'v2@vet.cl', role: 'vet' };
+const otherVet: JwtPayload = {
+  sub: OTHER_VET_ID,
+  email: 'v2@vet.cl',
+  role: 'vet',
+};
 const admin: JwtPayload = { sub: 'adm-1', email: 'a@vet.cl', role: 'admin' };
 const reception: JwtPayload = { sub: 'r1', email: 'r@vet.cl', role: 'reception' };
 
-// Consultation/checkup
-const consultation = (over: Partial<CreateClinicalEventDto> = {}): CreateClinicalEventDto =>
+const consultation = (
+  over: Partial<CreateClinicalEventDto> = {},
+): CreateClinicalEventDto =>
   ({
     petId: PET_ID,
     type: ClinicalEventType.CONSULTATION,
@@ -36,8 +334,9 @@ const consultation = (over: Partial<CreateClinicalEventDto> = {}): CreateClinica
     ...over,
   }) as CreateClinicalEventDto;
 
-  
-const vaccine = (over: Partial<CreateClinicalEventDto> = {}): CreateClinicalEventDto =>
+const vaccine = (
+  over: Partial<CreateClinicalEventDto> = {},
+): CreateClinicalEventDto =>
   ({
     petId: PET_ID,
     type: ClinicalEventType.VACCINE,
@@ -61,7 +360,9 @@ describe('ClinicalEventService [F2]', () => {
   const petsClient = {
     assertPetExists: jest.fn(),
     assertPetOwnership: jest.fn(),
+    getPetOwnerId: jest.fn(),
   };
+  const notificationsClient = { create: jest.fn() };
   let service: ClinicalEventService;
 
   beforeEach(() => {
@@ -69,10 +370,13 @@ describe('ClinicalEventService [F2]', () => {
     jest.useFakeTimers({ now: new Date('2026-11-09T12:00:00Z'), doNotFake: ['nextTick'] });
     petsClient.assertPetExists.mockResolvedValue(undefined);
     petsClient.assertPetOwnership.mockResolvedValue(undefined);
+    petsClient.getPetOwnerId.mockResolvedValue('owner-user-1');
+    notificationsClient.create.mockResolvedValue(undefined);
     repo.save.mockImplementation(async (data, actor, vaccination) => ({ id: 'e1', ...data, vaccination }));
     service = new ClinicalEventService(
       repo as unknown as ClinicalEventRepository,
       petsClient as unknown as ClientsPetsClient,
+      notificationsClient as unknown as NotificationsClient,
     );
   });
 
@@ -98,6 +402,7 @@ describe('ClinicalEventService [F2]', () => {
         },
         VET_ID,
         undefined,
+        [],
         { role: 'vet', ip: null },
       );
       expect(result.veterinarianId).toBe(VET_ID);
@@ -110,6 +415,7 @@ describe('ClinicalEventService [F2]', () => {
         expect.objectContaining({ temperatureC: null, reason: null }),
         VET_ID,
         undefined,
+        [],
         { role: 'vet', ip: null },
       );
     });
@@ -126,8 +432,18 @@ describe('ClinicalEventService [F2]', () => {
         }),
         VET_ID,
         { vaccine: 'Rabia', batch: 'L-123', boosterDate: '2027-11-01' },
+        [],
         { role: 'vet', ip: null },
       );
+    });
+
+    it('vacuna con cliente sin cuenta móvil (userId = null): guarda la vacuna y omite el aviso', async () => {
+      petsClient.getPetOwnerId.mockResolvedValue(null);
+
+      await expect(service.create(vaccine(), VET_ID)).resolves.toBeDefined();
+
+      expect(repo.save).toHaveBeenCalledTimes(1);
+      expect(notificationsClient.create).not.toHaveBeenCalled();
     });
 
     it('mascota inexistente -> 404 y no se guarda nada', async () => {
@@ -196,6 +512,7 @@ describe('ClinicalEventService [F2]', () => {
         expect.objectContaining({ petId: PET_ID, notes: 'editado' }),
         VET_ID,
         undefined,
+        undefined,
         { role: 'vet', ip: null },
       );
       expect(result).toEqual({ id: 'e1', notes: 'editado' });
@@ -207,10 +524,14 @@ describe('ClinicalEventService [F2]', () => {
 
       await expect(service.update('e1', consultation(), admin)).resolves.toEqual({ id: 'e1' });
       // [K4] La auditoría registra el rol real de quien edita.
-      expect(repo.update).toHaveBeenCalledWith('e1', expect.any(Object), 'adm-1', undefined, {
-        role: 'admin',
-        ip: null,
-      });
+      expect(repo.update).toHaveBeenCalledWith(
+        'e1',
+        expect.any(Object),
+        'adm-1',
+        undefined,
+        undefined,
+        { role: 'admin', ip: null },
+      );
     });
 
     it('editar una vacuna envia los datos de vacuna al repositorio', async () => {
@@ -223,7 +544,12 @@ describe('ClinicalEventService [F2]', () => {
         'e1',
         expect.any(Object),
         VET_ID,
-        { vaccine: 'Rabia', batch: 'L-123', boosterDate: '2027-11-01' },
+        {
+          vaccine: 'Rabia',
+          batch: 'L-123',
+          boosterDate: '2027-11-01',
+        },
+        undefined,
         { role: 'vet', ip: '10.0.0.7' },
       );
     });

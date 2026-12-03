@@ -1,18 +1,22 @@
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsDateString,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
-  IsUUID,
+  Matches,
   IsPositive,
   Max,
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { CreateTreatmentDto } from './create-treatment.dto';
 
 export enum ClinicalEventType {
   CONSULTATION = 'consultation',
@@ -21,62 +25,75 @@ export enum ClinicalEventType {
 }
 
 export class CreateClinicalEventDto {
-  @ApiProperty({ description: 'UUID de la mascota', format: 'uuid' })
-  @IsUUID('4', { message: 'El ID de la mascota debe ser un UUID válido' })
+  @ApiProperty({ description: 'UUID de la mascota', format: 'uuid', example: 'e1d5c29d-dd98-48ca-a74a-b4eb8608d021' })
+  // Se valida formato hexadecimal 8-4-4-4-12 en lugar de @IsUUID('4') porque los UUID del seed no son estrictamente v4.
+  @Matches(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i, {
+    message: 'El ID de la mascota debe tener formato UUID',
+  })
   @IsNotEmpty()
   petId!: string;
 
-  @ApiProperty({ enum: ClinicalEventType, description: 'Tipo de evento clínico' })
+  @ApiProperty({ enum: ClinicalEventType, description: 'Tipo de evento clínico', example: ClinicalEventType.CONSULTATION })
   @IsEnum(ClinicalEventType, {
     message: 'El tipo debe ser consultation, vaccine o checkup',
   })
   @IsNotEmpty()
   type!: ClinicalEventType;
 
-  @ApiProperty({ description: 'Fecha del evento; no puede ser futura', format: 'date-time' })
+  @ApiProperty({ description: 'Fecha del evento; no puede ser futura', format: 'date-time', example: '2026-12-02T10:30:00.000Z' })
   @IsDateString({}, { message: 'La fecha debe tener un formato ISO válido' })
   @IsNotEmpty()
   date!: string;
 
-  @ApiProperty({ description: 'Peso de la mascota en kg; debe ser mayor a cero', minimum: 0 })
+  @ApiProperty({ description: 'Peso de la mascota en kg; debe ser mayor a cero', minimum: 0, example: 4.2 })
   @IsNumber({}, { message: 'El peso debe ser numérico' })
   @IsPositive({ message: 'El peso en kg debe ser mayor a 0' })
   weightKg!: number;
 
-  @ApiPropertyOptional({ description: 'Temperatura en °C, entre 30 y 45', minimum: 30, maximum: 45 })
+  @ApiPropertyOptional({ description: 'Temperatura en °C, entre 30 y 45', minimum: 30, maximum: 45, example: 38.5 })
   @IsOptional()
   @IsNumber({}, { message: 'La temperatura debe ser numérica' })
   @Min(30, { message: 'La temperatura no es válida' })
   @Max(45, { message: 'La temperatura no es válida' })
   temperatureC?: number;
 
-  @ApiPropertyOptional({ description: 'Motivo de la consulta', maxLength: 200 })
+  @ApiPropertyOptional({ description: 'Motivo de la consulta', maxLength: 200, example: 'Control de rutina' })
   @IsOptional()
-  @ApiProperty({ description: 'Observaciones clínicas' })
   @IsString()
   @MaxLength(200)
   reason?: string;
 
-  @ApiProperty({ description: 'Clinical notes' })
+  @ApiProperty({ description: 'Observaciones clínicas', example: 'Control general sin novedades' })
   @IsString()
   @IsNotEmpty({ message: 'Las observaciones son obligatorias' })
   notes!: string;
 
-  @ApiPropertyOptional({ description: 'Obligatorio solo para eventos vaccine', maxLength: 100 })
+  @ApiPropertyOptional({
+    type: () => CreateTreatmentDto,
+    isArray: true,
+    description: 'Treatments prescribed for this clinical event',
+  })
+  @ValidateIf((_event, value) => value !== undefined)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateTreatmentDto)
+  treatments?: CreateTreatmentDto[];
+
+  @ApiPropertyOptional({ description: 'Obligatorio solo para eventos vaccine', maxLength: 100, example: 'Triple felina' })
   @ValidateIf((dto: CreateClinicalEventDto) => dto.type === ClinicalEventType.VACCINE)
   @IsString()
   @IsNotEmpty({ message: 'El nombre de la vacuna es obligatorio' })
   @MaxLength(100)
   vaccineName?: string;
 
-  @ApiPropertyOptional({ description: 'Lote; obligatorio solo para eventos vaccine', maxLength: 50 })
+  @ApiPropertyOptional({ description: 'Lote; obligatorio solo para eventos vaccine', maxLength: 50, example: 'L-123' })
   @ValidateIf((dto: CreateClinicalEventDto) => dto.type === ClinicalEventType.VACCINE)
   @IsString()
   @IsNotEmpty({ message: 'El lote de la vacuna es obligatorio' })
   @MaxLength(50)
   batch?: string;
 
-  @ApiPropertyOptional({ description: 'Fecha de próxima dosis; obligatoria solo para eventos vaccine', format: 'date' })
+  @ApiPropertyOptional({ description: 'Fecha de próxima dosis; obligatoria solo para eventos vaccine', format: 'date', example: '2027-12-01' })
   @ValidateIf((dto: CreateClinicalEventDto) => dto.type === ClinicalEventType.VACCINE)
   @IsDateString(
     {},
@@ -84,7 +101,7 @@ export class CreateClinicalEventDto {
   )
   boosterDate?: string;
 
-  @ApiPropertyOptional({ description: 'Obligatorio para consultation y checkup', maxLength: 200 })
+  @ApiPropertyOptional({ description: 'Obligatorio para consultation y checkup', maxLength: 200, example: 'Sano' })
   @ValidateIf(
     (dto: CreateClinicalEventDto) => dto.type !== ClinicalEventType.VACCINE,
   )
@@ -93,7 +110,7 @@ export class CreateClinicalEventDto {
   @MaxLength(200)
   diagnosis?: string;
 
-  @ApiPropertyOptional({ description: 'Fecha de próximo control; obligatoria para consultation y checkup', format: 'date' })
+  @ApiPropertyOptional({ description: 'Fecha de próximo control; obligatoria para consultation y checkup', format: 'date', example: '2027-01-15' })
   @ValidateIf(
     (dto: CreateClinicalEventDto) => dto.type !== ClinicalEventType.VACCINE,
   )

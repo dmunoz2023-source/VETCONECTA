@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
+import { TreatmentEntity } from '../entities/treatment.entity';
 import { VaccinationDetailsEntity } from '../entities/vaccination-details.entity';
 
 type NewClinicalEvent = Pick<
@@ -31,6 +32,19 @@ export interface AuditActor {
   ip: string | null;
 }
 
+export type NewTreatment = Pick<
+  TreatmentEntity,
+  | 'petId'
+  | 'medication'
+  | 'dose'
+  | 'route'
+  | 'frequencyHours'
+  | 'durationDays'
+  | 'startDate'
+  | 'instructions'
+  | 'active'
+>;
+
 @Injectable()
 export class ClinicalEventRepository {
   constructor(
@@ -42,6 +56,7 @@ export class ClinicalEventRepository {
     eventData: NewClinicalEvent,
     actorUserId: string,
     vaccinationData?: NewVaccinationDetails,
+    treatments: NewTreatment[] = [],
     audit?: AuditActor,
   ): Promise<ClinicalEventEntity> {
     return this.repository.manager.transaction(async (manager) => {
@@ -60,6 +75,18 @@ export class ClinicalEventRepository {
         );
       }
 
+      event.treatments = treatments.length
+        ? await manager.save(
+            TreatmentEntity,
+            treatments.map((treatment) =>
+              manager.create(TreatmentEntity, {
+                ...treatment,
+                clinicalEventId: event.id,
+              }),
+            ),
+          )
+        : [];
+
       await this.writeAuditEntry(
         manager,
         actorUserId,
@@ -75,7 +102,7 @@ export class ClinicalEventRepository {
   findById(id: string): Promise<ClinicalEventEntity | null> {
     return this.repository.findOne({
       where: { id },
-      relations: { vaccinationDetails: true },
+      relations: { vaccinationDetails: true, treatments: true },
     });
   }
 
@@ -84,12 +111,13 @@ export class ClinicalEventRepository {
     eventData: UpdatedClinicalEvent,
     actorUserId: string,
     vaccinationData?: NewVaccinationDetails,
+    treatments?: NewTreatment[],
     audit?: AuditActor,
   ): Promise<ClinicalEventEntity | null> {
     return this.repository.manager.transaction(async (manager) => {
       const event = await manager.findOne(ClinicalEventEntity, {
         where: { id },
-        relations: { vaccinationDetails: true },
+        relations: { vaccinationDetails: true, treatments: true },
       });
       if (!event) {
         return null;
@@ -115,6 +143,30 @@ export class ClinicalEventRepository {
           updatedEvent.vaccinationDetails,
         );
         updatedEvent.vaccinationDetails = null;
+      }
+
+      if (treatments !== undefined) {
+        const hasActiveTreatments = updatedEvent.treatments?.some(
+          (treatment) => treatment.active !== false,
+        );
+        if (hasActiveTreatments) {
+          await manager.update(
+            TreatmentEntity,
+            { clinicalEventId: updatedEvent.id, active: true },
+            { active: false },
+          );
+        }
+        updatedEvent.treatments = treatments.length
+          ? await manager.save(
+              TreatmentEntity,
+              treatments.map((treatment) =>
+                manager.create(TreatmentEntity, {
+                  ...treatment,
+                  clinicalEventId: updatedEvent.id,
+                }),
+              ),
+            )
+          : [];
       }
 
       await this.writeAuditEntry(
@@ -184,5 +236,29 @@ export class ClinicalEventRepository {
       take: limit,
       relations: { vaccinationDetails: true },
     });
+  }
+
+  findTreatmentsByPetId(
+    petId: string,
+    includeInactive: boolean,
+  ): Promise<TreatmentEntity[]> {
+    const query = this.repository.manager
+      .getRepository(TreatmentEntity)
+      .createQueryBuilder('treatment')
+      .where('treatment.petId = :petId', { petId });
+
+    if (!includeInactive) {
+      query
+        .andWhere('treatment.active = :active', { active: true })
+        .andWhere('treatment.startDate <= CURRENT_TIMESTAMP')
+        .andWhere(
+          "CURRENT_TIMESTAMP < treatment.startDate + (treatment.durationDays * INTERVAL '1 day')",
+        );
+    }
+
+    return query
+      .orderBy('treatment.startDate', 'DESC', 'NULLS LAST')
+      .addOrderBy('treatment.id', 'ASC')
+      .getMany();
   }
 }

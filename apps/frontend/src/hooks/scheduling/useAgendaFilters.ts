@@ -19,7 +19,7 @@ function matchesText(event: CalendarEvent, query: string): boolean {
   const text = query.toLowerCase().trim();
   if (!text) return true;
   return [event.title, event.patientName, event.clientName, event.vetName].some((field) =>
-    field.toLowerCase().includes(text),
+    (field ?? "").toLowerCase().includes(text),
   );
 }
 

@@ -11,6 +11,7 @@ import { VaccinationDetailsEntity } from './entities/vaccination-details.entity'
 import { ClinicalAuditRepository } from './repositories/clinical-audit.repository';
 import { ClinicalEventRepository } from './repositories/clinical-event.repository';
 import { ClinicalEventService } from './services/clinical-event.service';
+import { NotificationsClient } from './clients/notifications.client';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { ClinicalEventService } from './services/clinical-event.service';
   controllers: [ClinicalEventController, AuditController],
   providers: [
     ClientsPetsClient,
+    NotificationsClient,
     ClinicalEventRepository,
     ClinicalEventService,
     ClinicalAuditRepository,

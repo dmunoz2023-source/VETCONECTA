@@ -6,14 +6,9 @@ function normalizeOrigin(origin: string): string {
 }
 
 export function resolveAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
-  const rawList = env.CORS_ORIGIN
-    ? env.CORS_ORIGIN.split(',')
-    : [
-        env.PANEL_URL || env.FRONTEND_WEB_ORIGIN_URL || 'http://localhost:5173',
-        env.FRONTEND_MOBILE_ORIGIN_URL || env.FRONTEND_MOVILE_ORIGIN_URL || 'http://127.0.0.1:5173',
-      ];
-
-  const normalized = rawList
+  // CORS_ORIGIN es obligatoria: Joi la valida al arrancar el gateway, por eso no hay respaldos.
+  const normalized = (env.CORS_ORIGIN ?? '')
+    .split(',')
     .map(normalizeOrigin)
     .filter((origin) => origin.length > 0 && origin !== '*');
 

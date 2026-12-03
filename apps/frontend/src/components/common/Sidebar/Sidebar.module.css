@@ -1,6 +1,7 @@
 .vc_sidebar {
   width: 100%;
   max-width: 240px;
+  flex-shrink: 0;
   height: 100%;
   background: transparent;
   padding: 20px 14px;
@@ -23,7 +24,9 @@
   padding: 0 8px 20px;
 }
 .vc_brand_icon {
-  color: #f43f5e;
+  width: 26px;
+  height: auto;
+  flex-shrink: 0;
 }
 .vc_nav {
   display: flex;

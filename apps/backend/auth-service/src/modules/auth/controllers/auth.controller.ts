@@ -15,6 +15,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -39,6 +40,14 @@ import { LogoutDto } from '../dto/logout.dto';
 import { RefreshTokenDto } from '../dto/refresh-token.dto';
 import { RegisterDTO } from '../dto/register.dto';
 import { AuthService } from '../services/auth.service';
+import { ERROR_RESPONSE_SCHEMA } from '@app/shared/swagger/error-response.schema';
+import {
+  LOGIN_EXAMPLE,
+  LOGOUT_EXAMPLE,
+  PASSWORD_CHANGED_EXAMPLE,
+  REFRESH_EXAMPLE,
+  REGISTER_EXAMPLE,
+} from '../../../swagger/examples';
 
 @ApiTags('auth')
 @Controller('v1/auth')
@@ -52,9 +61,10 @@ export class AuthController {
     summary: 'Registrar un dueño',
     description: 'Público. Registra un dueño con rol owner (FR-1) usando hash bcrypt coste 12.',
   })
-  @ApiCreatedResponse({ description: 'Dueño registrado exitosamente.' })
+  @ApiCreatedResponse({ description: 'Dueño registrado exitosamente (sin la contraseña).', schema: { example: REGISTER_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'Cuerpo mal formado o campos inválidos.' })
   @ApiTooManyRequestsResponse({ description: 'Demasiados intentos de registro.' })
+  @ApiConflictResponse({ description: 'CONFLICT: el correo ya está registrado.', schema: ERROR_RESPONSE_SCHEMA })
   async register(@Body() registerDto: RegisterDTO) {
     return this.authService.register(registerDto);
   }
@@ -66,10 +76,10 @@ export class AuthController {
   @ApiOperation({
     summary: 'Iniciar sesión',
     description:
-      'Público. Sirve tanto a dueños como a personal clínico (FR-1, FR-13, BR-14). ' +
+      'Público. Sirve tanto a dueños como a personal clínico (FR-1, FR-13, BR-14). `identifier` es el correo o el RUT. ' +
       'Emite accessToken (15m) y refreshToken (7d).',
   })
-  @ApiOkResponse({ description: 'Sesión iniciada correctamente.' })
+  @ApiOkResponse({ description: 'Sesión iniciada correctamente.', schema: { example: LOGIN_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'Cuerpo mal formado o campos inválidos.' })
   @ApiUnauthorizedResponse({ description: 'Credenciales inválidas.' })
   @ApiTooManyRequestsResponse({ description: 'Límite de intentos de login excedido.' })
@@ -88,9 +98,10 @@ export class AuthController {
     description:
       'Público. Rota el refresh token (un solo uso) y entrega un nuevo par accessToken + refreshToken.',
   })
-  @ApiOkResponse({ description: 'Tokens renovados correctamente.' })
+  @ApiOkResponse({ description: 'Tokens renovados correctamente.', schema: { example: REFRESH_EXAMPLE } })
   @ApiUnauthorizedResponse({ description: 'Refresh token inválido, revocado o expirado.' })
   @ApiTooManyRequestsResponse({ description: 'Demasiadas solicitudes de refresh.' })
+  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: falta el refreshToken.', schema: ERROR_RESPONSE_SCHEMA })
   async refresh(@Body() dto: RefreshTokenDto, @Req() req?: Request) {
     const rawUa = req?.headers?.['user-agent'];
     const userAgent = Array.isArray(rawUa) ? rawUa[0] : rawUa;
@@ -106,7 +117,7 @@ export class AuthController {
     summary: 'Cerrar sesión',
     description: 'Todos los roles. Revoca el refresh token indicado o todas las sesiones del usuario.',
   })
-  @ApiOkResponse({ description: 'Sesión cerrada correctamente.' })
+  @ApiOkResponse({ description: 'Sesión cerrada correctamente.', schema: { example: LOGOUT_EXAMPLE } })
   @ApiUnauthorizedResponse({ description: 'Falta el token o venció.' })
   async logout(@CurrentUser() user: JwtPayload, @Body() dto?: LogoutDto) {
     return this.authService.logout(user.sub, dto?.refreshToken);
@@ -152,8 +163,9 @@ export class AuthController {
     summary: 'Cambiar contraseña',
     description: 'Todos los roles. Actualiza la contraseña con bcrypt (coste 12) y revoca sesiones activas.',
   })
-  @ApiOkResponse({ description: 'Contraseña actualizada correctamente.' })
+  @ApiOkResponse({ description: 'Contraseña actualizada correctamente.', schema: { example: PASSWORD_CHANGED_EXAMPLE } })
   @ApiUnauthorizedResponse({ description: 'Token inválido o contraseña actual incorrecta.' })
+  @ApiBadRequestResponse({ description: 'VALIDATION_ERROR: la nueva contraseña debe tener entre 6 y 72 caracteres.', schema: ERROR_RESPONSE_SCHEMA })
   async changePassword(
     @CurrentUser() user: JwtPayload,
     @Body() dto: ChangePasswordDto,

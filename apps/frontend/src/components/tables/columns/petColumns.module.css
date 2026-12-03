@@ -1,0 +1,23 @@
+.pet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-bg-light);
+  color: var(--accent-secondary);
+}
+
+/* "Inactivo" tag of a deactivated pet (shown with "Mostrar inactivas"). */
+.inactive {
+  background: #f3f4f6;
+  color: #6b7280;
+}

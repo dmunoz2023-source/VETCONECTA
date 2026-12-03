@@ -9,12 +9,12 @@ Ciclo ejecutado sobre la rama `test/M1-e2e-integracion-web-mobile` (base `origin
 | ID | Título corto | Severidad | Estado | Módulo / Rama responsable |
 |---|---|---|---|---|
 | **DEF-M1-001** | Ruta rota `/mascotas/nueva` en acceso directo desde Clientes | **Alta** | **Resuelto en M1** (`ClientsPage.tsx`) | Frontend (`apps/frontend`) |
-| **DEF-M1-002** | Agenda del panel falla con `404` y desalineación de DTOs/catálogos | **Alta** | **Abierto** (requiere endpoint backend + alineación frontend) | `scheduling-service` + `apps/frontend` |
+| **DEF-M1-002** | Agenda del panel falla con `404` y desalineación de DTOs/catálogos | **Alta** | **Parcial**: punto 3 resuelto en N4; puntos 1 y 2 abiertos (endpoint backend + catálogo real) | `scheduling-service` + `apps/frontend` |
 | **DEF-M1-003** | JWT de `owner` en Kubero sin `clientId` bloquea `/appointments/me` y reservas | **Alta** | **Resuelto en `develop` — pendiente redeploy Kubero** | `auth-service` / variables Kubero (`CLIENTS_SERVICE_URL`, `INTERNAL_KEY`) |
 | **DEF-M1-004** | `GET /v1/catalog/clinic/contact` exige token (`401`) en Kubero (`BR-11`) | **Media** | **Resuelto en `develop` (`4686f0d8`) — pendiente redeploy Kubero** | `api-gateway` |
 | **DEF-M1-005** | `POST /v1/scheduling/appointments` rechaza con `404` bloques válidos devueltos por `GET /availability` | **Alta** | **Abierto** en `develop` y Kubero | `scheduling-service` (`SlotAvailabilityAdapter`) |
 | **DEF-M1-006** | Funcionalidades UC-04/UC-06 UI/UC-09/UC-12/UC-14 PUT sin integrar a `develop` ni desplegar en Kubero | **Media** | **Abierto (integración pendiente)** | Ramas `I2`, `K1`, `K2`, `K3`, `L2`, `H2`, `M6` |
-| **DEF-M1-007** | Título del evento oculto (`height: 0px`) en citas de 30 min en `CalendarView` | **Media** | **Abierto** | Frontend (`CalendarView.module.css`) |
+| **DEF-M1-007** | Título del evento oculto (`height: 0px`) en citas de 30 min en `CalendarView` | **Media** | **Resuelto en N4** (`test/N4-reportes-ui`) | Frontend (`CalendarView.module.css`) |
 | **DEF-M1-008** | `GET /v1/pets/:id` sobre mascota ajena retorna `404` en vez de `403` en Kubero (`BR-8`) | **Baja** | **Resuelto en `develop` (`abd8c8df`) — pendiente redeploy Kubero** | `clients-pets-service` |
 
 ---
@@ -30,7 +30,7 @@ Ciclo ejecutado sobre la rama `test/M1-e2e-integracion-web-mobile` (base `origin
 ---
 
 ### `DEF-M1-002` — Vista Agenda (`/agend`) recibe `404` en Kubero y mantiene contrato desalineado
-- **Severidad**: Alta | **Estado**: **Abierto**
+- **Severidad**: Alta | **Estado**: **Parcial** (punto 3 resuelto en N4; puntos 1 y 2 abiertos)
 - **Componentes**: `apps/backend/scheduling-service` y `apps/frontend/src/api/scheduling.api.ts`, `NewPhoneBooking.tsx`, `AgendFilters.tsx`, `AppointmentDetail.tsx`
 - **Evidencia en Kubero**: [`evidencia-04-agenda-panel.png`](evidencias/evidencia-04-agenda-panel.png) — banner rojo `"Cannot GET /v1/scheduling/appointments"` (`HTTP 404`).
 - **Causa raíz identificada**:
@@ -39,6 +39,7 @@ Ciclo ejecutado sobre la rama `test/M1-e2e-integracion-web-mobile` (base `origin
   3. `AppointmentDetail.tsx` / `scheduling.api.ts` envían `status: "realizada" | "no_asistio"` a `PATCH /v1/scheduling/appointments/:id/status`, mientras `UpdateEstadoDto` en backend exige `"completed" | "no_show"`.
 - **Acción recomendada**: Implementar `GET /v1/scheduling/appointments` en `scheduling-service` (con filtros por fecha/vet/especialidad/estado y datos enriquecidos o mapeados en frontend) y alinear los DTOs del módulo de agenda en `apps/frontend`.
 
+- **Resolución parcial (N4)**: punto 3 corregido en `apps/frontend/src/api/scheduling.api.ts`, que traduce los estados en el borde con la API (`realizada` → `completed`, `no_asistio` → `no_show` al enviar; `booked`/`confirmed`/`completed`/`cancelled`/`no_show` → español al recibir). Pruebas en `src/api/scheduling.api.test.ts`. El mock de Playwright (`e2e/helpers/mockApi.ts`) ahora usa los estados en inglés y rechaza con `400` otro valor, igual que `UpdateEstadoDto`. **Siguen abiertos**: punto 1 (falta `GET /v1/scheduling/appointments` en `scheduling-service`) y punto 2 (IDs fijos y payload de `NewPhoneBooking`/`AgendFilters`; depende del catálogo real de vets y especialidades que trae L1, PR #88).
 ---
 
 ### `DEF-M1-003` — JWT de dueño en Kubero carece de `clientId`, bloqueando `UC-03` móvil
@@ -83,12 +84,13 @@ Ciclo ejecutado sobre la rama `test/M1-e2e-integracion-web-mobile` (base `origin
 ---
 
 ### `DEF-M1-007` — Título del evento oculto (`height: 0px`) en citas de 30 minutos en `CalendarView`
-- **Severidad**: Media | **Estado**: **Abierto**
+- **Severidad**: Media | **Estado**: **Resuelto en N4** (`test/N4-reportes-ui`)
 - **Componente**: `apps/frontend/src/pages/scheduling/components/CalendarView.module.css`
 - **Evidencia**: Detectado por Playwright en `04-agenda.spec.ts` (`Expected: visible, Received: hidden` sobre `<div class="_eventTitle">`) y visible en captura `test-failed-1.png`.
 - **Causa raíz**: Las tarjetas de citas de 30 minutos tienen `height: 30px` (`padding: 4px 6px`, `display: flex; flex-direction: column; overflow: hidden`). Como `.eventTime` (`09:00 - 09:30 | confirmada`) no tiene `white-space: nowrap`, envuelve en dos líneas y comprime al hermano flex `.eventTitle` (`overflow: hidden`) hasta `height: 0px`.
 - **Acción recomendada**: Agregar `flex-shrink: 0` a `.eventTitle`, `white-space: nowrap; overflow: hidden; text-overflow: ellipsis;` a `.eventTime`, o aumentar la altura mínima de `.eventCard` a `40px`.
 
+- **Resolución (N4)**: `.eventTitle` con `flex-shrink: 0` y `.eventTime` en una sola línea (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`). Medido en navegador con una tarjeta de 30 px: el título pasa de 6 px de alto a 15 px (línea completa).
 ---
 
 ### `DEF-M1-008` — `GET /v1/pets/:id` sobre mascota ajena retorna `404` en Kubero en lugar de `403` (`BR-8`)

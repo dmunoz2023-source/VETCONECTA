@@ -31,6 +31,7 @@ describe('SchedulingService — Matriz Endpoint × Rol (BR-14) y Aislamiento (BR
   describe('Matriz Endpoint × Rol (BR-14)', () => {
     const matrix: Array<[Function, string, JwtPayload['role'][]]> = [
       [AppointmentsController, 'getMyCitas', ['owner']],
+      [AppointmentsController, 'findAll', ['vet', 'reception', 'admin']],
       [AppointmentsController, 'create', ['owner', 'reception', 'admin']],
       [AppointmentsController, 'cancel', ['owner', 'reception', 'admin']],
       [AppointmentsController, 'updateStatus', ['vet', 'reception', 'admin']],

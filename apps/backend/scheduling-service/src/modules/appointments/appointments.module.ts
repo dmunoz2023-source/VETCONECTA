@@ -18,6 +18,8 @@ import { RatingsRepository } from './repositories/ratings.repository';
 import { AuditLogRepository } from './repositories/audit-log.repository';
 import { AppointmentsService } from './services/appointments.service';
 import { AppointmentsController } from './controllers/appointments.controller';
+import { AppointmentsSummaryService } from './services/appointments-summary.service';
+import { AppointmentsSummaryController } from './controllers/appointments-summary.controller';
 import { InternalAppointmentsController } from '../../internal/internal-appointments.controller';
 import { HttpPetsLookup, PetsLookup } from './clients/pets.lookup';
 import { HttpRemindersClient, RemindersClient } from './clients/reminders.client';
@@ -31,12 +33,18 @@ import { AuditController } from './controllers/audit.controller';
  */
 @Module({
   imports: [TypeOrmModule.forFeature([Appointment, Rating, AuditLog, VetSchedule, VetBlock]), HttpModule],
-  controllers: [AppointmentsController, AuditController, InternalAppointmentsController],
+  controllers: [
+    AppointmentsController,
+    AppointmentsSummaryController,
+    AuditController,
+    InternalAppointmentsController,
+  ],
   providers: [
     AppointmentsRepository,
     RatingsRepository,
     AuditLogRepository,
     AppointmentsService,
+    AppointmentsSummaryService,
     InternalKeyGuard,
     { provide: PetsLookup, useClass: HttpPetsLookup },
     { provide: RemindersClient, useClass: HttpRemindersClient },

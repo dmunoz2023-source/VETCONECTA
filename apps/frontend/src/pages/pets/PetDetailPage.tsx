@@ -13,10 +13,10 @@ import { useFlashNotice } from "../../hooks/common/useFlashNotice";
 import { usePermissions } from "../../hooks/auth/usePermissions";
 import { usePet } from "../../hooks/pets/usePet";
 import PetSummary from "./PetSummary";
-import "./Pets.css";
+import css from "./PetDetailPage.module.css";
 import { petClinicalEventPath, petClinicalHistoryPath, ROUTES } from "../../utils/navigation";
 
-/** Ficha del paciente: datos, dueño y accesos a registrar evento (I2) e historial (FR-5, FR-2). */
+/** Patient file: data, owner and shortcuts to register an event (I2) and the clinical record (FR-5, FR-2). */
 export default function PetDetailPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -34,7 +34,7 @@ export default function PetDetailPage() {
     setDeactivateError(null);
   };
 
-  // Baja lógica: la mascota deja de aparecer, pero su historial clínico se conserva (BR-9).
+  // Soft delete: the pet stops showing up, but its clinical record is kept (BR-9).
   const handleDeactivate = async () => {
     setDeactivateError(null);
     try {
@@ -64,12 +64,12 @@ export default function PetDetailPage() {
 
   if (loading || !pet) {
     return (
-      <div className="vc-dashboard">
+      <div className={css.page}>
         <BackButton to={ROUTES.pets} label="Volver a pacientes" />
         <PageHeader title="Ficha del paciente" />
         <Card>
           {error ? (
-            <p className="vc-modal-error" role="alert">
+            <p className={css.error} role="alert">
               {error}
             </p>
           ) : (
@@ -81,7 +81,7 @@ export default function PetDetailPage() {
   }
 
   return (
-    <div className="vc-dashboard">
+    <div className={css.page}>
       <BackButton to={ROUTES.pets} label="Volver a pacientes" />
       <PageHeader
         title={pet.name}
@@ -99,7 +99,7 @@ export default function PetDetailPage() {
               </Button>
             )}
             {can("editPet") && (
-              <Button onClick={() => navigate(`${ROUTES.pets}/${pet.id}/editar`)}>
+              <Button onClick={() => navigate(`${ROUTES.pets}/${pet.id}/edit`)}>
                 <Pencil size={16} /> Editar
               </Button>
             )}
