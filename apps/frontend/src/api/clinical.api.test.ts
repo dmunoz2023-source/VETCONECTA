@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClinicalEventFormValues } from "../types/clinical.types";
 import { toDateInputValue } from "../utils/age";
 import { api } from "./http/client";
-import { createClinicalEvent, listClinicalEvents } from "./clinical.api";
+import { createClinicalEvent, getClinicalHistory, listClinicalEvents, listPetTreatments } from "./clinical.api";
 
 vi.mock("./http/client", () => ({ api: { post: vi.fn(), get: vi.fn() } }));
 
@@ -126,6 +126,72 @@ describe("clinical.api", () => {
       get.mockResolvedValue({ data: events });
       await expect(listClinicalEvents(PET_ID)).resolves.toBe(events);
       expect(get).toHaveBeenCalledWith(`/v1/clinical/pets/${PET_ID}/carnet`);
+    });
+  });
+
+  describe("getClinicalHistory (F3)", () => {
+    it("queries /v1/clinical/pets/:petId/history with clean filters and pagination", async () => {
+      const response = {
+        data: [{ id: "e1" }],
+        meta: { total: 1, page: 2, limit: 10, totalPages: 1 },
+        appointments: [],
+        appointmentsAvailable: true,
+      };
+      get.mockResolvedValue({ data: response });
+
+      await expect(
+        getClinicalHistory(PET_ID, {
+          type: "consultation",
+          from: "2026-01-01",
+          to: "2026-12-31",
+          page: 2,
+          limit: 10,
+        }),
+      ).resolves.toBe(response);
+
+      expect(get).toHaveBeenCalledWith(`/v1/clinical/pets/${PET_ID}/history`, {
+        params: {
+          type: "consultation",
+          from: "2026-01-01",
+          to: "2026-12-31",
+          page: 2,
+          limit: 10,
+        },
+      });
+    });
+
+    it("omits empty filter strings so F3 ISO/enum validation does not fail", async () => {
+      get.mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+        appointments: [],
+        appointmentsAvailable: true,
+      });
+
+      await getClinicalHistory(PET_ID, { type: "", from: "", to: "", page: 1, limit: 10 });
+
+      expect(get).toHaveBeenCalledWith(`/v1/clinical/pets/${PET_ID}/history`, {
+        params: { page: 1, limit: 10 },
+      });
+    });
+  });
+
+  describe("listPetTreatments (K1)", () => {
+    it("requests all historical and active treatments by default", async () => {
+      const treatments = [{ id: "t1", medication: "Amoxicilina" }];
+      get.mockResolvedValue({ data: treatments });
+
+      await expect(listPetTreatments(PET_ID)).resolves.toBe(treatments);
+      expect(get).toHaveBeenCalledWith(`/v1/clinical/pets/${PET_ID}/treatments`, {
+        params: { all: true },
+      });
+    });
+
+    it("omits query params when only active treatments are requested", async () => {
+      get.mockResolvedValue({ data: [] });
+
+      await listPetTreatments(PET_ID, false);
+      expect(get).toHaveBeenCalledWith(`/v1/clinical/pets/${PET_ID}/treatments`, undefined);
     });
   });
 });
