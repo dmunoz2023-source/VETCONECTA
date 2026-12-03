@@ -1,5 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import logo from "../../../assets/logo.png";
+import { useAuth } from "../../../hooks/auth/useAuth";
 import { NAV_ITEMS } from "../../../utils/navigation";
 import SidebarItem from "./SidebarItem";
 
@@ -11,6 +12,11 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const { user } = useAuth();
+  const items = NAV_ITEMS.filter(
+    (item) => !item.allowedRoles || (user !== null && item.allowedRoles.includes(user.role)),
+  );
+
   return (
     <aside className={css.vc_sidebar + ` ${collapsed ? css.collapsed : ""}`}>
       <div className={css.vc_sidebar_brand}>
@@ -19,12 +25,18 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </div>
 
       <nav className={css.vc_nav}>
-        {NAV_ITEMS.map((item) => (
+        {items.map((item) => (
           <SidebarItem key={item.path} {...item} collapsed={collapsed} />
         ))}
       </nav>
 
-      <button className={css.vc_collapse_btn} onClick={onToggle}>
+      <button
+        type="button"
+        className={css.vc_collapse_btn}
+        onClick={onToggle}
+        aria-label={collapsed ? "Expandir menú" : "Colapsar menú"}
+        aria-expanded={!collapsed}
+      >
         {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
         {!collapsed && <span>Colapsar</span>}
       </button>
