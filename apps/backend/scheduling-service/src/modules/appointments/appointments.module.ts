@@ -1,6 +1,7 @@
 import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { InternalKeyGuard } from '@app/shared/guards/internal-key.guard';
 import { Appointment } from './entities/appointment.entity';
 import { Rating } from './entities/rating.entity';
 import { AuditLog } from './entities/audit-log.entity';
@@ -19,23 +20,26 @@ import { AppointmentsService } from './services/appointments.service';
 import { AppointmentsController } from './controllers/appointments.controller';
 import { AppointmentsSummaryService } from './services/appointments-summary.service';
 import { AppointmentsSummaryController } from './controllers/appointments-summary.controller';
+import { InternalAppointmentsController } from '../../internal/internal-appointments.controller';
 import { HttpPetsLookup, PetsLookup } from './clients/pets.lookup';
 import { HttpRemindersClient, RemindersClient } from './clients/reminders.client';
 
 /**
  * [A3][C3] Capa de datos (repositorios) mas el endpoint GET /v1/scheduling/appointments/me
  * (controller + service) que consume AppointmentsRepository.findByClient.
+ * [G2] Reserva, cancelacion y cambio de estado de citas.
+ * [F3] Ademas expone GET /internal/appointments (citas pasadas de una mascota).
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([Appointment, Rating, AuditLog, VetSchedule, VetBlock]),
-    HttpModule],
-  controllers: [AppointmentsController, AppointmentsSummaryController],
+  imports: [TypeOrmModule.forFeature([Appointment, Rating, AuditLog, VetSchedule, VetBlock]), HttpModule],
+  controllers: [AppointmentsController, AppointmentsSummaryController, InternalAppointmentsController],
   providers: [
     AppointmentsRepository,
     RatingsRepository,
     AuditLogRepository,
     AppointmentsService,
     AppointmentsSummaryService,
+    InternalKeyGuard,
     { provide: PetsLookup, useClass: HttpPetsLookup },
     { provide: RemindersClient, useClass: HttpRemindersClient },
     { provide: AvailabilityPort, useClass: ComputedAvailabilityAdapter },
