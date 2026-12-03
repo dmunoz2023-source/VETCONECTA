@@ -114,3 +114,13 @@
   color: #b91c1c;
   font-size: 14px;
 }
+
+.vc-clients-search:focus-within {
+  border-color: var(--accent-secondary);
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 1px;
+}
+.vc-page-btn {
+  min-width: 36px;
+  min-height: 36px;
+}
