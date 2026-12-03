@@ -1,18 +1,22 @@
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsDateString,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
-  IsUUID,
+  Matches,
   IsPositive,
   Max,
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { CreateTreatmentDto } from './create-treatment.dto';
 
 export enum ClinicalEventType {
   CONSULTATION = 'consultation',
@@ -21,8 +25,11 @@ export enum ClinicalEventType {
 }
 
 export class CreateClinicalEventDto {
-  @ApiProperty({ description: 'UUID v4 de la mascota', format: 'uuid', example: 'e1d5c29d-dd98-48ca-a74a-b4eb8608d021' })
-  @IsUUID('4', { message: 'El ID de la mascota debe ser un UUID válido' })
+  @ApiProperty({ description: 'UUID de la mascota', format: 'uuid', example: 'e1d5c29d-dd98-48ca-a74a-b4eb8608d021' })
+  // Se valida formato hexadecimal 8-4-4-4-12 en lugar de @IsUUID('4') porque los UUID del seed no son estrictamente v4.
+  @Matches(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i, {
+    message: 'El ID de la mascota debe tener formato UUID',
+  })
   @IsNotEmpty()
   petId!: string;
 
@@ -60,6 +67,17 @@ export class CreateClinicalEventDto {
   @IsString()
   @IsNotEmpty({ message: 'Las observaciones son obligatorias' })
   notes!: string;
+
+  @ApiPropertyOptional({
+    type: () => CreateTreatmentDto,
+    isArray: true,
+    description: 'Treatments prescribed for this clinical event',
+  })
+  @ValidateIf((_event, value) => value !== undefined)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateTreatmentDto)
+  treatments?: CreateTreatmentDto[];
 
   @ApiPropertyOptional({ description: 'Obligatorio solo para eventos vaccine', maxLength: 100, example: 'Triple felina' })
   @ValidateIf((dto: CreateClinicalEventDto) => dto.type === ClinicalEventType.VACCINE)

@@ -4,6 +4,8 @@ import { ScheduleModule } from '@nestjs/schedule';
 import configuration from './config/configuration';
 import { validationSchema } from './config/validation.schema';
 import { DatabaseModule } from './database/database.module';
+import { DevicesModule } from './modules/devices/devices.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { InternalModule } from './internal/internal.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
 
@@ -16,10 +18,10 @@ import { RemindersModule } from './modules/reminders/reminders.module';
     }),
     ScheduleModule.forRoot(),
     DatabaseModule,
+    DevicesModule,
+    NotificationsModule,
     RemindersModule,
     InternalModule,
   ],
-  controllers: [],
-  providers: [],
 })
 export class AppModule {}

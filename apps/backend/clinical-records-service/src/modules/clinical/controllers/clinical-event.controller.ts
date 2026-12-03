@@ -22,6 +22,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiServiceUnavailableResponse,
@@ -33,6 +34,8 @@ import {
 } from '../dto/create-clinical-event.dto';
 import { GetCarnetQueryDto } from '../dto/get-carnet-query.dto';
 import { CARNET_EXAMPLE, CONSULTATION_EXAMPLE } from '../../../swagger/examples';
+import { GetTreatmentsQueryDto } from '../dto/get-treatments-query.dto';
+import { TreatmentResponseDto } from '../dto/treatment-response.dto';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
 import { CurrentUser } from '@app/shared/decorators/current-user.decorator';
 import { Roles } from '@app/shared/decorators/roles.decorator';
@@ -57,7 +60,8 @@ export class ClinicalEventController {
     summary: 'Registrar un evento clínico',
     description:
       'Solo vet. El veterinario responsable sale del JWT (BR-3). Una consulta o control exige diagnóstico y próximo ' +
-      'control; una vacuna exige nombre, lote y próxima dosis. La fecha no puede ser futura.',
+      'control; una vacuna exige nombre, lote y próxima dosis. La fecha no puede ser futura. Puede incluir cero o más ' +
+      'treatments con medication, dose, route, frequencyHours, startDate, durationDays e instructions.',
   })
   @ApiCreatedResponse({ description: 'Evento clínico creado.', schema: { example: CONSULTATION_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'Datos obligatorios faltantes o inválidos.' })
@@ -75,11 +79,18 @@ export class ClinicalEventController {
   @Put('events/:id')
   @HttpCode(HttpStatus.OK)
   @Roles('vet', 'admin')
-  @ApiOperation({ summary: 'Editar un evento clínico' })
+  @ApiOperation({
+    summary: 'Editar un evento clínico',
+    description:
+      'Un veterinario puede incluir una lista de treatments para reemplazar la pauta vigente (los anteriores se marcan con active = false para conservar el histórico y sus dosis); una lista vacía desactiva los vigentes. Si se omite treatments, se conservan. Un administrador puede editar el evento, pero no definir tratamientos.',
+  })
   @ApiParam({ name: 'id', description: 'UUID del evento clínico' })
   @ApiOkResponse({ description: 'Evento clínico actualizado.', schema: { example: { ...CONSULTATION_EXAMPLE, weightKg: 4.4, notes: 'Peso corregido' } } })
   @ApiBadRequestResponse({ description: 'Datos inválidos o mascota modificada.' })
-  @ApiForbiddenResponse({ description: 'Solo el veterinario autor o un administrador pueden editar.' })
+  @ApiForbiddenResponse({
+    description:
+      'Solo el veterinario autor o un administrador pueden editar; un administrador no puede definir tratamientos.',
+  })
   @ApiNotFoundResponse({ description: 'No se encontró el evento clínico.' })
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -124,5 +135,42 @@ export class ClinicalEventController {
     );
     res?.setHeader('X-Total-Count', String(total));
     return events;
+  }
+  @Get('pets/:petId/treatments')
+  @HttpCode(HttpStatus.OK)
+  @Roles('owner', 'vet', 'reception', 'admin')
+  @ApiOperation({
+    summary: 'Consultar la pauta de tratamiento de una mascota',
+    description:
+      'Devuelve tratamientos activos por defecto. Usa all=true para incluir el histórico. El owner solo puede consultar sus propias mascotas.',
+  })
+  @ApiParam({ name: 'petId', description: 'UUID de la mascota' })
+  @ApiQuery({
+    name: 'all',
+    required: false,
+    type: Boolean,
+    description:
+      'Incluir tratamientos inactivos en el histórico. Por defecto solo se devuelven los activos.',
+  })
+  @ApiOkResponse({
+    description: 'Tratamientos ordenados por fecha de inicio descendente.',
+    type: TreatmentResponseDto,
+    isArray: true,
+  })
+  @ApiBadRequestResponse({ description: 'UUID o valor del filtro all inválido.' })
+  @ApiForbiddenResponse({
+    description: 'El dueño solo puede consultar los tratamientos de sus mascotas.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Falta autenticación válida.' })
+  async getTreatments(
+    @Param('petId', ParseUUIDPipe) petId: string,
+    @CurrentUser() user: JwtPayload,
+    @Query() query: GetTreatmentsQueryDto,
+  ) {
+    return this.clinicalEventService.findTreatmentsByPetId(
+      petId,
+      user,
+      query.all === true,
+    );
   }
 }

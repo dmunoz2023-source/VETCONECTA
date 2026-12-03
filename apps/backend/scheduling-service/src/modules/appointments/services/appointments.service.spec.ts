@@ -35,7 +35,7 @@ const block = {
 const dto = { petId: PET, vetUserId: VET, specialtyId: SPECIALTY, startTime: FUTURE };
 
 describe('AppointmentsService [G2]', () => {
-  const appointmentsRepo = { findByClient: jest.fn() };
+  const appointmentsRepo = { findByClient: jest.fn(), findAll: jest.fn() };
   const auditLog = { record: jest.fn() };
   const petsLookup = { findById: jest.fn() };
   const reminders = { schedule: jest.fn(), cancel: jest.fn() };
@@ -78,6 +78,41 @@ describe('AppointmentsService [G2]', () => {
   });
 
   afterEach(() => jest.useRealTimers());
+
+  describe('findAll (GET /v1/scheduling/appointments) [FIX-M1]', () => {
+    it('sin filtros devuelve las citas del repositorio en { data }', async () => {
+      appointmentsRepo.findAll.mockResolvedValue([{ id: 'a1' }, { id: 'a2' }]);
+
+      await expect(service.findAll({})).resolves.toEqual({ data: [{ id: 'a1' }, { id: 'a2' }] });
+      expect(appointmentsRepo.findAll).toHaveBeenCalledWith({
+        vetUserId: undefined,
+        specialtyId: undefined,
+        status: undefined,
+        from: undefined,
+        toExclusive: undefined,
+      });
+    });
+
+    it('pasa vetId, especialidad, estados y el rango [from, to) al repositorio', async () => {
+      appointmentsRepo.findAll.mockResolvedValue([]);
+
+      await service.findAll({
+        vetId: VET,
+        specialtyId: SPECIALTY,
+        status: ['booked', 'confirmed'],
+        from: '2026-12-01T00:00:00-03:00',
+        to: '2026-12-08T00:00:00-03:00',
+      });
+
+      expect(appointmentsRepo.findAll).toHaveBeenCalledWith({
+        vetUserId: VET,
+        specialtyId: SPECIALTY,
+        status: ['booked', 'confirmed'],
+        from: new Date('2026-12-01T03:00:00Z'),
+        toExclusive: new Date('2026-12-08T03:00:00Z'),
+      });
+    });
+  });
 
   describe('findMyCitas', () => {
     it('lista solo las citas del cliente del JWT y calcula la paginacion', async () => {

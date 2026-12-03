@@ -8,6 +8,7 @@ export interface AppConfig {
     name: string;
   };
   clientsServiceUrl: string;
+  notificationsServiceUrl: string;
   schedulingServiceUrl: string;
   catalogServiceUrl: string;
   /** Secreto compartido de las rutas /internal (cabecera X-Internal-Key). */
@@ -27,6 +28,8 @@ export default (): AppConfig => ({
     name: process.env.DB_NAME || 'clinical_db',
   },
   clientsServiceUrl: process.env.CLIENTS_SERVICE_URL || 'http://localhost:3002',
+  notificationsServiceUrl:
+    process.env.NOTIFICATIONS_SERVICE_URL || 'http://localhost:3005',
   schedulingServiceUrl: process.env.SCHEDULING_SERVICE_URL || 'http://localhost:3004',
   catalogServiceUrl: process.env.CATALOG_SERVICE_URL || 'http://localhost:3006',
   internalKey,
