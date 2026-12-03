@@ -6,7 +6,8 @@ import css from "./clientColumns.module.css";
 
 interface ClientColumnActions {
   onEdit: (client: Client) => void;
-  onDelete: (client: Client) => void;
+  /** When provided, shows the delete button (admin only, X5). */
+  onDelete?: (client: Client) => void;
   /** When provided, shows the "Agregar mascota" button (UC-05, step 2). */
   onAddPet?: (client: Client) => void;
 }
@@ -44,9 +45,11 @@ export const getClientColumns = ({ onEdit, onDelete, onAddPet }: ClientColumnAct
         <IconButton label={`Editar a ${c.firstName} ${c.lastName}`} onClick={() => onEdit(c)}>
           <SquarePen size={16} />
         </IconButton>
-        <IconButton label={`Eliminar a ${c.firstName} ${c.lastName}`} variant="danger" onClick={() => onDelete(c)}>
-          <Trash2 size={16} />
-        </IconButton>
+        {onDelete && (
+          <IconButton label={`Eliminar a ${c.firstName} ${c.lastName}`} variant="danger" onClick={() => onDelete(c)}>
+            <Trash2 size={16} />
+          </IconButton>
+        )}
       </div>
     ),
   },

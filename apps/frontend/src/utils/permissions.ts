@@ -11,6 +11,8 @@ const PERMISSIONS = {
   editPet: ["reception", "admin", "vet"],
   /** DELETE /v1/pets/{id} (soft delete) */
   deactivatePet: ["admin"],
+  /** DELETE /v1/clients/{id} (X5): soft delete of a client, admin only; the API rejects it with 409 if the client has active pets. */
+  deactivateClient: ["admin"],
   /** GET /v1/clinical/pets/{id}/carnet: allowed to owner, vet, reception and admin (M3). */
   viewClinicalHistory: ["vet", "reception", "admin"],
   /** See deactivated pets (?includeInactive=true) and reactivate them with PATCH { active: true } */

@@ -58,7 +58,7 @@ export default function ClientsPage() {
           loading={loading}
           error={error}
           onEdit={form.openEdit}
-          onDelete={remove.ask}
+          onDelete={can("deactivateClient") ? remove.ask : undefined}
           onAddPet={can("createPet") ? handleAddPet : undefined}
           pagination={{ page, pageSize: PAGE_SIZE, total, itemLabel: "clientes", onPageChange: setPage }}
         />
@@ -71,7 +71,7 @@ export default function ClientsPage() {
       {remove.client && (
         <ConfirmDialog
           title="Eliminar cliente"
-          message={`¿Dar de baja a ${remove.client.firstName} ${remove.client.lastName}? Dejará de aparecer en el directorio.`}
+          message={`¿Dar de baja a ${remove.client.firstName} ${remove.client.lastName}? Dejará de aparecer en el directorio. Si tiene mascotas activas, primero hay que darlas de baja.`}
           error={dialogError}
           onCancel={remove.cancel}
           onConfirm={remove.confirm}
