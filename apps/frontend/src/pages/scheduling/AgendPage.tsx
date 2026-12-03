@@ -31,8 +31,9 @@ export const AgendPage: React.FC = () => {
     cancel,
   } = useScheduling();
   // [FIX-N4] Opciones reales del catálogo para filtros y reserva (DEF-M1-002, punto 2).
-  const { vets } = useVets();
-  const { specialties } = useSpecialties();
+  const { vets, error: vetsError } = useVets();
+  const { specialties, error: specialtiesError } = useSpecialties();
+  const catalogError = vetsError ?? specialtiesError;
 
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -58,6 +59,11 @@ export const AgendPage: React.FC = () => {
       {loading && <StatusText>Cargando citas...</StatusText>}
       {!loading && !error && events.length === 0 && (
         <StatusText>No hay citas para mostrar. Agenda una nueva o ajusta los filtros.</StatusText>
+      )}
+      {catalogError && (
+        <p className="vc-modal-error" role="alert">
+          {catalogError} Los filtros y la reserva telefónica quedan sin opciones.
+        </p>
       )}
       {error && (
         <p className="vc-modal-error" role="alert">

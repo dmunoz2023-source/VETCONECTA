@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { server } from '../../mocks/server';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -98,5 +100,19 @@ describe('NewPhoneBooking (opciones del catálogo)', () => {
     expect(vetSelect).toHaveValue('');
     expect(specialtySelect).toHaveValue('');
     expect(within(vetSelect).getByRole('option', { name: 'Elena Rostova' })).toHaveValue('v2');
+  });
+});
+
+describe('AgendPage (catálogo no disponible)', () => {
+  it('avisa si no se pudieron cargar los veterinarios, en vez de dejar los filtros vacíos sin explicación', async () => {
+    server.use(http.get('*/v1/catalog/vets', () => HttpResponse.json({ message: 'Error interno' }, { status: 500 })));
+    render(
+      <MemoryRouter>
+        <AgendPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Los filtros y la reserva telefónica quedan sin opciones/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Perlita/i)).toBeInTheDocument();
   });
 });
