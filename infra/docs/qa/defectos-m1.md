@@ -9,7 +9,7 @@ Ciclo ejecutado sobre la rama `test/M1-e2e-integracion-web-mobile` (base `origin
 | ID | Título corto | Severidad | Estado | Módulo / Rama responsable |
 |---|---|---|---|---|
 | **DEF-M1-001** | Ruta rota `/mascotas/nueva` en acceso directo desde Clientes | **Alta** | **Resuelto en M1** (`ClientsPage.tsx`) | Frontend (`apps/frontend`) |
-| **DEF-M1-002** | Agenda del panel falla con `404` y desalineación de DTOs/catálogos | **Alta** | **Parcial**: punto 3 resuelto en N4; puntos 1 y 2 abiertos (endpoint backend + catálogo real) | `scheduling-service` + `apps/frontend` |
+| **DEF-M1-002** | Agenda del panel falla con `404` y desalineación de DTOs/catálogos | **Alta** | **Parcial**: puntos 1 y 3 resueltos (#141, N4); punto 2: IDs reales listos (FIX-N4), falta el cuerpo de la reserva telefónica | `scheduling-service` + `apps/frontend` |
 | **DEF-M1-003** | JWT de `owner` en Kubero sin `clientId` bloquea `/appointments/me` y reservas | **Alta** | **Resuelto en `develop` — pendiente redeploy Kubero** | `auth-service` / variables Kubero (`CLIENTS_SERVICE_URL`, `INTERNAL_KEY`) |
 | **DEF-M1-004** | `GET /v1/catalog/clinic/contact` exige token (`401`) en Kubero (`BR-11`) | **Media** | **Resuelto en `develop` (`4686f0d8`) — pendiente redeploy Kubero** | `api-gateway` |
 | **DEF-M1-005** | `POST /v1/scheduling/appointments` rechaza con `404` bloques válidos devueltos por `GET /availability` | **Alta** | **Abierto** en `develop` y Kubero | `scheduling-service` (`SlotAvailabilityAdapter`) |
@@ -30,7 +30,7 @@ Ciclo ejecutado sobre la rama `test/M1-e2e-integracion-web-mobile` (base `origin
 ---
 
 ### `DEF-M1-002` — Vista Agenda (`/agend`) recibe `404` en Kubero y mantiene contrato desalineado
-- **Severidad**: Alta | **Estado**: **Parcial** (punto 3 resuelto en N4; puntos 1 y 2 abiertos)
+- **Severidad**: Alta | **Estado**: **Parcial** (puntos 1 y 3 resueltos; punto 2 a medias: falta el cuerpo de `NewPhoneBooking`)
 - **Componentes**: `apps/backend/scheduling-service` y `apps/frontend/src/api/scheduling.api.ts`, `NewPhoneBooking.tsx`, `AgendFilters.tsx`, `AppointmentDetail.tsx`
 - **Evidencia en Kubero**: [`evidencia-04-agenda-panel.png`](evidencias/evidencia-04-agenda-panel.png) — banner rojo `"Cannot GET /v1/scheduling/appointments"` (`HTTP 404`).
 - **Causa raíz identificada**:
@@ -40,6 +40,8 @@ Ciclo ejecutado sobre la rama `test/M1-e2e-integracion-web-mobile` (base `origin
 - **Acción recomendada**: Implementar `GET /v1/scheduling/appointments` en `scheduling-service` (con filtros por fecha/vet/especialidad/estado y datos enriquecidos o mapeados en frontend) y alinear los DTOs del módulo de agenda en `apps/frontend`.
 
 - **Resolución parcial (N4)**: punto 3 corregido en `apps/frontend/src/api/scheduling.api.ts`, que traduce los estados en el borde con la API (`realizada` → `completed`, `no_asistio` → `no_show` al enviar; `booked`/`confirmed`/`completed`/`cancelled`/`no_show` → español al recibir). Pruebas en `src/api/scheduling.api.test.ts`. El mock de Playwright (`e2e/helpers/mockApi.ts`) ahora usa los estados en inglés y rechaza con `400` otro valor, igual que `UpdateEstadoDto`. **Siguen abiertos**: punto 1 (falta `GET /v1/scheduling/appointments` en `scheduling-service`) y punto 2 (IDs fijos y payload de `NewPhoneBooking`/`AgendFilters`; depende del catálogo real de vets y especialidades que trae L1, PR #88).
+- **Resolución del punto 1 (FIX-M1, PR #141)**: `scheduling-service` expone `GET /v1/scheduling/appointments` (roles `vet`, `reception`, `admin`) con filtros opcionales `vetId`, `specialtyId`, `status` y rango `[from, to)`, y un tope de 500 citas. El frontend mapea `startTime`/`endTime`/`vetUserId` a `start`/`end`/`vetId` y deja texto vacío en los nombres que la API aún no envía.
+- **Resolución parcial del punto 2 (FIX-N4)**: `AgendFilters` y `NewPhoneBooking` ya no usan IDs fijos; sus opciones salen de `GET /v1/catalog/vets` y `GET /v1/catalog/specialties`, así que el filtro coincide con los `vetId`/`specialtyId` reales de las citas. **Sigue abierto**: `NewPhoneBooking` todavía envía `{ patientName, clientName, phone, date, startTime, endTime }`; para que `POST /v1/scheduling/appointments` lo acepte debe elegir una mascota existente (`petId`) y un bloque libre (`startTime` de `GET /v1/scheduling/availability`), según `CreateCitaDto`. Es un rediseño del formulario, no una corrección de IDs. Tampoco llegan aún los nombres de paciente, tutor y veterinario en el listado de citas.
 ---
 
 ### `DEF-M1-003` — JWT de dueño en Kubero carece de `clientId`, bloqueando `UC-03` móvil
