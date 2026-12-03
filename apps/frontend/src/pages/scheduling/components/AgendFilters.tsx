@@ -1,4 +1,6 @@
 import React from "react";
+import type { Specialty, Vet } from "../../../types/agenda.types";
+import { formatVetName } from "../../../utils/agenda";
 import styles from "./AgendFilters.module.css";
 
 interface AgendFiltersProps {
@@ -10,6 +12,9 @@ interface AgendFiltersProps {
   onSpecialtyChange: (spec: string) => void;
   selectedStatus: string;
   onStatusChange: (status: string) => void;
+  /** [FIX-N4] Veterinarios y especialidades del catálogo (DEF-M1-002, punto 2). */
+  vets: Vet[];
+  specialties: Specialty[];
 }
 
 export const AgendFilters: React.FC<AgendFiltersProps> = ({
@@ -21,6 +26,8 @@ export const AgendFilters: React.FC<AgendFiltersProps> = ({
   onSpecialtyChange,
   selectedStatus,
   onStatusChange,
+  vets,
+  specialties,
 }) => {
   return (
     <div className={styles.container}>
@@ -40,8 +47,11 @@ export const AgendFilters: React.FC<AgendFiltersProps> = ({
           className={styles.selectInput}
         >
           <option value="all">Todos los Veterinarios</option>
-          <option value="v1">Dr. Ricardo Silva</option>
-          <option value="v2">Dra. Elena Rostova</option>
+          {vets.map((vet) => (
+            <option key={vet.userId} value={vet.userId}>
+              {formatVetName(vet)}
+            </option>
+          ))}
         </select>
 
         <select
@@ -50,9 +60,11 @@ export const AgendFilters: React.FC<AgendFiltersProps> = ({
           className={styles.selectInput}
         >
           <option value="all">Todas las Especialidades</option>
-          <option value="esp1">Medicina General</option>
-          <option value="esp2">Inmunología</option>
-          <option value="esp3">Cirugía</option>
+          {specialties.map((specialty) => (
+            <option key={specialty.id} value={specialty.id}>
+              {specialty.name}
+            </option>
+          ))}
         </select>
 
         <select

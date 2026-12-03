@@ -56,7 +56,22 @@ export const mockAppointments = [
   },
 ];
 
+/** [FIX-N4] Catálogo con los mismos ids que usan las citas de prueba (vetId, specialtyId). */
+export const mockVets = [
+  { userId: 'v1', firstName: 'Ricardo', lastName: 'Silva', professionalLicense: 'MV-0001', photoUrl: null, active: true },
+  { userId: 'v2', firstName: 'Elena', lastName: 'Rostova', professionalLicense: 'MV-0002', photoUrl: null, active: true },
+];
+
+export const mockSpecialties = [
+  { id: 'esp1', name: 'Medicina General', durationMinutes: 30, active: true },
+  { id: 'esp2', name: 'Inmunología', durationMinutes: 15, active: true },
+];
+
 export const handlers = [
+  // Catálogo
+  http.get('*/v1/catalog/vets', () => HttpResponse.json(mockVets)),
+  http.get('*/v1/catalog/specialties', () => HttpResponse.json(mockSpecialties)),
+
   // Auth
   http.post('*/v1/auth/login', async ({ request }) => {
     const body = (await request.json()) as {

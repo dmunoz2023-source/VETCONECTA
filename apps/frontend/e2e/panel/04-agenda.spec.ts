@@ -36,6 +36,8 @@ test.describe('Panel Web — Agenda clínica, filtros, reserva manual, conflicto
 
     // Filtro por veterinario
     const vetSelect = page.locator('select').filter({ hasText: 'Todos los Veterinarios' });
+    // [FIX-N4] Las opciones llegan del catálogo (GET /v1/catalog/vets del mock).
+    await expect(vetSelect.locator('option[value="v2"]')).toHaveCount(1);
     await vetSelect.selectOption('v2');
     await expect(simbaCard).toBeVisible();
     await expect(perlitaCard).toHaveCount(0);
@@ -66,6 +68,9 @@ test.describe('Panel Web — Agenda clínica, filtros, reserva manual, conflicto
     await page.getByPlaceholder('Ej. Perlita').fill('Toby');
     await page.getByPlaceholder('Ej. María González').fill('Owner Three');
     await page.getByPlaceholder('+56 9 8765 4321').fill('+56933333333');
+    // [FIX-N4] Veterinario y especialidad vienen del catálogo y ya no tienen valor por defecto.
+    await page.getByLabel('Veterinario').selectOption('v1');
+    await page.getByLabel('Especialidad').selectOption('esp1');
     await page.getByLabel('Fecha').fill(today);
     await page.getByLabel('Hora Inicio').fill('12:00');
     await page.getByLabel('Hora Fin').fill('12:30');
@@ -80,6 +85,8 @@ test.describe('Panel Web — Agenda clínica, filtros, reserva manual, conflicto
     await page.getByPlaceholder('Ej. Perlita').fill('Duplicado');
     await page.getByPlaceholder('Ej. María González').fill('Cliente Conflicto');
     await page.getByPlaceholder('+56 9 8765 4321').fill('+56944444444');
+    await page.getByLabel('Veterinario').selectOption('v1');
+    await page.getByLabel('Especialidad').selectOption('esp1');
     await page.getByLabel('Fecha').fill(today);
     await page.getByLabel('Hora Inicio').fill('09:00');
     await page.getByLabel('Hora Fin').fill('09:30');

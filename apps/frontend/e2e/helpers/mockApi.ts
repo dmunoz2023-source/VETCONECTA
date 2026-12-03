@@ -387,6 +387,31 @@ export async function installPanelMockApi(page: Page): Promise<MockState> {
       return json(200, state.clinicalEvents.filter((e) => e.petId === petId));
     }
 
+    // [FIX-N4] Catálogo: la agenda carga de aquí los veterinarios y especialidades de sus filtros
+    // y de la reserva telefónica (mismos ids que usan las citas de prueba).
+    if (pathname === '/v1/catalog/vets' && method === 'GET') {
+      return json(
+        200,
+        Object.entries(VET_NAMES).map(([userId, name], index) => {
+          const [firstName, ...rest] = name.replace(/^Dra?\.\s*/, '').split(' ');
+          return {
+            userId,
+            firstName,
+            lastName: rest.join(' '),
+            professionalLicense: `MV-000${index + 1}`,
+            photoUrl: null,
+            active: true,
+          };
+        }),
+      );
+    }
+    if (pathname === '/v1/catalog/specialties' && method === 'GET') {
+      return json(
+        200,
+        Object.entries(SPECIALTY_NAMES).map(([id, name]) => ({ id, name, durationMinutes: 30, active: true })),
+      );
+    }
+
     // 5. Scheduling / Agenda
     if (pathname === '/v1/scheduling/appointments' && method === 'GET') {
       const vetId = url.searchParams.get('vetId');

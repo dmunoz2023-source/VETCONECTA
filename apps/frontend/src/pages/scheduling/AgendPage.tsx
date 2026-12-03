@@ -6,6 +6,8 @@ import { AppointmentDetail } from "./components/Modal/AppointmentDetail";
 import Notice from "../../components/feedback/Notice";
 import StatusText from "../../components/feedback/StatusText";
 import { useScheduling } from "../../hooks/scheduling/useScheduling";
+import { useVets } from "../../hooks/catalog/useVets";
+import { useSpecialties } from "../../hooks/catalog/useSpecialties";
 import type { CalendarEvent } from "../../types/scheduling.types";
 import css from "./AgendPage.module.css";
 
@@ -28,6 +30,10 @@ export const AgendPage: React.FC = () => {
     changeStatus,
     cancel,
   } = useScheduling();
+  // [FIX-N4] Opciones reales del catálogo para filtros y reserva (DEF-M1-002, punto 2).
+  const { vets, error: vetsError } = useVets();
+  const { specialties, error: specialtiesError } = useSpecialties();
+  const catalogError = vetsError ?? specialtiesError;
 
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -45,12 +51,19 @@ export const AgendPage: React.FC = () => {
         onSpecialtyChange={setSelectedSpecialty}
         selectedStatus={selectedStatus}
         onStatusChange={setSelectedStatus}
+        vets={vets}
+        specialties={specialties}
       />
 
       {/* Estados de la petición (Panel web §5): carga, error y vacío; el éxito es el calendario */}
       {loading && <StatusText>Cargando citas...</StatusText>}
       {!loading && !error && events.length === 0 && (
         <StatusText>No hay citas para mostrar. Agenda una nueva o ajusta los filtros.</StatusText>
+      )}
+      {catalogError && (
+        <p className="vc-modal-error" role="alert">
+          {catalogError} Los filtros y la reserva telefónica quedan sin opciones.
+        </p>
       )}
       {error && (
         <p className="vc-modal-error" role="alert">
@@ -71,6 +84,8 @@ export const AgendPage: React.FC = () => {
         <NewPhoneBooking
           onClose={() => setIsNewBookingOpen(false)}
           onSave={addBooking}
+          vets={vets}
+          specialties={specialties}
         />
       )}
 
