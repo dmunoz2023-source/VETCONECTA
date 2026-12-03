@@ -48,4 +48,3 @@ Thumbs.db
 /*.md
 !README.md
 infra/load-tests/resultados-*.json
-infra/load-tests/resultados-*.json
