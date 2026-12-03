@@ -1,4 +1,4 @@
-import type { AgendaSlot, VetBlock, VetBlockReason, VetSchedule } from "../types/agenda.types";
+import type { AgendaSlot, Vet, VetBlock, VetBlockReason, VetSchedule } from "../types/agenda.types";
 
 /** Zona horaria de la clínica: horarios, bloqueos y citas se muestran en esta hora. */
 const CLINIC_TIME_ZONE = "America/Santiago";
@@ -98,3 +98,7 @@ export function formatClinicDateTime(iso: string): string {
 /** Rango legible de un bloqueo: "Día completo" o "09:00 – 13:00". */
 export const formatBlockRange = (block: Pick<VetBlock, "startTime" | "endTime">): string =>
   block.startTime && block.endTime ? `${block.startTime} – ${block.endTime}` : "Día completo";
+
+/** [FIX-N4] Nombre visible de un veterinario del catálogo ("Vet One"). */
+export const formatVetName = (vet: Pick<Vet, "firstName" | "lastName">): string =>
+  `${vet.firstName} ${vet.lastName}`.trim();

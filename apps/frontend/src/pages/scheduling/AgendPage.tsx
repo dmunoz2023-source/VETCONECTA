@@ -6,6 +6,8 @@ import { AppointmentDetail } from "./components/Modal/AppointmentDetail";
 import Notice from "../../components/feedback/Notice";
 import StatusText from "../../components/feedback/StatusText";
 import { useScheduling } from "../../hooks/scheduling/useScheduling";
+import { useVets } from "../../hooks/catalog/useVets";
+import { useSpecialties } from "../../hooks/catalog/useSpecialties";
 import type { CalendarEvent } from "../../types/scheduling.types";
 import css from "./AgendPage.module.css";
 
@@ -28,6 +30,9 @@ export const AgendPage: React.FC = () => {
     changeStatus,
     cancel,
   } = useScheduling();
+  // [FIX-N4] Opciones reales del catálogo para filtros y reserva (DEF-M1-002, punto 2).
+  const { vets } = useVets();
+  const { specialties } = useSpecialties();
 
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -45,6 +50,8 @@ export const AgendPage: React.FC = () => {
         onSpecialtyChange={setSelectedSpecialty}
         selectedStatus={selectedStatus}
         onStatusChange={setSelectedStatus}
+        vets={vets}
+        specialties={specialties}
       />
 
       {/* Estados de la petición (Panel web §5): carga, error y vacío; el éxito es el calendario */}
@@ -71,6 +78,8 @@ export const AgendPage: React.FC = () => {
         <NewPhoneBooking
           onClose={() => setIsNewBookingOpen(false)}
           onSave={addBooking}
+          vets={vets}
+          specialties={specialties}
         />
       )}
 
