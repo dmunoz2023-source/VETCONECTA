@@ -40,6 +40,7 @@ export class ProxyService {
     const options: Options = {
       target: route.target,
       changeOrigin: true,
+      xfwd: true,
       on: {
         proxyReq: (proxyReq: ClientRequest, req: IncomingMessage) => {
           // 1. Inyección de traza y credenciales verificadas

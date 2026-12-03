@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { User } from '../modules/auth/entities/user.entity';
+import { RefreshToken } from '../modules/auth/entities/refresh-token.entity';
 
 @Module({
   imports: [
@@ -15,8 +16,8 @@ import { User } from '../modules/auth/entities/user.entity';
         username: configService.get<string>('database.username'),
         password: configService.get<string>('database.password'),
         database: configService.get<string>('database.name'),
-        schema: 'public',
-        entities: [User],
+        schema: 'auth',
+        entities: [User, RefreshToken],
         synchronize: false,
       }),
     }),

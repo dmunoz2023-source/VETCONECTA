@@ -20,11 +20,25 @@ export class ClientsRepository {
     return this.repo.findOne({ where: { userId, active: true } });
   }
 
-  async findByRut(rut: string): Promise<ClientEntity | null> {
-    const cleanRut = rut.replace(/[\.\-]/g, '');
+  async findByEmail(email: string): Promise<ClientEntity | null> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      return null;
+    }
     return this.repo
       .createQueryBuilder('client')
-      .where("REPLACE(REPLACE(client.rut, '.', ''), '-', '') = :cleanRut", { cleanRut })
+      .where('LOWER(TRIM(client.email)) = :normalizedEmail', { normalizedEmail })
+      .getOne();
+  }
+
+  async findByRut(rut: string): Promise<ClientEntity | null> {
+    const cleanRut = rut.trim().replace(/[\.\-\s]/g, '').toUpperCase();
+    if (!cleanRut) {
+      return null;
+    }
+    return this.repo
+      .createQueryBuilder('client')
+      .where("UPPER(REPLACE(REPLACE(TRIM(client.rut), '.', ''), '-', '')) = :cleanRut", { cleanRut })
       .andWhere('client.active = true')
       .getOne();
   }
