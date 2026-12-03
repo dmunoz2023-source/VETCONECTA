@@ -12,7 +12,7 @@ CREATE SCHEMA IF NOT EXISTS clients_pets;
 
 CREATE TABLE clients_pets.clients (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID UNIQUE NOT NULL,
+    user_id UUID UNIQUE NULL,
     rut CITEXT UNIQUE NOT NULL,
     first_name VARCHAR NOT NULL,
     last_name VARCHAR NOT NULL,
