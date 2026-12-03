@@ -17,7 +17,11 @@ const PET_ID = '11111111-1111-4111-8111-111111111111';
 const vet: JwtPayload = { sub: 'vet-1', email: 'v@vet.cl', role: 'vet' };
 
 describe('ClinicalEventController.getCarnet [M2]', () => {
-  const service = { findByPetId: jest.fn(), findCarnetPage: jest.fn() };
+  const service = {
+    findByPetId: jest.fn(),
+    findCarnetPage: jest.fn(),
+    findTreatmentsByPetId: jest.fn(),
+  };
   const res = { setHeader: jest.fn() };
   let controller: ClinicalEventController;
 
@@ -58,6 +62,42 @@ describe('ClinicalEventController.getCarnet [M2]', () => {
     await controller.getCarnet(PET_ID, vet, { limit: 20 }, res as unknown as Response);
 
     expect(service.findCarnetPage).toHaveBeenCalledWith(PET_ID, vet, 1, 20);
+  });
+});
+
+describe('ClinicalEventController.getTreatments [K1]', () => {
+  const service = { findTreatmentsByPetId: jest.fn() };
+  let controller: ClinicalEventController;
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    controller = new ClinicalEventController(
+      service as unknown as ClinicalEventService,
+    );
+  });
+
+  it('uses active treatments by default', async () => {
+    service.findTreatmentsByPetId.mockResolvedValue([]);
+
+    await controller.getTreatments(PET_ID, vet, {});
+
+    expect(service.findTreatmentsByPetId).toHaveBeenCalledWith(
+      PET_ID,
+      vet,
+      false,
+    );
+  });
+
+  it('includes historical treatments only when all=true', async () => {
+    service.findTreatmentsByPetId.mockResolvedValue([]);
+
+    await controller.getTreatments(PET_ID, vet, { all: true });
+
+    expect(service.findTreatmentsByPetId).toHaveBeenCalledWith(
+      PET_ID,
+      vet,
+      true,
+    );
   });
 });
 

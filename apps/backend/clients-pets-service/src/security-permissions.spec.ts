@@ -48,6 +48,7 @@ describe('ClientsPetsService — Matriz Endpoint × Rol (BR-14) y Aislamiento (B
       [ClientsController, 'getClient', ['reception', 'admin', 'vet']],
       [ClientsController, 'updateOwnClient', ['owner']],
       [ClientsController, 'updateClient', ['reception', 'admin']],
+      [ClientsController, 'deleteClient', ['admin']],
       [PetsController, 'getPet', ['owner', 'vet', 'reception', 'admin']],
       [PetsController, 'create', ['admin', 'reception']],
       [PetsController, 'update', ['admin', 'vet', 'reception']],
