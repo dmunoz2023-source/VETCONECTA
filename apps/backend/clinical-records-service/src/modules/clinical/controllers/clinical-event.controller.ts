@@ -33,6 +33,7 @@ import {
   UpdateClinicalEventDto,
 } from '../dto/create-clinical-event.dto';
 import { GetCarnetQueryDto } from '../dto/get-carnet-query.dto';
+import { CARNET_EXAMPLE, CONSULTATION_EXAMPLE } from '../../../swagger/examples';
 import { GetTreatmentsQueryDto } from '../dto/get-treatments-query.dto';
 import { TreatmentResponseDto } from '../dto/treatment-response.dto';
 import { ClinicalEventEntity } from '../entities/clinical-event.entity';
@@ -58,9 +59,11 @@ export class ClinicalEventController {
   @ApiOperation({
     summary: 'Registrar un evento clínico',
     description:
-      'Un veterinario puede incluir cero o más treatments con medication, dose, route, frequencyHours, startDate, durationDays e instructions.',
+      'Solo vet. El veterinario responsable sale del JWT (BR-3). Una consulta o control exige diagnóstico y próximo ' +
+      'control; una vacuna exige nombre, lote y próxima dosis. La fecha no puede ser futura. Puede incluir cero o más ' +
+      'treatments con medication, dose, route, frequencyHours, startDate, durationDays e instructions.',
   })
-  @ApiCreatedResponse({ description: 'Evento clínico creado.' })
+  @ApiCreatedResponse({ description: 'Evento clínico creado.', schema: { example: CONSULTATION_EXAMPLE } })
   @ApiBadRequestResponse({ description: 'Datos obligatorios faltantes o inválidos.' })
   @ApiForbiddenResponse({ description: 'Solo veterinarios pueden registrar eventos.' })
   @ApiNotFoundResponse({ description: 'No existe la mascota indicada.' })
@@ -82,7 +85,7 @@ export class ClinicalEventController {
       'Un veterinario puede incluir una lista de treatments para reemplazar la pauta vigente (los anteriores se marcan con active = false para conservar el histórico y sus dosis); una lista vacía desactiva los vigentes. Si se omite treatments, se conservan. Un administrador puede editar el evento, pero no definir tratamientos.',
   })
   @ApiParam({ name: 'id', description: 'UUID del evento clínico' })
-  @ApiOkResponse({ description: 'Evento clínico actualizado.' })
+  @ApiOkResponse({ description: 'Evento clínico actualizado.', schema: { example: { ...CONSULTATION_EXAMPLE, weightKg: 4.4, notes: 'Peso corregido' } } })
   @ApiBadRequestResponse({ description: 'Datos inválidos o mascota modificada.' })
   @ApiForbiddenResponse({
     description:
@@ -110,6 +113,7 @@ export class ClinicalEventController {
     description:
       'Eventos clínicos de la mascota, del más reciente al más antiguo. Con `page` o `limit` se devuelve solo esa ' +
       'página (mismo arreglo) y el total de eventos en el encabezado `X-Total-Count`.',
+    schema: { example: CARNET_EXAMPLE },
   })
   @ApiBadRequestResponse({ description: 'page o limit inválidos.' })
   @ApiForbiddenResponse({ description: 'El dueño no tiene acceso a esta mascota.' })

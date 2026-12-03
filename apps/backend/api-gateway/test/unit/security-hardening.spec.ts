@@ -227,26 +227,24 @@ describe('Endurecimiento de Seguridad [M3]', () => {
 
     it('InternalKeyGuard valida secreto en tiempo constante y rechaza secreto vacío', () => {
       const guard = new InternalKeyGuard();
-      const prevKey = process.env.INTERNAL_API_KEY;
-      const prevLegacy = process.env.INTERNAL_KEY;
+      const prevKey = process.env.INTERNAL_KEY;
 
-      delete process.env.INTERNAL_API_KEY;
       delete process.env.INTERNAL_KEY;
       expect(() =>
         guard.canActivate(makeHttpContext({ headers: { 'x-internal-key': 'any' } })),
       ).toThrow(UnauthorizedException);
 
-      process.env.INTERNAL_API_KEY = 'super-internal-secret';
+      process.env.INTERNAL_KEY = 'super-internal-secret';
       expect(() =>
         guard.canActivate(makeHttpContext({ headers: { 'x-internal-key': 'wrong' } })),
       ).toThrow(UnauthorizedException);
       expect(
         guard.canActivate(makeHttpContext({ headers: { 'x-internal-key': 'super-internal-secret' } })),
       ).toBe(true);
-
-      process.env.INTERNAL_API_KEY = prevKey;
-      process.env.INTERNAL_KEY = prevLegacy;
-    });
+      
+      if (prevKey === undefined) delete process.env.INTERNAL_KEY;
+      else process.env.INTERNAL_KEY = prevKey;
+    }); 
   });
 
   describe('Validación global con whitelist y forbidNonWhitelisted', () => {

@@ -1,7 +1,7 @@
 module.exports = {
   rootDir: '.',
   testEnvironment: 'node',
-  collectCoverageFrom: ['src/**/*.ts', '!**/*.spec.ts', '!**/main.ts', '!**/*.module.ts', '!**/*.entity.ts', '!**/*.dto.ts', '!**/swagger/**'],
+  collectCoverageFrom: ['src/**/*.ts', '!**/*.spec.ts', '!**/*.e2e-spec.ts', '!**/main.ts', '!**/*.module.ts', '!**/*.entity.ts', '!**/*.dto.ts', '!**/swagger/**'],
   coverageDirectory: 'coverage',
   coverageReporters: ['text-summary', 'json-summary', 'lcov'],
   coverageThreshold: { global: { statements: 70, lines: 70 } },

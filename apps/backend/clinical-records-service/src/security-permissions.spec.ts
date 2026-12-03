@@ -67,7 +67,7 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
     };
     const configService = {
       get: jest.fn((key: string) => {
-        if (key === 'internalApiKey' || key === 'INTERNAL_API_KEY') return 'secret';
+        if (key === 'INTERNAL_KEY') return 'secret';
         if (key === 'clientsServiceUrl') return 'http://clients:3002';
         return undefined;
       }),
@@ -78,7 +78,9 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
       findHistoryByPetId: jest.fn(),
       findTreatmentsByPetId: jest.fn(),
     };
-    const service = new ClinicalEventService(repo as any, clientsPetsClient);
+    const service = new ClinicalEventService(repo as any, clientsPetsClient, {
+      create: jest.fn(),
+    } as any);
 
     const ownerA: JwtPayload = {
       sub: 'user-A',

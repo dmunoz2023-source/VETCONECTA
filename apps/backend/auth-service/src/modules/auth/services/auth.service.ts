@@ -364,12 +364,11 @@ export class AuthService {
     ).replace(/\/+$/, '');
     const internalKey =
       this.configService.get<string>('internalKey') ||
-      this.configService.get<string>('INTERNAL_API_KEY') ||
       this.configService.get<string>('INTERNAL_KEY');
 
     if (!internalKey) {
       this.logger.error(
-        'Falta INTERNAL_KEY o INTERNAL_API_KEY para consultar clients-pets-service.',
+        'Falta INTERNAL_KEY para consultar clients-pets-service',
       );
       throw new ServiceUnavailableException(
         'No fue posible validar el cliente: configuración interna incompleta.',
@@ -423,7 +422,6 @@ export class AuthService {
     ).replace(/\/+$/, '');
     const internalKey =
       this.configService.get<string>('internalKey') ||
-      this.configService.get<string>('INTERNAL_API_KEY') ||
       this.configService.get<string>('INTERNAL_KEY');
 
     if (!internalKey) {

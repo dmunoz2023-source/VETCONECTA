@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
@@ -17,23 +18,32 @@ import {
   NewTreatment,
 } from '../repositories/clinical-event.repository';
 import { ClientsPetsClient } from '../clients/clients-pets.client';
+import { NotificationsClient } from '../clients/notifications.client';
 import { TreatmentEntity } from '../entities/treatment.entity';
 
 @Injectable()
 export class ClinicalEventService {
+  private readonly logger = new Logger(ClinicalEventService.name);
+
   constructor(
     private readonly clinicalEventRepository: ClinicalEventRepository,
     private readonly clientsPetsClient: ClientsPetsClient,
+    private readonly notificationsClient: NotificationsClient,
   ) {}
 
   async create(
     createDto: CreateClinicalEventDto,
     veterinarianId: string,
   ): Promise<ClinicalEventEntity> {
-    await this.clientsPetsClient.assertPetExists(createDto.petId);
+    let ownerUserId: string | null | undefined;
+    if (createDto.type === ClinicalEventType.VACCINE) {
+      ownerUserId = await this.clientsPetsClient.getPetOwnerId(createDto.petId);
+    } else {
+      await this.clientsPetsClient.assertPetExists(createDto.petId);
+    }
     const { eventData, vaccinationData } = this.prepareEventData(createDto);
 
-    return this.clinicalEventRepository.save(
+    const event = await this.clinicalEventRepository.save(
       {
         ...eventData,
         veterinarianId,
@@ -42,6 +52,24 @@ export class ClinicalEventService {
       vaccinationData,
       this.mapTreatments(createDto.petId, createDto.treatments),
     );
+
+    if (vaccinationData && ownerUserId) {
+      void this.notificationsClient
+        .create({
+          userId: ownerUserId,
+          petId: createDto.petId,
+          title: `Próxima dosis de ${vaccinationData.vaccine}`,
+          body: `La próxima dosis de ${vaccinationData.vaccine} está programada para el ${vaccinationData.boosterDate}.`,
+        })
+        .catch((error: unknown) => {
+          this.logger.error(
+            'No se pudo crear el aviso de próxima dosis.',
+            error instanceof Error ? error.stack : String(error),
+          );
+        });
+    }
+
+    return event;
   }
 
   async update(
