@@ -34,6 +34,7 @@ export class ClinicalEventService {
   async create(
     createDto: CreateClinicalEventDto,
     veterinarianId: string,
+    ip: string | null = null,
   ): Promise<ClinicalEventEntity> {
     let ownerUserId: string | null | undefined;
     if (createDto.type === ClinicalEventType.VACCINE) {
@@ -51,6 +52,7 @@ export class ClinicalEventService {
       veterinarianId,
       vaccinationData,
       this.mapTreatments(createDto.petId, createDto.treatments),
+      { role: 'vet', ip },
     );
 
     if (vaccinationData && ownerUserId) {
@@ -76,6 +78,7 @@ export class ClinicalEventService {
     id: string,
     updateDto: UpdateClinicalEventDto,
     user: JwtPayload,
+    ip: string | null = null,
   ): Promise<ClinicalEventEntity> {
     if (updateDto.treatments !== undefined && user.role !== 'vet') {
       throw new ForbiddenException(
@@ -109,6 +112,7 @@ export class ClinicalEventService {
       updateDto.treatments === undefined
         ? undefined
         : this.mapTreatments(existingEvent.petId, updateDto.treatments),
+      { role: user.role, ip },
     );
     if (!updatedEvent) {
       throw new NotFoundException('No se encontró el evento clínico.');

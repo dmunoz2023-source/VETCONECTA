@@ -89,7 +89,7 @@ export class AppointmentsService {
   }
 
   /** POST /v1/scheduling/appointments: reserva una hora para una mascota (FR-3, BR-5, BR-8). */
-  async create(user: JwtPayload, dto: CreateCitaDto): Promise<Appointment> {
+  async create(user: JwtPayload, dto: CreateCitaDto, ip: string | null = null): Promise<Appointment> {
     const startTime = new Date(dto.startTime);
     if (startTime.getTime() <= Date.now()) {
       throw new BadRequestException('No se puede reservar una hora que ya pasó.');
@@ -150,6 +150,8 @@ export class AppointmentsService {
         await this.auditLog.record(
           {
             actorUserId: user.sub,
+            actorRole: user.role,
+            ip,
             action: 'appointment.created',
             entityId: saved.id,
             data: {
@@ -192,7 +194,7 @@ export class AppointmentsService {
    * recepcion y admin pueden cancelar cualquiera. Libera el horario porque el
    * indice unico solo considera citas booked/confirmed.
    */
-  async cancel(user: JwtPayload, id: string): Promise<Appointment> {
+  async cancel(user: JwtPayload, id: string, ip: string | null = null): Promise<Appointment> {
     const appointment = await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Appointment);
       const current = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
@@ -219,6 +221,8 @@ export class AppointmentsService {
       await this.auditLog.record(
         {
           actorUserId: user.sub,
+          actorRole: user.role,
+          ip,
           action: 'appointment.cancelled',
           entityId: saved.id,
           data: { from },
@@ -238,7 +242,12 @@ export class AppointmentsService {
    * PATCH /v1/scheduling/appointments/:id/status: el personal cierra la cita como atendida o
    * inasistente. Un veterinario solo puede cerrar sus propias citas.
    */
-  async updateStatus(user: JwtPayload, id: string, status: FinalStatus): Promise<Appointment> {
+  async updateStatus(
+    user: JwtPayload,
+    id: string,
+    status: FinalStatus,
+    ip: string | null = null,
+  ): Promise<Appointment> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Appointment);
       const current = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
@@ -259,6 +268,8 @@ export class AppointmentsService {
       await this.auditLog.record(
         {
           actorUserId: user.sub,
+          actorRole: user.role,
+          ip,
           action: 'appointment.status_changed',
           entityId: saved.id,
           data: { from, to: status },

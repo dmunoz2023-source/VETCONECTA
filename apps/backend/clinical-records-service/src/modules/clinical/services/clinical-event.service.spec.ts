@@ -144,6 +144,7 @@ describe('ClinicalEventService K1 treatment regimens', () => {
           active: true,
         }),
       ],
+      { role: 'vet', ip: null },
     );
   });
 
@@ -157,6 +158,7 @@ describe('ClinicalEventService K1 treatment regimens', () => {
       vet.sub,
       undefined,
       [],
+      { role: 'vet', ip: null },
     );
   });
 
@@ -180,6 +182,7 @@ describe('ClinicalEventService K1 treatment regimens', () => {
       vet.sub,
       undefined,
       [],
+      { role: 'vet', ip: null },
     );
   });
 
@@ -209,6 +212,7 @@ describe('ClinicalEventService K1 treatment regimens', () => {
         expect.objectContaining({ medication: treatment.medication }),
         expect.objectContaining({ medication: secondTreatment.medication }),
       ]),
+      { role: 'vet', ip: null },
     );
   });
 
@@ -291,6 +295,7 @@ describe('ClinicalEventService K1 treatment regimens', () => {
       vet.sub,
       undefined,
       undefined,
+      { role: 'vet', ip: null },
     );
   });
 });
@@ -398,6 +403,7 @@ describe('ClinicalEventService [F2]', () => {
         VET_ID,
         undefined,
         [],
+        { role: 'vet', ip: null },
       );
       expect(result.veterinarianId).toBe(VET_ID);
     });
@@ -410,6 +416,7 @@ describe('ClinicalEventService [F2]', () => {
         VET_ID,
         undefined,
         [],
+        { role: 'vet', ip: null },
       );
     });
 
@@ -426,6 +433,7 @@ describe('ClinicalEventService [F2]', () => {
         VET_ID,
         { vaccine: 'Rabia', batch: 'L-123', boosterDate: '2027-11-01' },
         [],
+        { role: 'vet', ip: null },
       );
     });
 
@@ -505,6 +513,7 @@ describe('ClinicalEventService [F2]', () => {
         VET_ID,
         undefined,
         undefined,
+        { role: 'vet', ip: null },
       );
       expect(result).toEqual({ id: 'e1', notes: 'editado' });
     });
@@ -514,12 +523,14 @@ describe('ClinicalEventService [F2]', () => {
       repo.update.mockResolvedValue({ id: 'e1' });
 
       await expect(service.update('e1', consultation(), admin)).resolves.toEqual({ id: 'e1' });
+      // [K4] La auditoría registra el rol real de quien edita.
       expect(repo.update).toHaveBeenCalledWith(
         'e1',
         expect.any(Object),
         'adm-1',
         undefined,
         undefined,
+        { role: 'admin', ip: null },
       );
     });
 
@@ -527,7 +538,7 @@ describe('ClinicalEventService [F2]', () => {
       repo.findById.mockResolvedValue(existing());
       repo.update.mockResolvedValue({ id: 'e1' });
 
-      await service.update('e1', vaccine(), vet);
+      await service.update('e1', vaccine(), vet, '10.0.0.7');
 
       expect(repo.update).toHaveBeenCalledWith(
         'e1',
@@ -539,6 +550,7 @@ describe('ClinicalEventService [F2]', () => {
           boosterDate: '2027-11-01',
         },
         undefined,
+        { role: 'vet', ip: '10.0.0.7' },
       );
     });
 

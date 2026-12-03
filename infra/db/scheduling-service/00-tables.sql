@@ -96,6 +96,9 @@ CREATE INDEX idx_ratings_created_at ON scheduling.ratings (created_at DESC, id D
 CREATE TABLE scheduling.audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     actor_user_id UUID,
+    actor_role VARCHAR(20),
+    ip VARCHAR(64),
+    entity VARCHAR(50),
     action VARCHAR(100),
     entity_id UUID,
     data JSONB,

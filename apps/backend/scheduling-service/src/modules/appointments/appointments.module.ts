@@ -23,6 +23,7 @@ import { AppointmentsSummaryController } from './controllers/appointments-summar
 import { InternalAppointmentsController } from '../../internal/internal-appointments.controller';
 import { HttpPetsLookup, PetsLookup } from './clients/pets.lookup';
 import { HttpRemindersClient, RemindersClient } from './clients/reminders.client';
+import { AuditController } from './controllers/audit.controller';
 
 /**
  * [A3][C3] Capa de datos (repositorios) mas el endpoint GET /v1/scheduling/appointments/me
@@ -32,7 +33,12 @@ import { HttpRemindersClient, RemindersClient } from './clients/reminders.client
  */
 @Module({
   imports: [TypeOrmModule.forFeature([Appointment, Rating, AuditLog, VetSchedule, VetBlock]), HttpModule],
-  controllers: [AppointmentsController, AppointmentsSummaryController, InternalAppointmentsController],
+  controllers: [
+    AppointmentsController,
+    AppointmentsSummaryController,
+    AuditController,
+    InternalAppointmentsController,
+  ],
   providers: [
     AppointmentsRepository,
     RatingsRepository,

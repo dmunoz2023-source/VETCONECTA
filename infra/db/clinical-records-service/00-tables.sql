@@ -73,6 +73,8 @@ CREATE INDEX idx_treatment_doses_treatment ON clinical.treatment_doses (treatmen
 CREATE TABLE clinical.audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     actor_user_id UUID,
+    actor_role VARCHAR(20),
+    ip VARCHAR(64),
     action VARCHAR(100),
     entity VARCHAR(50),
     entity_id UUID,
