@@ -1,5 +1,6 @@
 import { ApiHideProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { PHONE_MESSAGE, PHONE_REGEX } from './phone.rule';
 
 export class UpdateClientProfileDto {
   @ApiPropertyOptional({
@@ -18,9 +19,8 @@ export class UpdateClientProfileDto {
     description: 'Nuevo teléfono de contacto del dueño.',
   })
   @IsString({ message: 'El teléfono debe ser una cadena de texto' })
-  @Matches(/^\+?[0-9\s\-()]{7,20}$/, {
-    message: 'El teléfono debe tener un formato válido (7 a 20 caracteres)',
-  })
+  @IsNotEmpty({ message: PHONE_MESSAGE })
+  @Matches(PHONE_REGEX, { message: PHONE_MESSAGE })
   @IsOptional()
   phone?: string;
 
