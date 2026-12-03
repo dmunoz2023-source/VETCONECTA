@@ -15,6 +15,9 @@ export class TreatmentEntity {
   @Column({ name: 'pet_id', type: 'uuid' })
   petId!: string;
 
+  @Column({ name: 'clinical_event_id', type: 'uuid', nullable: true })
+  clinicalEventId!: string | null;
+
   @Column({ type: 'varchar', length: 100, nullable: true })
   medication!: string | null;
 

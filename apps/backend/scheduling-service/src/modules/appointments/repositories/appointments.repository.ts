@@ -15,6 +15,20 @@ export interface FindByClientOptions {
   limit: number;
 }
 
+/** [FIX-M1] Tope de filas de GET /v1/scheduling/appointments, para que la respuesta no crezca sin límite. */
+export const MAX_AGENDA_APPOINTMENTS = 500;
+
+/** [FIX-M1] Filtros de la agenda del panel; todos opcionales. */
+export interface FindAllOptions {
+  vetUserId?: string;
+  specialtyId?: string;
+  status?: AppointmentStatus[];
+  /** Inicio del rango (inclusivo). */
+  from?: Date;
+  /** Fin del rango (exclusivo). */
+  toExclusive?: Date;
+}
+
 /** [L2] Filtros del resumen; `from` y `to` son días 'AAAA-MM-DD' de la clínica (inclusive). */
 export interface SummaryFilters {
   vetUserId?: string;
@@ -66,6 +80,36 @@ export class AppointmentsRepository {
 
   findById(id: string): Promise<Appointment | null> {
     return this.repo.findOne({ where: { id }, relations: ['slot'] });
+  }
+
+  /**
+   * [FIX-M1] Citas de la agenda del panel, de la más reciente a la más antigua.
+   * Cada filtro es opcional; el resultado nunca pasa de MAX_AGENDA_APPOINTMENTS filas.
+   */
+  findAll({ vetUserId, specialtyId, status, from, toExclusive }: FindAllOptions = {}): Promise<Appointment[]> {
+    const qb = this.repo
+      .createQueryBuilder('appointment')
+      .orderBy('appointment.startTime', 'DESC')
+      .addOrderBy('appointment.id', 'DESC')
+      .take(MAX_AGENDA_APPOINTMENTS);
+
+    if (vetUserId) {
+      qb.andWhere('appointment.vetUserId = :vetUserId', { vetUserId });
+    }
+    if (specialtyId) {
+      qb.andWhere('appointment.specialtyId = :specialtyId', { specialtyId });
+    }
+    if (status && status.length > 0) {
+      qb.andWhere('appointment.status IN (:...status)', { status });
+    }
+    if (from) {
+      qb.andWhere('appointment.startTime >= :from', { from });
+    }
+    if (toExclusive) {
+      qb.andWhere('appointment.startTime < :toExclusive', { toExclusive });
+    }
+
+    return qb.getMany();
   }
 
   /** [G3] Citas vigentes del veterinario que se cruzan con el rango [from, to). */

@@ -6,10 +6,10 @@ verifican que **nunca quedan dos citas activas en el mismo horario de un veterin
 También prueban las calificaciones de citas (K2) y el resumen de citas del panel de reportes
 (L2); sus casos están al final.
 
-Solo se sustituyen los servicios externos: la consulta de mascotas (clients-pets), los
-recordatorios (notifications) y el catálogo de veterinarios (clinic-catalog) se reemplazan
-por dobles en memoria (`helpers/fakes.ts`). La disponibilidad se calcula desde los turnos y
-bloqueos cargados en la base, igual que en `GET /v1/scheduling/availability`.
+Solo se sustituyen los servicios externos: la consulta de mascotas y la verificación del dueño
+(clients-pets), los recordatorios (notifications) y el catálogo de veterinarios (clinic-catalog)
+se reemplazan por dobles en memoria (`helpers/fakes.ts`). La disponibilidad se calcula desde los
+turnos y bloqueos cargados en la base, igual que en `GET /v1/scheduling/availability`.
 La base de datos es real, porque lo que se prueba es el bloqueo por veterinario y el índice
 único parcial `uq_appointments_vet_start_active`.
 
