@@ -224,3 +224,15 @@
   color: #7a4d00;
   font-size: 13px;
 }
+
+/* La variación baja entera a otra línea en vez de partir la etiqueta. */
+.vc-stat-body {
+  min-width: 0;
+}
+.vc-stat-top {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.vc-stat-trend {
+  white-space: nowrap;
+}
