@@ -2,10 +2,40 @@
   "rootDir": "..",
   "testRegex": "test/unit/.*\\.spec\\.ts$",
   "transform": {
-    "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "<rootDir>/tsconfig.spec.json" }]
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "tsconfig": "<rootDir>/tsconfig.spec.json"
+      }
+    ]
   },
-  "moduleFileExtensions": ["js", "json", "ts"],
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
   "moduleNameMapper": {
     "^@app/shared/(.*)$": "<rootDir>/../../../libs/shared/src/$1"
+  },
+  "collectCoverageFrom": [
+    "src/**/*.ts",
+    "!**/*.spec.ts",
+    "!**/main.ts",
+    "!**/*.module.ts",
+    "!**/*.entity.ts",
+    "!**/*.dto.ts",
+    "!**/swagger/**"
+  ],
+  "coverageDirectory": "coverage",
+  "coverageReporters": [
+    "text-summary",
+    "json-summary",
+    "lcov"
+  ],
+  "coverageThreshold": {
+    "global": {
+      "statements": 70,
+      "lines": 70
+    }
   }
 }

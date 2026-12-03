@@ -8,7 +8,8 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/apps/backend/clinic-catalog-service/src/main.js",
-    "test": "jest"
+    "test": "jest",
+    "test:cov": "jest --coverage --json --outputFile=coverage/test-results.json"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
@@ -47,6 +48,27 @@
     "testEnvironment": "node",
     "moduleNameMapper": {
       "^@app/shared/(.*)$": "<rootDir>/../../../../libs/shared/src/$1"
+    },
+    "collectCoverageFrom": [
+      "**/*.ts",
+      "!**/*.spec.ts",
+      "!**/main.ts",
+      "!**/*.module.ts",
+      "!**/*.entity.ts",
+      "!**/*.dto.ts",
+      "!**/swagger/**"
+    ],
+    "coverageDirectory": "../coverage",
+    "coverageReporters": [
+      "text-summary",
+      "json-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 70,
+        "lines": 70
+      }
     }
   }
 }
