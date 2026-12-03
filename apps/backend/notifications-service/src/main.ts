@@ -1,8 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { HttpExceptionFilter } from '@app/shared/filters/http-exception.filter';
 import { AppModule } from './app.module';
-import { ConfigService } from '@nestjs/config';
+import { setupNotificationsSwagger } from './swagger/setup-swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,6 +19,8 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  setupNotificationsSwagger(app);
 
   const port = app.get(ConfigService).getOrThrow<number>('PORT');
   await app.listen(port);

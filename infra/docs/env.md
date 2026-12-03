@@ -38,7 +38,7 @@ Aplica a auth, clients-pets, clinic-catalog, clinical-records, notifications y s
 |---|---|---|---|
 | `CLIENTS_SERVICE_URL` | auth-service | Sí | — |
 | `CLIENTS_SERVICE_URL` | clinical-records, scheduling | No | `http://localhost:3002` |
-| `NOTIFICATIONS_SERVICE_URL` | scheduling | No | `http://localhost:3005` |
+| `NOTIFICATIONS_SERVICE_URL` | clinical-records, scheduling | No | `http://localhost:3005` |
 | `CATALOG_SERVICE_URL` | scheduling | No | `http://localhost:3006` |
 
 ## Notificaciones (notifications-service)

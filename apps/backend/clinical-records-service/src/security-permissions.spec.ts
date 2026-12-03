@@ -78,7 +78,9 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
       findHistoryByPetId: jest.fn(),
       findTreatmentsByPetId: jest.fn(),
     };
-    const service = new ClinicalEventService(repo as any, clientsPetsClient);
+    const service = new ClinicalEventService(repo as any, clientsPetsClient, {
+      create: jest.fn(),
+    } as any);
 
     const ownerA: JwtPayload = {
       sub: 'user-A',
