@@ -41,10 +41,14 @@ describe('ClientsPetsService — Matriz Endpoint × Rol (BR-14) y Aislamiento (B
       [ClientsController, 'getClients', ['reception', 'admin', 'vet']],
       [ClientsController, 'createClient', ['reception', 'admin']],
       [ClientsController, 'getMyProfile', ['owner']],
+      [ClientsController, 'replaceMyProfile', ['owner']],
       [ClientsController, 'updateMyProfile', ['owner']],
+      [ClientsController, 'changeMyPassword', ['owner']],
       [ClientsController, 'getMyPets', ['owner']],
       [ClientsController, 'getClient', ['reception', 'admin', 'vet']],
+      [ClientsController, 'updateOwnClient', ['owner']],
       [ClientsController, 'updateClient', ['reception', 'admin']],
+      [ClientsController, 'deleteClient', ['admin']],
       [PetsController, 'getPet', ['owner', 'vet', 'reception', 'admin']],
       [PetsController, 'create', ['admin', 'reception']],
       [PetsController, 'update', ['admin', 'vet', 'reception']],
@@ -121,6 +125,23 @@ describe('ClientsPetsService — Matriz Endpoint × Rol (BR-14) y Aislamiento (B
 
       await expect(
         service.updateMyProfile(ownerA, { rut: '99.999.999-9' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('impide al dueño editar a otro cliente en PUT /v1/clients/:id (403 Forbidden)', async () => {
+      const clientsRepo = { findById: jest.fn(), update: jest.fn() };
+      const petsService = { findByClientId: jest.fn() };
+      const service = new ClientsService(clientsRepo as any, petsService as any);
+
+      const ownerA: JwtPayload = {
+        sub: 'user-A',
+        email: 'a@vetconecta.cl',
+        role: 'owner',
+        clientId: 'client-A',
+      };
+
+      await expect(
+        service.updateOwnClientById('client-B', ownerA, { phone: '+56912345678' }),
       ).rejects.toThrow(ForbiddenException);
     });
   });

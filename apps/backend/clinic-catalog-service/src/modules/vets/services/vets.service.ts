@@ -11,6 +11,8 @@ import { VetsRepository } from '../repositories/vets.repository';
 
 export interface VetSummary {
   userId: string;
+  firstName: string;
+  lastName: string;
   active: boolean;
   specialties: Pick<Specialty, 'id' | 'name' | 'durationMinutes'>[];
 }
@@ -58,6 +60,8 @@ export class VetsService {
     const specialties = await this.vets.findSpecialties(vetUserId);
     return {
       userId: vet.userId,
+      firstName: vet.firstName,
+      lastName: vet.lastName,
       active: vet.active,
       specialties: specialties
         .filter((specialty) => specialty.active)

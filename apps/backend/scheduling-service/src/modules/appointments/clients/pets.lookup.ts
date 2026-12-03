@@ -19,7 +19,7 @@ interface InternalPetResponse {
   id: string;
   name: string;
   clientId: string;
-  userId: string;
+  userId: string | null;
   active: boolean;
 }
 
@@ -50,7 +50,7 @@ export class HttpPetsLookup extends PetsLookup {
       const { data }: { data: InternalPetResponse } = await firstValueFrom(
         this.http.get<InternalPetResponse>(`${baseUrl}/internal/pets/${petId}`, {
           headers: { 'X-Internal-Key': this.config.get('internalKey', { infer: true }) },
-          timeout: 5000,
+          timeout: 3000, // [FIX-G2] máximo para llamadas internas (Diseño, comunicación entre servicios)
         }),
       );
       return {

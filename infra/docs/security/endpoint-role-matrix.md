@@ -37,6 +37,8 @@ Documento de verificación de seguridad para **VetConecta** conforme a **NFR-3**
 | `GET` | `/v1/auth/me` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | Sí | Sí | Sí | Devuelve identidad propia (`user.sub`) |
 | `PATCH` | `/v1/auth/password` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | Sí | Sí | Sí | Cambia contraseña de `user.sub` y revoca sesiones |
 | `DELETE` | `/v1/auth/users/:id` | JWT | `JwtHeadersGuard`, `RolesGuard` | No (403) | No (403) | No (403) | Sí | Baja lógica (`status = suspended`), revoca sesiones; prohíbe autosuspensión (`BR-14`, `X4`) |
+| `PATCH` | `/internal/auth/users/:userId/email` | Bloqueada (403) | `InternalKeyGuard` | — | — | — | — | Sincronización inter-servicio de correo (`X-Internal-Key`, `K3`) |
+| `PUT` | `/internal/auth/users/:userId/password` | Bloqueada (403) | `InternalKeyGuard` | — | — | — | — | Cambio de contraseña con bcrypt 12 y revocación de refresh tokens (`X-Internal-Key`, `K3`) |
 
 ### 2.2 `clients-pets-service` (`/v1/clients`, `/v1/pets`, `/internal/*`)
 
@@ -45,9 +47,12 @@ Documento de verificación de seguridad para **VetConecta** conforme a **NFR-3**
 | `GET` | `/v1/clients` | JWT | `JwtHeadersGuard`, `RolesGuard` | No (403) | Sí | Sí | Sí | FR-5, BR-14 |
 | `POST` | `/v1/clients` | JWT | `JwtHeadersGuard`, `RolesGuard` | No (403) | No (403) | Sí | Sí | FR-5, BR-14 |
 | `GET` | `/v1/clients/me` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | No (403) | No (403) | No (403) | Resuelve `clientId` desde JWT (`BR-8`) |
-| `PATCH` | `/v1/clients/me` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | No (403) | No (403) | No (403) | Solo contacto propio; bloquea `rut`/nombres (`FR-14`, `BR-15`) |
+| `PUT` | `/v1/clients/me` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | No (403) | No (403) | No (403) | Solo `email` y `phone` propios; unicidad correo (`409`); bloquea `rut`/otros (`403`, `FR-14`, `BR-15`) |
+| `PATCH` | `/v1/clients/me` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | No (403) | No (403) | No (403) | Alias compatible de `PUT /v1/clients/me` (`FR-14`, `BR-15`) |
+| `PUT` | `/v1/clients/me/password` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | No (403) | No (403) | No (403) | Verifica clave actual, bcrypt 12 y revoca refresh tokens (`FR-14`, `K3`) |
 | `GET` | `/v1/clients/me/pets` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí | No (403) | No (403) | No (403) | Solo mascotas activas de `clientId` (`BR-8`, `BR-12`) |
 | `GET` | `/v1/clients/:id` | JWT | `JwtHeadersGuard`, `RolesGuard` | No (403) | Sí | Sí | Sí | FR-5, BR-14 |
+| `PUT` | `/v1/clients/:id` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí (propio) | No (403) | No (403) | No (403) | Valida `:id === user.clientId` (`403` si ajeno); solo `email` y `phone` (`FR-14`, `BR-15`) |
 | `PATCH` | `/v1/clients/:id` | JWT | `JwtHeadersGuard`, `RolesGuard` | No (403) | No (403) | Sí | Sí | FR-5, BR-14 |
 | `GET` | `/v1/pets/:id` | JWT | `JwtHeadersGuard`, `RolesGuard` | Sí (propia) | Sí | Sí | Sí | Si `owner`, valida `pet.clientId === clientId` -> `403` si ajena (`BR-8`) |
 | `POST` | `/v1/pets` | JWT | `JwtHeadersGuard`, `RolesGuard` | No (403) | No (403) | Sí | Sí | FR-5, BR-1 |
@@ -119,3 +124,23 @@ Para la app móvil (React Native) y el panel web (React), el flujo de renovació
    - **Body opcional**: `{ "refreshToken": "<refreshToken>" }`. Si se omite, revoca todas las sesiones activas del usuario autenticado.
 5. **Cambio de contraseña (`PATCH /v1/auth/password`, requiere Bearer)**:
    - **Body**: `{ "currentPassword": "...", "newPassword": "..." }`. Rehashea con `bcrypt` (coste `12`) y revoca automáticamente todos los refresh tokens activos del usuario.
+
+---
+
+## 4. Contrato de Integración para Mobile F3 / I1 (Edición del Dueño — K3)
+
+1. **Consultar perfil actual (`GET /v1/clients/me`, requiere `Bearer` rol `owner`)**:
+   - **Respuesta `200 OK`**: devuelve la ficha del cliente (`id`, `userId`, `rut`, `firstName`, `lastName`, `email`, `phone`, `address`, `district`, `active`).
+2. **Editar datos de contacto (`PUT /v1/clients/me` o `PUT /v1/clients/:id`, requiere `Bearer` rol `owner`)**:
+   - **Body permitido**: `{ "email"?: string, "phone"?: string }` (al menos uno).
+   - **Respuestas**:
+     - `200 OK`: ficha del cliente actualizada (también sincroniza el correo de inicio de sesión en `auth-service`).
+     - `400 Bad Request`: formato de correo o teléfono inválido, cuerpo vacío o campos no permitidos.
+     - `403 Forbidden`: intento de modificar `rut`, nombres u otro campo protegido (`BR-15`), o intento de editar un `:id` de otro cliente (`PUT /v1/clients/:id`).
+     - `409 Conflict`: el correo electrónico ya está registrado por otro usuario.
+3. **Cambiar contraseña (`PUT /v1/clients/me/password`, requiere `Bearer` rol `owner`)**:
+   - **Body**: `{ "currentPassword": string, "newPassword": string }` (`newPassword` de 6 a 72 caracteres).
+   - **Respuestas**:
+     - `200 OK`: `{ "message": "Contraseña actualizada correctamente" }`.
+     - `401 Unauthorized`: contraseña actual incorrecta o token inválido.
+   - **Impacto en Mobile**: al cambiar la contraseña se revocan automáticamente todos los `refreshToken` previos del dueño; la app debe limpiar la sesión local y redirigir al inicio de sesión (o autenticar nuevamente).

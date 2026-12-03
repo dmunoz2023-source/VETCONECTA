@@ -16,20 +16,44 @@ export class ClientsRepository {
     return this.repo.findOne({ where: { id, active: true } });
   }
 
+  /** [X5] Incluye los dados de baja. */
+  async findByIdIncludingInactive(id: string): Promise<ClientEntity | null> {
+    return this.repo.findOne({ where: { id } });
+  }
+
+  /** [X5] Baja lógica: la fila se conserva. */
+  async deactivate(id: string): Promise<void> {
+    await this.repo.update(id, { active: false });
+  }
+
   async findByUserId(userId: string): Promise<ClientEntity | null> {
     return this.repo.findOne({ where: { userId, active: true } });
   }
 
-  async findByRut(rut: string): Promise<ClientEntity | null> {
-    const cleanRut = rut.trim().replace(/[\.\-\s]/g, '').toUpperCase();
-    if (!cleanRut) {
+  async findByEmail(email: string): Promise<ClientEntity | null> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
       return null;
     }
     return this.repo
       .createQueryBuilder('client')
-      .where("UPPER(REPLACE(REPLACE(TRIM(client.rut), '.', ''), '-', '')) = :cleanRut", { cleanRut })
-      .andWhere('client.active = true')
+      .where('LOWER(TRIM(client.email)) = :normalizedEmail', { normalizedEmail })
       .getOne();
+  }
+
+  /** Busca clientes activos; [X5] `includeInactive` suma los dados de baja. */
+  async findByRut(rut: string, { includeInactive = false } = {}): Promise<ClientEntity | null> {
+    const cleanRut = rut.trim().replace(/[\.\-\s]/g, '').toUpperCase();
+    if (!cleanRut) {
+      return null;
+    }
+    const query = this.repo
+      .createQueryBuilder('client')
+      .where("UPPER(REPLACE(REPLACE(TRIM(client.rut), '.', ''), '-', '')) = :cleanRut", { cleanRut });
+    if (!includeInactive) {
+      query.andWhere('client.active = true');
+    }
+    return query.getOne();
   }
 
   async findAll(options: { search?: string; page: number; limit: number }) {
