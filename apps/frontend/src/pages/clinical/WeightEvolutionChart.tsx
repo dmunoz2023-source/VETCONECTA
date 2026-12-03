@@ -9,8 +9,8 @@ interface WeightEvolutionChartProps {
 }
 
 const DEFAULT_WIDTH = 640;
-/** Ancho mínimo por fecha del eje, para que no se encimen. */
-const X_LABEL_SPACE = 96;
+/** Separación mínima entre dos fechas del eje, para que no se encimen. */
+const X_LABEL_SPACE = 84;
 const SVG_HEIGHT = 220;
 const PAD_LEFT = 62;
 const PAD_RIGHT = 46;
@@ -32,15 +32,17 @@ const getTrend = (deltaKg: number): "up" | "down" | "flat" => {
   return "flat";
 };
 
-const selectXLabelIndices = (count: number, max: number): Set<number> => {
-  if (count <= max) {
-    return new Set(Array.from({ length: count }, (_, index) => index));
-  }
-  const indices = new Set<number>([0, count - 1]);
-  const step = (count - 1) / (max - 1);
-  for (let slot = 1; slot < max - 1; slot += 1) {
-    indices.add(Math.round(slot * step));
-  }
+/** Primera y última fecha, más las intermedias que quepan sin encimarse. */
+const selectXLabelIndices = (xs: number[]): Set<number> => {
+  const last = xs.length - 1;
+  const indices = new Set<number>([last]);
+  let previous = -Infinity;
+  xs.forEach((x, index) => {
+    if (x - previous >= X_LABEL_SPACE && xs[last] - x >= X_LABEL_SPACE) {
+      indices.add(index);
+      previous = x;
+    }
+  });
   return indices;
 };
 
@@ -75,12 +77,14 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
   const domainMax = rawMax + padding;
   const domainSpan = Math.max(domainMax - domainMin, 0.1);
 
-  const innerWidth = plotWidth - X_INSET * 2;
+  // En pantallas angostas se reduce el margen interior para aprovechar el ancho.
+  const innerWidth = plotWidth - (width < 400 ? X_INSET / 2 : X_INSET * 2);
+  const inset = (plotWidth - innerWidth) / 2;
   const coordinates = points.map((point, index) => {
     const x =
       points.length === 1
         ? PAD_LEFT + plotWidth / 2
-        : PAD_LEFT + X_INSET + (index / (points.length - 1)) * innerWidth;
+        : PAD_LEFT + inset + (index / (points.length - 1)) * innerWidth;
     const ratio = (point.weightKg - domainMin) / domainSpan;
     const y = PAD_TOP + PLOT_HEIGHT - ratio * PLOT_HEIGHT;
     return { ...point, x, y };
@@ -105,7 +109,7 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
     };
   });
 
-  const xLabelIndices = selectXLabelIndices(coordinates.length, Math.max(2, Math.floor(plotWidth / X_LABEL_SPACE)));
+  const xLabelIndices = selectXLabelIndices(coordinates.map((c) => c.x));
   const showPointLabels = coordinates.length <= Math.min(8, Math.floor(plotWidth / 52));
 
   return (
@@ -191,7 +195,7 @@ export default function WeightEvolutionChart({ summary }: WeightEvolutionChartPr
                   <text
                     x={point.x}
                     y={SVG_HEIGHT - 10}
-                    textAnchor={index === 0 ? "start" : index === coordinates.length - 1 ? "end" : "middle"}
+                    textAnchor="middle"
                     className={css.axisText}
                   >
                     {formattedDate}
