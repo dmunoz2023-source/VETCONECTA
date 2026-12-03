@@ -39,7 +39,15 @@ export class ClientsService {
   }
 
   async create(createClientDto: CreateClientDto) {
-    const existingRut = await this.clientsRepository.findByRut(createClientDto.rut);
+    // [X5] El RUT de un cliente dado de baja sigue ocupado (columna única).
+    const existingRut = await this.clientsRepository.findByRut(createClientDto.rut, {
+      includeInactive: true,
+    });
+    if (existingRut && !existingRut.active) {
+      throw new ConflictException(
+        `El RUT ${createClientDto.rut} pertenece a un cliente dado de baja.`,
+      );
+    }
     if (existingRut) {
       throw new ConflictException(
         `El RUT ${createClientDto.rut} ya se encuentra registrado (UC-05 A1).`,
@@ -68,6 +76,30 @@ export class ClientsService {
       );
     }
     return this.clientsRepository.update(clientId, updateClientDto);
+  }
+
+  /**
+   * [X5] Baja lógica del cliente (`active = false`). Es idempotente. Se rechaza si
+   * tiene mascotas activas, porque su ficha necesita al dueño. No modifica citas ni
+   * cuenta de usuario.
+   */
+  async deactivate(clientId: string): Promise<void> {
+    const client = await this.clientsRepository.findByIdIncludingInactive(clientId);
+    if (!client) {
+      throw new NotFoundException(
+        `El cliente con ID ${clientId} no fue encontrado.`,
+      );
+    }
+    if (!client.active) {
+      return;
+    }
+    const activePets = await this.petsService.findByClientId(clientId);
+    if (activePets.length > 0) {
+      throw new ConflictException(
+        'El cliente tiene mascotas activas. Da de baja o reasigna sus mascotas primero.',
+      );
+    }
+    await this.clientsRepository.deactivate(clientId);
   }
 
   async getMyProfile(user: JwtPayload) {
