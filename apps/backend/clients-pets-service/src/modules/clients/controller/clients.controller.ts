@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  ParseBoolPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -18,10 +20,12 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -34,6 +38,7 @@ import { ChangeClientPasswordDto } from '../dto/change-client-password.dto';
 import { CreateClientDto } from '../dto/create-client.dto';
 import { UpdateClientDto } from '../dto/update-client.dto';
 import { UpdateClientProfileDto } from '../dto/update-client-profile.dto';
+import { petVisibilityFor } from '../../pets/pet-access.policy';
 import { ClientsService } from '../services/clients.service';
 
 @ApiTags('clients')
@@ -70,7 +75,7 @@ export class ClientsController {
     description: 'Solo reception o admin (FR-5, UC-05).',
   })
   @ApiCreatedResponse({ description: 'Cliente creado exitosamente.' })
-  @ApiConflictResponse({ description: 'El RUT ya se encuentra registrado.' })
+  @ApiConflictResponse({ description: 'El RUT ya se encuentra registrado, o es de un cliente dado de baja.' })
   async createClient(@Body() createClientDto: CreateClientDto) {
     return this.clientsService.create(createClientDto);
   }
@@ -165,17 +170,38 @@ export class ClientsController {
     return this.clientsService.getMyPets(user);
   }
 
+  /**
+   * GET /v1/clients/:id?includeInactive=true (FR-5)
+   * Cliente con sus mascotas. Por defecto solo las activas; `includeInactive=true`
+   * agrega las dadas de baja y solo se aplica al admin (para poder reactivarlas).
+   */
   @Get(':id')
   @Roles('reception', 'admin', 'vet')
   @ApiOperation({
     summary: 'Obtener ficha de cliente por ID',
-    description: 'Solo personal clínico (reception, admin, vet).',
+    description:
+      'Solo personal clínico (reception, admin, vet). Por defecto incluye solo las mascotas activas; ' +
+      'con includeInactive=true el admin recibe también las dadas de baja (para reactivarlas).',
   })
   @ApiParam({ name: 'id', description: 'UUID del cliente.' })
+  @ApiQuery({
+    name: 'includeInactive',
+    required: false,
+    type: Boolean,
+    description: 'Incluir mascotas dadas de baja. Solo se aplica al admin; para el resto se ignora.',
+  })
   @ApiOkResponse({ description: 'Ficha del cliente con sus mascotas.' })
   @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
-  async getClient(@Param('id') clientId: string) {
-    return this.clientsService.findById(clientId);
+  async getClient(
+    @Param('id') clientId: string,
+    @CurrentUser() user: JwtPayload,
+    @Query('includeInactive', new ParseBoolPipe({ optional: true }))
+    includeInactive = false,
+  ) {
+    return this.clientsService.findById(
+      clientId,
+      petVisibilityFor(user.role, includeInactive),
+    );
   }
 
   @Put(':id')
@@ -219,5 +245,26 @@ export class ClientsController {
     @Body() updateClientDto: UpdateClientDto,
   ) {
     return this.clientsService.update(clientId, updateClientDto);
+  }
+
+  /** [X5] DELETE /v1/clients/:id: baja lógica, nunca borrado físico. */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Dar de baja un cliente',
+    description:
+      'Solo admin. Baja lógica (active = false), sin borrar la ficha. Se rechaza si tiene mascotas ' +
+      'activas. No modifica citas ni cuenta de usuario. Es idempotente.',
+  })
+  @ApiParam({ name: 'id', description: 'UUID del cliente.' })
+  @ApiNoContentResponse({ description: 'Cliente dado de baja.' })
+  @ApiBadRequestResponse({ description: 'UUID inválido.' })
+  @ApiUnauthorizedResponse({ description: 'Token inválido o ausente.' })
+  @ApiForbiddenResponse({ description: 'Rol sin permisos.' })
+  @ApiNotFoundResponse({ description: 'Cliente no encontrado.' })
+  @ApiConflictResponse({ description: 'El cliente tiene mascotas activas.' })
+  async deleteClient(@Param('id', ParseUUIDPipe) clientId: string): Promise<void> {
+    await this.clientsService.deactivate(clientId);
   }
 }

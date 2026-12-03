@@ -26,5 +26,6 @@ import { NotificationsClient } from './clients/notifications.client';
     ClinicalEventRepository,
     ClinicalEventService,
   ],
+  exports: [ClientsPetsClient],
 })
 export class ClinicalEventModule {}

@@ -1,3 +1,4 @@
+import logo from "../../assets/logo.png";
 import type { AuthUser } from '../../types/auth.types';
 import LoginForm from './LoginForm';
 import './Login.css';
@@ -12,7 +13,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
     <div className="login-wrapper">
       <div className="login-card">
         <div className="brand-logo">
-          <span className="logo-icon">❤️🐶</span>
+          <img className="logo-img" src={logo} alt="" />
           <span className="logo-text">VetConecta</span>
         </div>
 

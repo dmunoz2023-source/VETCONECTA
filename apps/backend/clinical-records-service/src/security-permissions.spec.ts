@@ -10,6 +10,7 @@ import { JwtPayload } from '@app/shared/types/jwt-payload.interface';
 import { ClientsPetsClient } from './modules/clinical/clients/clients-pets.client';
 import { ClinicalEventController } from './modules/clinical/controllers/clinical-event.controller';
 import { ClinicalEventService } from './modules/clinical/services/clinical-event.service';
+import { HistoryController } from './modules/history/controllers/history.controller';
 
 const ALL_ROLES: JwtPayload['role'][] = ['owner', 'vet', 'reception', 'admin'];
 
@@ -25,7 +26,6 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
     ['create', ['vet']],
     ['update', ['vet', 'admin']],
     ['getCarnet', ['owner', 'vet', 'reception', 'admin']],
-    ['getHistory', ['vet', 'reception', 'admin']],
   ])('ClinicalEventController.%s permite exactamente %j (BR-14)', (methodName, allowed) => {
     const handler = (ClinicalEventController.prototype as any)[methodName];
     const roles = Reflect.getMetadata(ROLES_KEY, handler);
@@ -44,6 +44,20 @@ describe('ClinicalRecordsService — Matriz Endpoint × Rol (BR-14) y Ownership 
         expect(() => rolesGuard.canActivate(ctx)).toThrow(ForbiddenException);
       }
     }
+  });
+
+  // [F3] El historial vive en su propio controlador; el dueño entra, pero solo a sus mascotas (BR-8).
+  it('HistoryController.getHistory exige los guards y admite los cuatro roles (BR-14)', () => {
+    expect(Reflect.getMetadata(GUARDS_METADATA, HistoryController)).toEqual([
+      JwtHeadersGuard,
+      RolesGuard,
+    ]);
+    expect(Reflect.getMetadata(ROLES_KEY, HistoryController.prototype.getHistory)).toEqual([
+      'owner',
+      'vet',
+      'reception',
+      'admin',
+    ]);
   });
 
   it('impide a un dueño consultar el carnet de una mascota ajena cambiando :petId en la URL (BR-8)', async () => {
