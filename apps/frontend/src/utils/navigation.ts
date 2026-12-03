@@ -31,7 +31,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { label: "Mascotas", path: ROUTES.pets, icon: PawPrint },
   { label: "Agenda", path: ROUTES.agend, icon: Calendar },
   { label: "Config. de agenda", path: ROUTES.agendaConfig, icon: CalendarCog, allowedRoles: rolesFor("manageAgenda") },
-  { label: "Reportes", path: ROUTES.reports, icon: FileText },
+  { label: "Reportes", path: ROUTES.reports, icon: FileText, allowedRoles: rolesFor("viewReports") },
   { label: "Historial Clínico", path: ROUTES.history, icon: History },
   { label: "Configuración", path: ROUTES.config, icon: Settings },
 ];
